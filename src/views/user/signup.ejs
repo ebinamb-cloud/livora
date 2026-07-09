@@ -1,0 +1,144 @@
+<section class="min-h-screen py-16 flex flex-col items-center justify-center bg-[#F6F3FF]">
+  <!-- Logo -->
+  <div class="mb-8 flex justify-center animate-fade-in">
+    <a href="/" class="flex items-center gap-2">
+      <span class="bg-[#7C6AD8] text-white p-2 rounded-xl flex items-center justify-center shadow-md shadow-[#7C6AD8]/25">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+          <path d="M11.25 3.902a.75.75 0 0 1 1.5 0v.148l2.916-1.458a.75.75 0 0 1 .993.357l1.5 3a.75.75 0 0 1-.357.993L15 7.768V9h.75a.75.75 0 0 1 0 1.5H8.25a.75.75 0 0 1 0-1.5H9V7.768L6.198 6.942a.75.75 0 0 1-.357-.993l1.5-3a.75.75 0 0 1 .993-.357L11.25 4.05V3.902Z"/>
+          <path fill-rule="evenodd" d="M3 13.5a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 .75.75v5.25A2.25 2.25 0 0 1 18.75 21H5.25A2.25 2.25 0 0 1 3 18.75V13.5Zm2.25.75v4.5c0 .414.336.75.75.75h12a.75.75 0 0 0 .75-.75v-4.5H5.25Z" clip-rule="evenodd"/>
+        </svg>
+      </span>
+      <span style="font-family:'Playfair Display',serif;" class="text-2xl font-bold tracking-wider text-slate-900">Livora</span>
+    </a>
+  </div>
+
+  <div class="w-full max-w-[640px] bg-white rounded-3xl shadow-xl shadow-[#7C6AD8]/5 border border-[#7C6AD8]/10 p-8 sm:p-12 mx-4 space-y-8">
+    <!-- Header -->
+    <div class="text-center space-y-3">
+      <h2 class="font-['Playfair_Display'] text-4xl font-normal tracking-tight text-slate-900">Create Account</h2>
+      <p class="text-slate-400 text-sm leading-relaxed max-w-sm mx-auto font-light">
+        Join our community for exclusive early access and personalized recommendations.
+      </p>
+    </div>
+
+    <!-- Signup Form -->
+    <form id="signup-form" method="POST" action="/signup" class="space-y-6" novalidate>
+      <!-- Full Name -->
+      <div class="space-y-2">
+        <label for="name" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Full Name</label>
+        <input type="text" id="name" name="name" placeholder="Enter your full name" 
+               value="<%= typeof oldInput !== 'undefined' && oldInput.name ? oldInput.name : '' %>"
+               class="w-full px-5 py-4 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200">
+        <div id="name-error" class="text-xs text-rose-500 font-medium hidden"></div>
+      </div>
+
+      <!-- Email Address -->
+      <div class="space-y-2">
+        <label for="email" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Email Address</label>
+        <input type="email" id="email" name="email" placeholder="name@example.com"
+               value="<%= typeof oldInput !== 'undefined' && oldInput.email ? oldInput.email : '' %>"
+               class="w-full px-5 py-4 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200">
+        <div id="email-error" class="text-xs text-rose-500 font-medium hidden"></div>
+      </div>
+
+      <!-- Password -->
+      <div class="space-y-2 relative">
+        <label for="password" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Password</label>
+        <div class="relative">
+          <input type="password" id="password" name="password" placeholder="••••••••"
+                 class="w-full px-5 py-4 pr-12 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200">
+          <button type="button" class="password-toggle absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none" data-target="password">
+            <!-- Closed Eye SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 eye-icon">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+            </svg>
+          </button>
+        </div>
+        <!-- Password Strength Meter -->
+        <div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider pt-1 text-slate-400">
+          <span>Password Strength:</span>
+          <span id="password-strength-label" class="text-rose-500">None</span>
+        </div>
+        <div id="password-error" class="text-xs text-rose-500 font-medium hidden"></div>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="space-y-2">
+        <label for="confirmPassword" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Confirm Password</label>
+        <div class="relative">
+          <input type="password" id="confirmPassword" name="confirmPassword" placeholder="••••••••"
+                 class="w-full px-5 py-4 pr-12 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200">
+          <button type="button" class="password-toggle absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none" data-target="confirmPassword">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 eye-icon">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+            </svg>
+          </button>
+        </div>
+        <div id="confirmPassword-error" class="text-xs text-rose-500 font-medium hidden"></div>
+      </div>
+
+      <!-- Referral Code (Optional) -->
+      <div class="space-y-2">
+        <div class="flex justify-between items-center">
+          <label for="referralCode" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Referral Code</label>
+          <span class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Optional</span>
+        </div>
+        <input type="text" id="referralCode" name="referralCode" placeholder="Enter code"
+               value="<%= typeof oldInput !== 'undefined' && oldInput.referralCode ? oldInput.referralCode : '' %>"
+               class="w-full px-5 py-4 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200 uppercase">
+        <div id="referralCode-error" class="text-xs text-rose-500 font-medium hidden"></div>
+      </div>
+
+      <!-- Terms and Conditions Checkbox -->
+      <div class="space-y-2">
+        <div class="flex items-start gap-3">
+          <input type="checkbox" id="terms" name="terms" class="mt-1 h-4 w-4 rounded border-[#7C6AD8]/30 text-[#7C6AD8] focus:ring-[#7C6AD8]">
+          <label for="terms" class="text-xs text-slate-500 leading-relaxed font-light select-none">
+            By creating an account, I agree to the <a href="#" class="font-medium text-slate-800 underline hover:text-[#7C6AD8]">Terms of Service</a> and acknowledge the <a href="#" class="font-medium text-slate-800 underline hover:text-[#7C6AD8]">Privacy Policy</a>.
+          </label>
+        </div>
+        <div id="terms-error" class="text-xs text-rose-500 font-medium hidden"></div>
+      </div>
+
+      <!-- Backend-rendered validator errors list (if any) -->
+      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+        <div class="p-4 bg-rose-50 rounded-2xl border border-rose-100">
+          <ul class="list-disc pl-4 text-xs text-rose-800 space-y-1">
+            <% errors.forEach(function(err) { %>
+              <li><%= err.msg %></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <!-- Create Account Button -->
+      <button type="submit" id="signup-submit-btn" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition duration-300">
+        CREATE ACCOUNT
+      </button>
+    </form>
+
+    <!-- Or line -->
+    <div class="relative flex items-center justify-center">
+      <div class="absolute inset-0 flex items-center">
+        <div class="w-full border-t border-slate-100"></div>
+      </div>
+      <span class="relative px-4 bg-white text-xs text-slate-400 uppercase tracking-widest bg-white">Or</span>
+    </div>
+
+    <!-- Google Sign-in Button -->
+    <a href="/auth/google" class="w-full py-4 flex items-center justify-center gap-3 bg-[#F6F3FF] hover:bg-[#eae6fc] text-slate-700 rounded-xl text-sm font-medium tracking-wide transition duration-300">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+        <g transform="matrix(1, 0, 0, 1, 0, 0)">
+          <path d="M21.35,11.1H12v2.7h5.38C16.88,15.75,14.63,17,12,17c-3.13,0-5.8-2.15-6.75-5.06c-0.25-0.75-0.39-1.55-0.39-2.39s0.14-1.64,0.39-2.39C6.2,4.25,8.87,2.1,12,2.1c1.7,0,3.25,0.61,4.46,1.66l2.12-2.12C16.63,0.08,14.42-0.6,12-0.6c-4.94,0-9.15,3.25-10.6,7.77c-0.39,1.19-0.6,2.46-0.6,3.77s0.21,2.58,0.6,3.77c1.45,4.52,5.66,7.77,10.6,7.77c4.68,0,8.81-3.2,9.91-7.73c0.27-1.12,0.41-2.29,0.41-3.48c0-0.42-0.03-0.84-0.09-1.25L21.35,11.1z" fill="#4285F4" />
+        </g>
+      </svg>
+      Continue with Google
+    </a>
+
+    <!-- Footer Sign In -->
+    <div class="text-center text-xs text-slate-400 font-light">
+      Already have an account? 
+      <a href="/login" class="font-semibold text-slate-700 hover:text-[#7C6AD8] underline transition ml-1">Sign In</a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,112 @@
+<%#
+  /profile — Profile Dashboard
+  Two-column layout: sidebar (fixed left) + content (right)
+  Desktop: always side-by-side. Mobile: stacked.
+%>
+
+<div class="min-h-screen bg-[#F6F3FF] py-10 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto">
+
+    <%# ── Page heading ── %>
+    <div class="mb-8">
+      <p class="text-xs font-medium text-[#7C6AD8] uppercase tracking-widest mb-1">Account</p>
+      <h1 class="font-playfair text-3xl sm:text-4xl font-bold text-slate-900">My Profile</h1>
+    </div>
+
+    <%# ── Two-column layout ── %>
+    <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+      <%# ── LEFT: Sidebar ── %>
+      <%- include('sidebar') %>
+
+      <%# ── RIGHT: Profile Information Card ── %>
+      <div class="flex-1 min-w-0">
+
+        <%# Main content card %>
+        <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] overflow-hidden">
+
+          <%# Card header %>
+          <div class="flex items-center justify-between px-8 py-7 border-b border-slate-100">
+            <div>
+              <h2 class="font-playfair text-2xl font-bold text-slate-900">Profile Information</h2>
+              <p class="text-sm text-slate-400 mt-0.5">Your personal details</p>
+            </div>
+            <a href="/profile/edit"
+              id="edit-profile-btn"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C6AD8] text-white text-sm font-semibold hover:bg-[#6853C3] shadow-lg shadow-[#7C6AD8]/25 transition-all duration-200 hover:scale-[1.02]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+              </svg>
+              Edit Profile
+            </a>
+          </div>
+
+          <%# Profile fields grid %>
+          <div class="px-8 py-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+            <%# Full Name %>
+            <div class="border border-slate-200 rounded-2xl px-5 py-4 hover:border-[#7C6AD8]/30 transition-colors duration-200 group">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Full Name</p>
+              <p class="text-slate-900 font-semibold text-base"><%= user.name || 'Not Added' %></p>
+            </div>
+
+            <%# Email %>
+            <div class="border border-slate-200 rounded-2xl px-5 py-4 hover:border-[#7C6AD8]/30 transition-colors duration-200">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Email Address</p>
+              <div class="flex items-center gap-2">
+                <p class="text-slate-900 font-semibold text-base truncate"><%= user.email || 'Not Added' %></p>
+                <% if (user.googleId) { %>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100 flex-shrink-0">
+                    <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12.24 10.285V14.4h6.806c-.275 1.765-2.056 5.174-6.806 5.174-4.095 0-7.439-3.389-7.439-7.574s3.345-7.574 7.439-7.574c2.33 0 3.891.989 4.785 1.849l3.254-3.138C18.189 1.186 15.479 0 12.24 0c-6.635 0-12 5.365-12 12s5.365 12 12 12c6.926 0 11.52-4.869 11.52-11.726 0-.788-.085-1.39-.189-1.989H12.24z"/>
+                    </svg>
+                    Google
+                  </span>
+                <% } %>
+              </div>
+            </div>
+
+            <%# Phone %>
+            <div class="border border-slate-200 rounded-2xl px-5 py-4 hover:border-[#7C6AD8]/30 transition-colors duration-200">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Phone Number</p>
+              <p class="text-slate-900 font-semibold text-base"><%= user.phone || 'Not Added' %></p>
+            </div>
+
+            <%# Date of Birth %>
+            <div class="border border-slate-200 rounded-2xl px-5 py-4 hover:border-[#7C6AD8]/30 transition-colors duration-200">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Date of Birth</p>
+              <p class="text-slate-900 font-semibold text-base">
+                <%= user.dob ? new Date(user.dob).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Not Added' %>
+              </p>
+            </div>
+
+            <%# Gender %>
+            <div class="border border-slate-200 rounded-2xl px-5 py-4 hover:border-[#7C6AD8]/30 transition-colors duration-200">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Gender</p>
+              <p class="text-slate-900 font-semibold text-base capitalize"><%= user.gender || 'Not Added' %></p>
+            </div>
+
+            <%# Referral Code %>
+            <div class="border border-slate-200 rounded-2xl px-5 py-4 hover:border-[#7C6AD8]/30 transition-colors duration-200">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Referral Code</p>
+              <p class="text-slate-900 font-semibold text-base font-mono tracking-widest">
+                <%= user.referralCode || 'Not Added' %>
+              </p>
+            </div>
+
+            <%# Joined Date — full width %>
+            <div class="border border-slate-200 rounded-2xl px-5 py-4 sm:col-span-2 hover:border-[#7C6AD8]/30 transition-colors duration-200">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Member Since</p>
+              <p class="text-slate-900 font-semibold text-base">
+                <%= user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Not Added' %>
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

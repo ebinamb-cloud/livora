@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Admin Panel - Livora' %></title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/css/output.css">
+</head>
+<!-- <body class="bg-[#F6F3FF] font-sans text-slate-800 flex h-screen overflow-hidden antialiased"> -->
+
+
+<body class="bg-[#F6F3FF] font-sans text-slate-800 antialiased">
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <!-- <aside class="w-64 bg-white border-r border-slate-100 flex flex-col hidden md:flex"> -->
+
+    <aside class="w-64 bg-white border-r border-slate-100 flex flex-col">
+
+    <div class="h-20 flex items-center px-6 border-b border-slate-100">
+      <a href="/admin/dashboard" class="flex items-center gap-2">
+        <span class="bg-[#7C6AD8] text-white p-1.5 rounded-xl flex items-center justify-center shadow-md shadow-[#7C6AD8]/25">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+            <path d="M11.25 3.902a.75.75 0 0 1 1.5 0v.148l2.916-1.458a.75.75 0 0 1 .993.357l1.5 3a.75.75 0 0 1-.357.993L15 7.768V9h.75a.75.75 0 0 1 0 1.5H8.25a.75.75 0 0 1 0-1.5H9V7.768L6.198 6.942a.75.75 0 0 1-.357-.993l1.5-3a.75.75 0 0 1 .993-.357L11.25 4.05V3.902Z"/>
+            <path fill-rule="evenodd" d="M3 13.5a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 .75.75v5.25A2.25 2.25 0 0 1 18.75 21H5.25A2.25 2.25 0 0 1 3 18.75V13.5Zm2.25.75v4.5c0 .414.336.75.75.75h12a.75.75 0 0 0 .75-.75v-4.5H5.25Z" clip-rule="evenodd"/>
+          </svg>
+        </span>
+        <span style="font-family:'Playfair Display',serif;" class="text-xl font-bold tracking-wider text-slate-900">Livora <span class="text-xs text-[#7C6AD8] font-sans tracking-normal ml-1 align-top">ADMIN</span></span>
+      </a>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+      <a href="/admin/dashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors <%= typeof path !== 'undefined' && path === '/admin/dashboard' ? 'bg-[#7C6AD8] text-white shadow-md shadow-[#7C6AD8]/20' : 'text-slate-600 hover:bg-[#F6F3FF] hover:text-[#7C6AD8]' %>">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+        Dashboard
+      </a>
+      
+      <a href="/admin/users" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors <%= typeof path !== 'undefined' && path.startsWith('/admin/users') ? 'bg-[#7C6AD8] text-white shadow-md shadow-[#7C6AD8]/20' : 'text-slate-600 hover:bg-[#F6F3FF] hover:text-[#7C6AD8]' %>">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.952-3.138l.15.34M14.25 14.25a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM19.125 14.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+        </svg>
+        User Management
+      </a>
+
+      <div class="pt-4 mt-4 border-t border-slate-100">
+        <a href="/admin/logout" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-rose-500 hover:bg-rose-50 hover:text-rose-600">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+          </svg>
+          Logout
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <!-- <div class="flex-1 flex flex-col min-w-0 overflow-hidden"> -->
+
+    <div class="flex-1 flex flex-col min-w-0">
+    
+    <!-- Top Navbar -->
+    <header class="h-20 bg-white/90 backdrop-blur-md border-b border-slate-100 flex items-center justify-between px-4 sm:px-6 z-10">
+      
+      <!-- Mobile Menu Button -->
+      <button class="md:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 focus:outline-none">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+      </button>
+
+      <div class="flex-1"></div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-4">
+        <!-- Admin Profile -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-[#7C6AD8]/10 text-[#7C6AD8] flex items-center justify-center font-bold text-sm uppercase">
+            A
+          </div>
+          <span class="hidden sm:block text-sm font-semibold text-slate-700">Administrator</span>
+        </div>
+
+        <div class="h-6 w-px bg-slate-200"></div>
+
+        <!-- Logout -->
+        <a href="/admin/logout" class="text-sm font-semibold text-rose-500 hover:text-rose-600 transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+          </svg>
+          <span class="hidden sm:inline">Logout</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <!-- <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8"> -->
+
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+      
+      <!-- Global Flash Messages -->
+      <% if (typeof success_msg !== 'undefined' && success_msg) { %>
+        <div class="mb-6 animate-fade-in" role="alert">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3 shadow-sm text-emerald-800 text-sm font-medium">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-emerald-600">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/>
+            </svg>
+            <span><%= success_msg %></span>
+          </div>
+        </div>
+      <% } %>
+
+      <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+        <div class="mb-6 animate-fade-in" role="alert">
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-center gap-3 shadow-sm text-rose-800 text-sm font-medium">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-rose-500">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/>
+            </svg>
+            <span><%= error_msg %></span>
+          </div>
+        </div>
+      <% } %>
+
+      <%- body %>
+      
+    </main>
+  </div>
+
+</div>
+
+</body>
+</html>

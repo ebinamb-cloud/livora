@@ -1,0 +1,93 @@
+  <% if (typeof hideHeaderFooter === 'undefined' || !hideHeaderFooter) { %>
+  <!-- ═══════════════════════════════════════════
+       Footer
+  ═══════════════════════════════════════════ -->
+  <footer class="bg-white border-t border-slate-100 mt-auto pt-12 sm:pt-16 pb-8 sm:pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- Footer Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
+        <!-- Brand -->
+        <div class="col-span-2 sm:col-span-2 lg:col-span-1 space-y-4">
+          <span style="font-family:'Playfair Display',serif;" class="text-xl font-bold tracking-wider text-slate-900">Livora</span>
+          <p class="text-slate-400 text-sm leading-relaxed max-w-xs">
+            Crafting premium luxury bridal wear for your most magical moments.
+          </p>
+        </div>
+
+        <!-- Shop -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-widest text-slate-800 mb-4">Shop</h4>
+          <ul class="space-y-2.5 text-sm text-slate-400">
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Bridal Gowns</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Accessories</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Couture</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Bridesmaids</a></li>
+          </ul>
+        </div>
+
+        <!-- Company -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-widest text-slate-800 mb-4">Company</h4>
+          <ul class="space-y-2.5 text-sm text-slate-400">
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Our Story</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">The Atelier</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Sustainability</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Careers</a></li>
+          </ul>
+        </div>
+
+        <!-- Help -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-widest text-slate-800 mb-4">Help</h4>
+          <ul class="space-y-2.5 text-sm text-slate-400">
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Contact</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Appointments</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">Shipping</a></li>
+            <li><a href="#" class="hover:text-[#7C6AD8] transition-colors">FAQs</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <hr class="border-slate-100 mb-6">
+
+      <!-- Bottom Bar -->
+      <div class="flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-400">
+        <p>&copy; 2026 Livora Atelier. All rights reserved.</p>
+        <div class="flex gap-6">
+          <a href="#" class="hover:text-[#7C6AD8] transition-colors">Privacy Policy</a>
+          <a href="#" class="hover:text-[#7C6AD8] transition-colors">Terms of Service</a>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+  <% } %>
+
+  <!-- ═══════════════════════════════════════════
+       Scripts
+  ═══════════════════════════════════════════ -->
+  <script>
+    // ── Mobile menu toggle ──────────────────────
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu   = document.getElementById('mobile-menu');
+    const hamburgerIcon = document.getElementById('hamburger-icon');
+    const closeIcon     = document.getElementById('close-icon');
+
+    if (mobileMenuBtn && mobileMenu) {
+      mobileMenuBtn.addEventListener('click', () => {
+        const isOpen = !mobileMenu.classList.contains('hidden');
+        mobileMenu.classList.toggle('hidden', isOpen);
+        hamburgerIcon.classList.toggle('hidden', !isOpen);
+        closeIcon.classList.toggle('hidden', isOpen);
+      });
+    }
+
+    // ── User dropdown toggle ────────────────────
+    // Removed because profile icon now navigates directly to /profile
+  </script>
+
+  <!-- Client-side validation (auth pages only) -->
+  <script src="/js/auth-validation.js"></script>
+</body>
+</html>

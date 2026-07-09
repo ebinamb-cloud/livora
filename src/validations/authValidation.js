@@ -1,0 +1,93 @@
+const { body } = require('express-validator');
+
+// Validation rules for user signup
+exports.signupValidation = [
+  body('name')
+    .trim()
+    .notEmpty().withMessage('Full Name is required')
+    .isLength({ min: 3 }).withMessage('Name must be at least 3 characters long')
+    .matches(/^[A-Za-z\s]+$/).withMessage('Name can only contain alphabets and spaces'),
+
+  body('email')
+    .trim()
+    .notEmpty().withMessage('Email address is required')
+    .isEmail().withMessage('Please enter a valid email address')
+    .normalizeEmail(),
+
+  body('password')
+    .notEmpty().withMessage('Password is required')
+    .isLength({ min: 8 }).withMessage('Password must be at least 8 characters long')
+    .matches(/[A-Z]/).withMessage('Password must contain at least one uppercase letter')
+    .matches(/[a-z]/).withMessage('Password must contain at least one lowercase letter')
+    .matches(/[0-9]/).withMessage('Password must contain at least one number')
+    .matches(/[^a-zA-Z0-9]/).withMessage('Password must contain at least one special character'),
+
+  body('confirmPassword')
+    .custom((value, { req }) => {
+      if (value !== req.body.password) {
+        throw new Error('Confirm password must match the password');
+      }
+      return true;
+    }),
+
+  body('referralCode')
+    .optional({ checkFalsy: true })
+    .trim(),
+
+  body('terms')
+    .custom((value) => {
+      if (value !== 'on' && value !== 'true' && value !== true) {
+        throw new Error('You must agree to the Terms of Service and Privacy Policy');
+      }
+      return true;
+    })
+];
+
+// Validation rules for user login
+exports.loginValidation = [
+  body('email')
+    .trim()
+    .notEmpty().withMessage('Email is required')
+    .isEmail().withMessage('Please enter a valid email address')
+    .normalizeEmail(),
+
+  body('password')
+    .notEmpty().withMessage('Password is required')
+];
+
+// Validation rules for forgot password (email submission)
+exports.forgotPasswordValidation = [
+  body('email')
+    .trim()
+    .notEmpty().withMessage('Email is required')
+    .isEmail().withMessage('Please enter a valid email address')
+    .normalizeEmail()
+];
+
+// Validation rules for password reset
+exports.resetPasswordValidation = [
+  body('password')
+    .notEmpty().withMessage('Password is required')
+    .isLength({ min: 8 }).withMessage('Password must be at least 8 characters long')
+    .matches(/[A-Z]/).withMessage('Password must contain at least one uppercase letter')
+    .matches(/[a-z]/).withMessage('Password must contain at least one lowercase letter')
+    .matches(/[0-9]/).withMessage('Password must contain at least one number')
+    .matches(/[^a-zA-Z0-9]/).withMessage('Password must contain at least one special character'),
+
+  body('confirmPassword')
+    .custom((value, { req }) => {
+      if (value !== req.body.password) {
+        throw new Error('Confirm password must match the password');
+      }
+      return true;
+    })
+];
+
+// Validation rules for OTP verification
+exports.verifyOtpValidation = [
+  body('otp')
+    .trim()
+    .notEmpty().withMessage('OTP is required')
+    .isLength({ min: 6, max: 6 }).withMessage('OTP must be exactly 6 digits')
+    .isNumeric().withMessage('OTP must be numeric')
+];

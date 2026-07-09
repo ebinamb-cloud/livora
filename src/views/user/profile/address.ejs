@@ -1,0 +1,198 @@
+<%#
+  /address — Saved Addresses Page
+  Two-column layout with sidebar. Address cards only.
+  Add Address → navigates to /address/new (no modal, no accordion)
+  Edit → navigates to /address/edit/:id
+%>
+
+<div class="min-h-screen bg-[#F6F3FF] py-10 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto">
+
+    <%# ── Page heading ── %>
+    <div class="mb-8">
+      <p class="text-xs font-medium text-[#7C6AD8] uppercase tracking-widest mb-1">Account</p>
+      <h1 class="font-playfair text-3xl sm:text-4xl font-bold text-slate-900">Saved Addresses</h1>
+    </div>
+
+    <%# ── Two-column layout ── %>
+    <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+      <%# ── LEFT: Sidebar ── %>
+      <%- include('sidebar') %>
+
+      <%# ── RIGHT: Address Content ── %>
+      <div class="flex-1 min-w-0">
+
+        <%# Flash messages %>
+        <% if (success_msg) { %>
+          <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-2xl mb-6 text-sm font-medium">
+            <svg class="w-5 h-5 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
+            </svg>
+            <span><%= success_msg %></span>
+          </div>
+        <% } %>
+        <% if (error_msg) { %>
+          <div class="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 px-5 py-4 rounded-2xl mb-6 text-sm font-medium">
+            <svg class="w-5 h-5 text-rose-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+            </svg>
+            <span><%= error_msg %></span>
+          </div>
+        <% } %>
+
+        <%# Card container %>
+        <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] overflow-hidden">
+
+          <%# Card Header — title + Add Address button %>
+          <div class="flex items-center justify-between px-8 py-7 border-b border-slate-100">
+            <div>
+              <h2 class="font-playfair text-2xl font-bold text-slate-900">My Addresses</h2>
+              <p class="text-sm text-slate-400 mt-0.5">
+                <% if (addresses && addresses.length > 0) { %>
+                  <%= addresses.length %> address<%= addresses.length > 1 ? 'es' : '' %> saved
+                <% } else { %>
+                  No addresses saved yet
+                <% } %>
+              </p>
+            </div>
+            <a href="/address/new" id="add-address-btn"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C6AD8] text-white text-sm font-semibold hover:bg-[#6853C3] shadow-lg shadow-[#7C6AD8]/25 transition-all duration-200 hover:scale-[1.02]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+              Add Address
+            </a>
+          </div>
+
+          <%# Address Cards or Empty State %>
+          <div class="px-8 py-8">
+
+            <% if (addresses && addresses.length > 0) { %>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <% addresses.forEach(address => { %>
+
+                  <div class="relative border-2 rounded-2xl p-6 transition-all duration-200
+                    <%= address.isDefault
+                      ? 'border-[#7C6AD8] bg-gradient-to-br from-[#F6F3FF] to-white shadow-lg shadow-[#7C6AD8]/10'
+                      : 'border-slate-200 hover:border-[#7C6AD8]/40 hover:shadow-md bg-white' %>">
+
+                    <%# Default badge %>
+                    <% if (address.isDefault) { %>
+                      <div class="absolute top-4 right-4">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#7C6AD8] text-white text-[10px] font-bold uppercase tracking-wider">
+                          <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                          </svg>
+                          Default
+                        </span>
+                      </div>
+                    <% } %>
+
+                    <%# Address type badge + name %>
+                    <div class="flex items-center gap-2.5 mb-3 pr-20">
+                      <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold uppercase tracking-wider">
+                        <%= address.addressType %>
+                      </span>
+                      <h3 class="font-bold text-slate-900 text-sm truncate"><%= address.fullName %></h3>
+                    </div>
+
+                    <%# Phone %>
+                    <p class="text-sm text-slate-500 mb-3 flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                      </svg>
+                      <%= address.phone %>
+                    </p>
+
+                    <%# Address text %>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                      <%= address.house %>, <%= address.street %><br>
+                      <% if (address.landmark) { %>Near <%= address.landmark %>,<br><% } %>
+                      <%= address.city %>, <%= address.district %><br>
+                      <%= address.state %> — <span class="font-semibold text-slate-700"><%= address.pincode %></span>
+                    </p>
+
+                    <%# Action buttons %>
+                    <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-100">
+
+                      <%# Edit — navigates to separate page %>
+                      <a href="/address/edit/<%= address._id %>"
+                        class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#7C6AD8] hover:text-[#6853C3] transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        Edit
+                      </a>
+
+                      <span class="text-slate-300 select-none">|</span>
+
+                      <%# Delete %>
+                      <form action="/address/delete/<%= address._id %>" method="POST" class="inline"
+                        onsubmit="return confirm('Delete this address?');">
+                        <button type="submit"
+                          class="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-500 hover:text-rose-600 transition-colors">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                          </svg>
+                          Delete
+                        </button>
+                      </form>
+
+                      <% if (!address.isDefault) { %>
+                        <span class="text-slate-300 select-none">|</span>
+                        <%# Set Default %>
+                        <form action="/address/set-default/<%= address._id %>" method="POST" class="inline">
+                          <button type="submit"
+                            class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 13l4 4L19 7"/>
+                            </svg>
+                            Set Default
+                          </button>
+                        </form>
+                      <% } %>
+
+                    </div>
+                  </div>
+
+                <% }) %>
+              </div>
+
+            <% } else { %>
+
+              <%# Empty state %>
+              <div class="text-center py-20">
+                <div class="w-20 h-20 bg-[#F6F3FF] rounded-full flex items-center justify-center mx-auto mb-5 shadow-inner">
+                  <svg class="w-10 h-10 text-[#7C6AD8]/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                </div>
+                <h3 class="font-playfair text-xl font-bold text-slate-700 mb-2">No addresses saved</h3>
+                <p class="text-sm text-slate-400 mb-6">Add an address so we can deliver your dream dress.</p>
+                <a href="/address/new"
+                  class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#7C6AD8] text-white text-sm font-semibold hover:bg-[#6853C3] shadow-lg shadow-[#7C6AD8]/25 transition-all">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                  </svg>
+                  Add Your First Address
+                </a>
+              </div>
+
+            <% } %>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,457 @@
+<%#
+  /address/edit/:id — Standalone Edit Address Page
+  No sidebar. Large centered form pre-filled with existing address data.
+%>
+
+<div class="min-h-screen bg-[#F6F3FF]">
+
+  <%# ── Page Header Bar ── %>
+  <div class="bg-white border-b border-slate-100 shadow-sm">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <nav class="flex items-center gap-2 text-xs text-slate-400 mb-3">
+        <a href="/home" class="hover:text-[#7C6AD8] transition-colors">Home</a>
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <a href="/address" class="hover:text-[#7C6AD8] transition-colors">My Addresses</a>
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <span class="text-[#7C6AD8] font-semibold">Edit Address</span>
+      </nav>
+      <h1 class="font-playfair text-3xl font-bold text-slate-900">Edit Address</h1>
+      <p class="text-sm text-slate-400 mt-1">Update the details for this delivery address.</p>
+    </div>
+  </div>
+
+  <%# ── Main Content ── %>
+  <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+    <%# Flash error %>
+    <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+      <div class="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 px-5 py-4 rounded-2xl mb-6 text-sm font-medium">
+        <svg class="w-5 h-5 text-rose-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+        </svg>
+        <span><%= error_msg %></span>
+      </div>
+    <% } %>
+
+    <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] overflow-hidden">
+
+      <form action="/address/edit/<%= address._id %>" method="POST" id="edit-address-form" novalidate>
+
+        <div class="px-8 pt-8 pb-7 border-b border-slate-100">
+          <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-6">Contact Details</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+            <%# Full Name %>
+            <div>
+              <label for="fullName" class="block text-sm font-semibold text-slate-700 mb-2">
+                Full Name <span class="text-rose-400">*</span>
+              </label>
+              <input type="text" name="fullName" id="fullName"
+                value="<%= address.fullName %>"
+                placeholder="e.g. Ananya Krishnan" autocomplete="name"
+                class="input-field">
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+            </div>
+
+            <%# Phone %>
+            <div>
+              <label for="phone" class="block text-sm font-semibold text-slate-700 mb-2">
+                Mobile Number <span class="text-rose-400">*</span>
+              </label>
+              <input type="text" name="phone" id="phone"
+                value="<%= address.phone %>"
+                placeholder="10-digit number" autocomplete="tel" maxlength="10"
+                class="input-field">
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+            </div>
+
+            <%# Alternate Phone %>
+            <div>
+              <label for="alternatePhone" class="block text-sm font-semibold text-slate-700 mb-2">
+                Alternate Phone <span class="text-slate-400 font-normal">(optional)</span>
+              </label>
+              <input type="text" name="alternatePhone" id="alternatePhone"
+                value="<%= address.alternatePhone || '' %>"
+                placeholder="Alternate number" maxlength="10"
+                class="input-field">
+            </div>
+
+            <%# PIN Code %>
+            <div>
+              <label for="pincode" class="block text-sm font-semibold text-slate-700 mb-2">
+                PIN Code <span class="text-rose-400">*</span>
+              </label>
+              <div class="relative">
+                <input type="text" name="pincode" id="pincode"
+                  value="<%= address.pincode %>"
+                  placeholder="6-digit PIN" maxlength="6"
+                  class="input-field" autocomplete="postal-code">
+                <span id="pincodeStatus" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hidden"></span>
+              </div>
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <p id="pincodeMsg" class="text-xs mt-1 hidden"></p>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="px-8 pt-7 pb-7 border-b border-slate-100">
+          <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-6">Address Details</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+            <%# House %>
+            <div class="sm:col-span-2">
+              <label for="house" class="block text-sm font-semibold text-slate-700 mb-2">
+                House / Flat / Building Name <span class="text-rose-400">*</span>
+              </label>
+              <input type="text" name="house" id="house"
+                value="<%= address.house %>"
+                placeholder="House no., Building, Apartment"
+                class="input-field">
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+            </div>
+
+            <%# Street %>
+            <div class="sm:col-span-2">
+              <label for="street" class="block text-sm font-semibold text-slate-700 mb-2">
+                Street / Road / Area <span class="text-rose-400">*</span>
+              </label>
+              <input type="text" name="street" id="street"
+                value="<%= address.street %>"
+                placeholder="Road name, locality, colony"
+                class="input-field">
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+            </div>
+
+            <%# Landmark %>
+            <div class="sm:col-span-2">
+              <label for="landmark" class="block text-sm font-semibold text-slate-700 mb-2">
+                Landmark <span class="text-slate-400 font-normal">(optional)</span>
+              </label>
+              <input type="text" name="landmark" id="landmark"
+                value="<%= address.landmark || '' %>"
+                placeholder="Near school, temple, etc."
+                class="input-field">
+            </div>
+
+            <%# City %>
+            <div>
+              <label for="city" class="block text-sm font-semibold text-slate-700 mb-2">
+                City <span class="text-rose-400">*</span>
+              </label>
+              <input type="text" name="city" id="city"
+                value="<%= address.city %>"
+                placeholder="City name"
+                class="input-field">
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+            </div>
+
+            <%# District — auto-filled via pincode %>
+            <div>
+              <label for="district" class="block text-sm font-semibold text-slate-700 mb-2">
+                District <span class="text-rose-400">*</span>
+                <span id="districtBadge" class="ml-1 text-[10px] font-bold text-[#7C6AD8] bg-[#F6F3FF] px-1.5 py-0.5 rounded-full <%= address.district ? '' : 'hidden' %>">Auto-filled</span>
+              </label>
+              <input type="text" name="district" id="district"
+                value="<%= address.district %>"
+                placeholder="Auto-filled from PIN code"
+                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed" readonly>
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+            </div>
+
+            <%# State — auto-filled via pincode %>
+            <div>
+              <label for="stateDisplay" class="block text-sm font-semibold text-slate-700 mb-2">
+                State <span class="text-rose-400">*</span>
+                <span id="stateBadge" class="ml-1 text-[10px] font-bold text-[#7C6AD8] bg-[#F6F3FF] px-1.5 py-0.5 rounded-full <%= address.state ? '' : 'hidden' %>">Auto-filled</span>
+              </label>
+              <%# Readonly display input %>
+              <input type="text" id="stateDisplay"
+                value="<%= address.state || '' %>"
+                placeholder="Auto-filled from PIN code"
+                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed" readonly>
+              <%# Hidden input carries the value for form submission %>
+              <input type="hidden" name="state" id="state" value="<%= address.state || '' %>">
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+            </div>
+
+            <%# Country %>
+            <div>
+              <label for="country" class="block text-sm font-semibold text-slate-700 mb-2">Country</label>
+              <input type="text" name="country" id="country"
+                value="<%= address.country || 'India' %>" readonly
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 text-sm focus:outline-none cursor-not-allowed">
+            </div>
+
+          </div>
+        </div>
+
+        <%# Address Type %>
+        <div class="px-8 pt-7 pb-7 border-b border-slate-100">
+          <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-5">Address Type</p>
+          <div class="flex flex-wrap gap-4">
+
+            <% ['Home', 'Office', 'Other'].forEach(type => { %>
+              <label class="addr-type-label cursor-pointer">
+                <input type="radio" name="addressType" value="<%= type %>"
+                  class="sr-only addr-type-radio"
+                  <%= address.addressType === type ? 'checked' : '' %>>
+                <div class="addr-type-btn flex items-center gap-2 px-5 py-3 rounded-xl border-2 font-semibold text-sm transition-all duration-150
+                  <%= address.addressType === type
+                    ? 'border-[#7C6AD8] bg-[#F6F3FF] text-[#7C6AD8]'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-[#7C6AD8]/40' %>">
+                  <% if (type === 'Home') { %>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                    </svg>
+                    Home
+                  <% } else if (type === 'Office') { %>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                    Office / Work
+                  <% } else { %>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    Other
+                  <% } %>
+                </div>
+              </label>
+            <% }) %>
+
+          </div>
+        </div>
+
+        <%# Actions %>
+        <div class="px-8 py-6 flex flex-col sm:flex-row justify-end gap-3 bg-slate-50/60">
+          <a href="/address"
+            class="px-7 py-3 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-white hover:shadow-sm transition-all text-center">
+            Cancel
+          </a>
+          <button type="submit" id="update-address-btn"
+            class="px-7 py-3 rounded-xl bg-[#7C6AD8] text-white text-sm font-semibold hover:bg-[#6853C3] shadow-lg shadow-[#7C6AD8]/25 transition-all hover:scale-[1.01]">
+            Update Address
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+  .input-field {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #1e293b;
+    font-size: 0.875rem;
+    transition: all 0.15s;
+    outline: none;
+  }
+  .input-field:focus {
+    border-color: #7C6AD8;
+    box-shadow: 0 0 0 3px rgba(124, 106, 216, 0.15);
+  }
+  .input-field.error {
+    border-color: #f43f5e;
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.10);
+  }
+</style>
+
+<script>
+  // ── Address Type toggle ──────────────────────────
+  document.querySelectorAll('.addr-type-radio').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      document.querySelectorAll('.addr-type-btn').forEach(function(btn) {
+        btn.className = 'addr-type-btn flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-semibold text-sm transition-all duration-150 hover:border-[#7C6AD8]/40';
+      });
+      var selected = radio.closest('.addr-type-label').querySelector('.addr-type-btn');
+      selected.className = 'addr-type-btn flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-[#7C6AD8] bg-[#F6F3FF] text-[#7C6AD8] font-semibold text-sm transition-all duration-150';
+    });
+  });
+
+  // ── Pincode Auto-fill ────────────────────────────
+  var pincodeInput  = document.getElementById('pincode');
+  var pincodeStatus = document.getElementById('pincodeStatus');
+  var pincodeMsg    = document.getElementById('pincodeMsg');
+  var districtInput = document.getElementById('district');
+  var districtBadge = document.getElementById('districtBadge');
+  var stateDisplay  = document.getElementById('stateDisplay');
+  var stateHidden   = document.getElementById('state');
+  var stateBadge    = document.getElementById('stateBadge');
+
+  var pincodeTimer = null;
+
+  function setStatus(text, color) {
+    if (text) {
+      pincodeStatus.textContent = text;
+      pincodeStatus.className = 'absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium ' + color;
+      pincodeStatus.classList.remove('hidden');
+    } else {
+      pincodeStatus.classList.add('hidden');
+    }
+  }
+
+  function setPincodeMsg(text, color) {
+    if (text) {
+      pincodeMsg.textContent = text;
+      pincodeMsg.className = 'text-xs mt-1 ' + color;
+      pincodeMsg.classList.remove('hidden');
+    } else {
+      pincodeMsg.classList.add('hidden');
+    }
+  }
+
+  function clearLocationFields() {
+    districtInput.value = '';
+    districtBadge.classList.add('hidden');
+    stateDisplay.value  = '';
+    stateHidden.value   = '';
+    stateBadge.classList.add('hidden');
+  }
+
+  async function fetchPincodeData(pin) {
+    setStatus('Fetching location...', 'text-slate-400');
+    setPincodeMsg('', '');
+    clearLocationFields();
+
+    try {
+      var res  = await fetch('https://api.postalpincode.in/pincode/' + pin);
+      var data = await res.json();
+
+      if (!data || !data[0] || data[0].Status === 'Error' || !data[0].PostOffice || data[0].PostOffice.length === 0) {
+        setStatus('', '');
+        setPincodeMsg('Invalid pincode.', 'text-rose-500');
+        clearLocationFields();
+        return;
+      }
+
+      var postOffice = data[0].PostOffice[0];
+      var district   = postOffice.District || '';
+      var state      = postOffice.State    || '';
+
+      districtInput.value = district;
+      districtBadge.classList.remove('hidden');
+      stateDisplay.value  = state;
+      stateHidden.value   = state;
+      stateBadge.classList.remove('hidden');
+
+      setStatus('', '');
+      setPincodeMsg('Location found.', 'text-emerald-600');
+    } catch (err) {
+      setStatus('', '');
+      setPincodeMsg('Unable to fetch address details.', 'text-rose-500');
+      clearLocationFields();
+    }
+  }
+
+  pincodeInput.addEventListener('input', function() {
+    var val = pincodeInput.value.replace(/\D/g, '');
+    pincodeInput.value = val;
+
+    clearTimeout(pincodeTimer);
+    setPincodeMsg('', '');
+    setStatus('', '');
+
+    if (val.length === 6) {
+      pincodeTimer = setTimeout(function() {
+        fetchPincodeData(val);
+      }, 300);
+    } else if (val.length > 0 && val.length < 6) {
+      clearLocationFields();
+    } else if (val.length === 0) {
+      clearLocationFields();
+    }
+  });
+
+  // ── Client-side Validation ───────────────────────
+  function showError(fieldId, msg) {
+    var field = document.getElementById(fieldId);
+    if (!field) return;
+    var errEl = field.closest('div').querySelector('.field-error');
+    field.classList.add('error');
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+  }
+
+  function clearError(fieldId) {
+    var field = document.getElementById(fieldId);
+    if (!field) return;
+    var errEl = field.closest('div').querySelector('.field-error');
+    field.classList.remove('error');
+    if (errEl) errEl.classList.add('hidden');
+  }
+
+  ['fullName','phone','pincode','house','street','city'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', function() { clearError(id); });
+  });
+
+  document.getElementById('edit-address-form').addEventListener('submit', function(e) {
+    var valid = true;
+
+    var fullName = document.getElementById('fullName').value.trim();
+    var phone    = document.getElementById('phone').value.trim();
+    var pincode  = document.getElementById('pincode').value.trim();
+    var house    = document.getElementById('house').value.trim();
+    var street   = document.getElementById('street').value.trim();
+    var city     = document.getElementById('city').value.trim();
+    var district = document.getElementById('district').value.trim();
+    var state    = document.getElementById('state').value.trim();
+
+    if (!fullName || fullName.length < 2) {
+      showError('fullName', 'Please enter a valid full name (min 2 characters).');
+      valid = false;
+    }
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      showError('phone', 'Enter a valid 10-digit Indian mobile number.');
+      valid = false;
+    }
+    if (!/^\d{6}$/.test(pincode)) {
+      showError('pincode', 'Enter a valid 6-digit PIN code.');
+      valid = false;
+    }
+    if (!house) {
+      showError('house', 'House / Building name is required.');
+      valid = false;
+    }
+    if (!street) {
+      showError('street', 'Street / Road / Area is required.');
+      valid = false;
+    }
+    if (!city) {
+      showError('city', 'City is required.');
+      valid = false;
+    }
+    if (!district) {
+      showError('district', 'Please enter a valid 6-digit PIN code to auto-fill District.');
+      valid = false;
+    }
+    if (!state) {
+      showError('stateDisplay', 'Please enter a valid 6-digit PIN code to auto-fill State.');
+      valid = false;
+    }
+
+    if (!valid) {
+      e.preventDefault();
+      var firstErr = document.querySelector('.input-field.error');
+      if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+</script>

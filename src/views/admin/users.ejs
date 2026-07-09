@@ -1,0 +1,762 @@
+<%
+  // Helpers used in template
+  const _gradients = [
+    'from-purple-500 to-indigo-500',
+    'from-blue-500 to-sky-500',
+    'from-emerald-500 to-teal-500',
+    'from-rose-500 to-pink-500',
+    'from-amber-500 to-orange-500'
+  ];
+  function _nameHash(name) {
+    if (!name) return 0;
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+    return Math.abs(h);
+  }
+  const _sortLabels = {
+    newest:        'Newest First',
+    oldest:        'Oldest First',
+    name_asc:      'Name A-Z',
+    name_desc:     'Name Z-A',
+    active_first:  'Active First',
+    blocked_first: 'Blocked First'
+  };
+%>
+
+<div class="space-y-6 animate-fade-in">
+
+  <!-- Page Header -->
+  <div>
+    <h1 class="font-['Playfair_Display'] text-3xl font-normal text-slate-900">User Management</h1>
+    <p class="text-sm text-slate-500 mt-1">Manage all registered users in the Livora platform.</p>
+  </div>
+
+  <!-- Stats Cards -->
+  <div id="stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+    <!-- Total Users -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
+      <div class="w-14 h-14 rounded-full bg-[#7C6AD8]/10 flex items-center justify-center text-[#7C6AD8] shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.952-3.138l.15.34M14.25 14.25a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM19.125 14.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Users</p>
+        <p class="text-3xl font-bold text-slate-800 mt-1"><%= stats.totalUsers %></p>
+      </div>
+    </div>
+
+    <!-- Active Users -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
+      <div class="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500 shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Users</p>
+        <p class="text-3xl font-bold text-slate-800 mt-1"><%= stats.activeUsers %></p>
+      </div>
+    </div>
+
+    <!-- Blocked Users -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
+      <div class="w-14 h-14 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Blocked Users</p>
+        <p class="text-3xl font-bold text-slate-800 mt-1"><%= stats.blockedUsers %></p>
+      </div>
+    </div>
+
+    <!-- New Today -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
+      <div class="w-14 h-14 rounded-full bg-sky-50 flex items-center justify-center text-sky-500 shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">New Today</p>
+        <p class="text-3xl font-bold text-slate-800 mt-1"><%= stats.newUsersToday %></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Sort Toolbar -->
+  <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+    <form id="search-form" action="/admin/users" method="GET">
+      <!-- Preserve sort when submitting search (resets to page 1) -->
+      <input type="hidden" name="sort" value="<%= sort %>">
+      <input type="hidden" name="page" value="1">
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-slate-400">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            name="search"
+            id="search-input"
+            value="<%= search %>"
+            placeholder="Search by name, email or phone..."
+            autocomplete="off"
+            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 focus:border-[#7C6AD8]/50 focus:bg-white hover:border-slate-300 transition duration-200"
+          >
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="submit" class="px-5 py-3 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 hover:shadow-[#7C6AD8]/30 transition duration-200 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            Search
+          </button>
+          <% if (search) { %>
+            <a href="/admin/users?sort=<%= sort %>" class="px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-500 rounded-xl text-sm font-semibold transition duration-200 flex items-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Clear
+            </a>
+          <% } %>
+        </div>
+      </div>
+    </form>
+
+    <!-- Divider + Sort Row -->
+    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <p class="text-sm text-slate-500">
+        Showing <span class="font-semibold text-slate-800"><%= users.length %></span>
+        of <span class="font-semibold text-slate-800"><%= stats.totalUsers %></span> users
+        <% if (search) { %><span class="text-[#7C6AD8] font-medium"> — "<%= search %>"</span><% } %>
+      </p>
+
+      <!-- Sort Dropdown -->
+      <div class="relative inline-block text-left sort-dropdown-container">
+        <button type="button" onclick="toggleSortDropdown()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl text-sm font-medium shadow-sm transition duration-200 whitespace-nowrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-slate-400 shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+          </svg>
+          <span class="text-slate-400 font-normal">Sort:</span>
+          <span class="font-semibold text-slate-800"><%= _sortLabels[sort] || 'Newest First' %></span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400 transition-transform duration-200" id="sort-chevron">
+            <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+          </svg>
+        </button>
+
+        <div id="sort-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-100 shadow-xl z-30 py-1.5 origin-top-right transform scale-95 opacity-0 transition-all duration-150">
+          <%
+            const _sortOpts = [
+              { label: 'Newest First',   value: 'newest'        },
+              { label: 'Oldest First',   value: 'oldest'        },
+              { label: 'Name A-Z',       value: 'name_asc'      },
+              { label: 'Name Z-A',       value: 'name_desc'     },
+              { label: 'Active First',   value: 'active_first'  },
+              { label: 'Blocked First',  value: 'blocked_first' },
+            ];
+            _sortOpts.forEach(opt => {
+              const active = sort === opt.value;
+          %>
+            <a href="/admin/users?search=<%= search %>&sort=<%= opt.value %>&page=1"
+               class="flex items-center justify-between px-4 py-2.5 text-sm transition duration-150 <%= active ? 'bg-[#F6F3FF] text-[#7C6AD8] font-bold' : 'text-slate-600 hover:text-[#7C6AD8] hover:bg-[#F6F3FF]/60' %>">
+              <span><%= opt.label %></span>
+              <% if (active) { %>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-[#7C6AD8]">
+                  <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                </svg>
+              <% } %>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <div id="users-table-container" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400 font-bold">
+            <th class="px-6 py-4">User</th>
+            <th class="px-6 py-4">Email</th>
+            <th class="px-6 py-4">Phone</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4">Joined</th>
+            <th class="px-6 py-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% if (users.length === 0) { %>
+            <tr>
+              <td colspan="6" class="px-6 py-20 text-center">
+                <div class="flex flex-col items-center">
+                  <div class="w-20 h-20 bg-[#F6F3FF] rounded-full flex items-center justify-center mb-4 text-[#7C6AD8]/60">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.2" stroke="currentColor" class="w-10 h-10">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                    </svg>
+                  </div>
+                  <h3 class="text-base font-semibold text-slate-700 mb-1">No users found</h3>
+                  <p class="text-sm text-slate-400 mb-4">Try a different search term or clear the filter.</p>
+                  <% if (search) { %>
+                    <a href="/admin/users?sort=<%= sort %>" class="px-5 py-2.5 bg-[#F6F3FF] hover:bg-[#7C6AD8] text-[#7C6AD8] hover:text-white rounded-xl text-sm font-semibold transition duration-200">
+                      Clear Search
+                    </a>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% } else { %>
+            <% users.forEach(user => {
+              const _grad = _gradients[_nameHash(user.name) % _gradients.length];
+              const _date = new Date(user.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            %>
+            <tr class="hover:bg-slate-50/50 transition duration-150">
+
+              <!-- User (Avatar + Name merged) -->
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center gap-3">
+                  <% if (user.profileImage) { %>
+                    <img src="<%= user.profileImage %>" alt="<%= user.name %>" class="w-9 h-9 rounded-full object-cover shadow-sm ring-2 ring-[#7C6AD8]/10 shrink-0">
+                  <% } else { %>
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr <%= _grad %> text-white flex items-center justify-center font-bold text-sm uppercase shadow-sm shrink-0">
+                      <%= user.name ? user.name.charAt(0) : 'U' %>
+                    </div>
+                  <% } %>
+                  <span class="text-sm font-semibold text-slate-800"><%= user.name %></span>
+                </div>
+              </td>
+
+              <!-- Email -->
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500"><%= user.email %></td>
+
+              <!-- Phone -->
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500"><%= user.phone || 'N/A' %></td>
+
+              <!-- Status -->
+              <td class="px-6 py-4 whitespace-nowrap">
+                <% if (user.isBlocked) { %>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-100">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                    Blocked
+                  </span>
+                <% } else { %>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Active
+                  </span>
+                <% } %>
+              </td>
+
+              <!-- Joined -->
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500"><%= _date %></td>
+
+
+              <!-- Actions -->
+              <td class="px-6 py-4 whitespace-nowrap text-right">
+                <div class="flex items-center justify-end gap-2">
+
+                  <!-- View Details -->
+                  <button
+                    data-action="view-user"
+                    data-user="<%= encodeURIComponent(JSON.stringify({ id: user._id, name: user.name || '', email: user.email || '', phone: user.phone || 'N/A', isBlocked: user.isBlocked, isVerified: user.isVerified || false, referralCode: user.referralCode || 'N/A', referredBy: user.referredBy || 'None', walletBalance: user.walletBalance || 0, createdAt: user.createdAt })) %>"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl transition duration-150 text-xs font-semibold">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                    </svg>
+                    View
+                  </button>
+
+                  <!-- Block / Unblock -->
+                  <% if (user.isBlocked) { %>
+                    <button
+                      data-action="unblock-user"
+                      data-id="<%= user._id %>"
+                      data-name="<%= encodeURIComponent(user.name || '') %>"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl transition duration-150 text-xs font-semibold">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                      </svg>
+                      Unblock
+                    </button>
+                  <% } else { %>
+                    <button
+                      data-action="block-user"
+                      data-id="<%= user._id %>"
+                      data-name="<%= encodeURIComponent(user.name || '') %>"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl transition duration-150 text-xs font-semibold">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                      </svg>
+                      Block
+                    </button>
+                  <% } %>
+
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <% if (totalPages > 1) { %>
+      <div class="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-sm text-slate-500">
+          Page <span class="font-semibold text-slate-800"><%= currentPage %></span>
+          of <span class="font-semibold text-slate-800"><%= totalPages %></span>
+        </p>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Previous -->
+          <% if (hasPrevious) { %>
+            <a href="/admin/users?page=<%= currentPage - 1 %>&search=<%= search %>&sort=<%= sort %>"
+               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </span>
+          <% } %>
+
+          <!-- Page Numbers -->
+          <%
+            const _startPg = Math.max(1, currentPage - 2);
+            const _endPg   = Math.min(totalPages, currentPage + 2);
+          %>
+          <% if (_startPg > 1) { %>
+            <a href="/admin/users?page=1&search=<%= search %>&sort=<%= sort %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition">1</a>
+            <% if (_startPg > 2) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+          <% } %>
+
+          <% for (let _pg = _startPg; _pg <= _endPg; _pg++) { %>
+            <% if (_pg === currentPage) { %>
+              <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
+            <% } else { %>
+              <a href="/admin/users?page=<%= _pg %>&search=<%= search %>&sort=<%= sort %>"
+                 class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
+            <% } %>
+          <% } %>
+
+          <% if (_endPg < totalPages) { %>
+            <% if (_endPg < totalPages - 1) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+            <a href="/admin/users?page=<%= totalPages %>&search=<%= search %>&sort=<%= sort %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= totalPages %></a>
+          <% } %>
+
+          <!-- Next -->
+          <% if (hasNext) { %>
+            <a href="/admin/users?page=<%= currentPage + 1 %>&search=<%= search %>&sort=<%= sort %>"
+               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </span>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- ===================== CONFIRMATION MODAL ===================== -->
+<div id="action-modal" class="fixed inset-0 z-50 hidden">
+  <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeModal()"></div>
+  <div class="fixed inset-0 z-10 flex items-center justify-center p-4">
+    <div id="modal-panel" class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 transform transition-all duration-200 scale-95 opacity-0">
+      <div class="flex items-center justify-center w-12 h-12 rounded-full mx-auto mb-4" id="modal-icon-bg">
+        <svg id="modal-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div class="text-center mb-6">
+        <h3 class="text-lg font-bold text-slate-900" id="modal-title">Confirm Action</h3>
+        <p class="text-sm text-slate-500 mt-2" id="modal-message">Are you sure?</p>
+      </div>
+      <div class="flex gap-3">
+        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl font-semibold hover:bg-slate-50 transition duration-150">
+          Cancel
+        </button>
+        <button type="button" id="modal-confirm-btn" class="flex-1 py-2.5 text-white rounded-xl font-semibold shadow-sm transition duration-150">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DETAILS MODAL ===================== -->
+<div id="details-modal" class="fixed inset-0 z-50 hidden">
+  <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeDetailsModal()"></div>
+  <div class="fixed inset-0 z-10 flex items-center justify-center p-4">
+    <div id="details-panel" class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-8 transform transition-all duration-200 scale-95 opacity-0 flex flex-col gap-5">
+      <div class="flex justify-between items-start">
+        <div class="flex items-center gap-4">
+          <div id="detail-avatar" class="w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl uppercase shadow-md ring-4 ring-[#7C6AD8]/10 text-white shrink-0">U</div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900" id="detail-name">User Name</h3>
+            <p class="text-xs text-slate-400 font-mono mt-0.5" id="detail-id">ID: …</p>
+          </div>
+        </div>
+        <button onclick="closeDetailsModal()" class="p-1.5 bg-slate-50 hover:bg-slate-100 text-slate-400 rounded-xl transition">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="h-px bg-slate-100"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email</span><span class="font-medium text-slate-800 break-all" id="detail-email">—</span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Phone</span><span class="font-medium text-slate-800" id="detail-phone">—</span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Wallet Balance</span><span class="font-bold text-[#7C6AD8]" id="detail-wallet">₹0.00</span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Referral Code</span><span class="font-mono bg-slate-50 border border-slate-100 px-2 py-0.5 rounded text-xs font-semibold text-slate-700" id="detail-referral">—</span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Referred By</span><span class="font-medium text-slate-800" id="detail-referred-by">—</span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Joined</span><span class="font-medium text-slate-800" id="detail-joined">—</span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status</span><span id="detail-status"></span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Verified</span><span id="detail-verified"></span></div>
+      </div>
+      <div class="h-px bg-slate-100"></div>
+      <div class="flex justify-end gap-3">
+        <button onclick="closeDetailsModal()" class="px-5 py-2.5 bg-slate-50 border border-slate-200 text-slate-600 rounded-xl font-semibold hover:bg-slate-100 transition text-sm">Close</button>
+        <div id="detail-action-btn"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script>
+(function () {
+  'use strict';
+
+  /* ── Scroll position save / restore ─────────────────────────────── */
+  const SCROLL_KEY = 'livora_users_scroll';
+
+  // Restore scroll on page load
+  window.addEventListener('load', function () {
+    const saved = sessionStorage.getItem(SCROLL_KEY);
+    if (saved !== null) {
+      const mainEl = document.querySelector('main') || window;
+      requestAnimationFrame(() => {
+        if (mainEl === window) {
+          window.scrollTo(0, parseInt(saved, 10));
+        } else {
+          mainEl.scrollTop = parseInt(saved, 10);
+        }
+      });
+      sessionStorage.removeItem(SCROLL_KEY);
+    }
+
+    // Show toast from previous action (block/unblock) after page reload
+    const pendingToast = sessionStorage.getItem('livora_toast');
+    if (pendingToast) {
+      sessionStorage.removeItem('livora_toast');
+      try {
+        const { message, type } = JSON.parse(pendingToast);
+        // Small delay to ensure DOM is fully ready
+        setTimeout(() => showToast(message, type), 200);
+      } catch (e) { /* ignore parse errors */ }
+    }
+  });
+
+  function saveScroll() {
+    const mainEl = document.querySelector('main');
+    const pos = mainEl ? mainEl.scrollTop : window.scrollY;
+    sessionStorage.setItem(SCROLL_KEY, pos);
+  }
+
+  // Save scroll before every navigation (pagination, sort, search links, clear)
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('a[href]');
+    if (link && link.href.includes('/admin/users')) {
+      saveScroll();
+    }
+  });
+
+  // Save scroll on search-form submit
+  const searchForm = document.getElementById('search-form');
+  if (searchForm) {
+    searchForm.addEventListener('submit', saveScroll);
+  }
+
+  // Handle Action Buttons via Event Delegation to avoid inline onclick with EJS
+  document.addEventListener('click', function(e) {
+    const viewBtn = e.target.closest('button[data-action="view-user"]');
+    if (viewBtn) {
+      try {
+        const userData = JSON.parse(decodeURIComponent(viewBtn.getAttribute('data-user')));
+        viewUserDetails(userData);
+      } catch (err) {
+        console.error('Failed to parse user data:', err);
+      }
+      return;
+    }
+
+    const blockBtn = e.target.closest('button[data-action="block-user"]');
+    if (blockBtn) {
+      openModal('block', blockBtn.getAttribute('data-id'), decodeURIComponent(blockBtn.getAttribute('data-name')));
+      return;
+    }
+
+    const unblockBtn = e.target.closest('button[data-action="unblock-user"]');
+    if (unblockBtn) {
+      openModal('unblock', unblockBtn.getAttribute('data-id'), decodeURIComponent(unblockBtn.getAttribute('data-name')));
+      return;
+    }
+  });
+
+  /* ── Sort dropdown ───────────────────────────────────────────────── */
+  window.toggleSortDropdown = function () {
+    const menu    = document.getElementById('sort-menu');
+    const chevron = document.getElementById('sort-chevron');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    if (isHidden) {
+      menu.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        menu.classList.remove('scale-95', 'opacity-0');
+        menu.classList.add('scale-100', 'opacity-100');
+      });
+      if (chevron) chevron.classList.add('rotate-180');
+    } else {
+      menu.classList.remove('scale-100', 'opacity-100');
+      menu.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => menu.classList.add('hidden'), 150);
+      if (chevron) chevron.classList.remove('rotate-180');
+    }
+  };
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.sort-dropdown-container')) {
+      const menu    = document.getElementById('sort-menu');
+      const chevron = document.getElementById('sort-chevron');
+      if (menu && !menu.classList.contains('hidden')) {
+        menu.classList.remove('scale-100', 'opacity-100');
+        menu.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => menu.classList.add('hidden'), 150);
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+    }
+  });
+
+  /* ── Block / Unblock modal ───────────────────────────────────────── */
+  let _pendingAction = null; // { url, actionName }
+
+  window.openModal = function (action, userId, userName) {
+    const modal     = document.getElementById('action-modal');
+    const panel     = document.getElementById('modal-panel');
+    const title     = document.getElementById('modal-title');
+    const message   = document.getElementById('modal-message');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+    const iconBg    = document.getElementById('modal-icon-bg');
+    const icon      = document.getElementById('modal-icon');
+
+    if (action === 'block') {
+      _pendingAction = { url: `/admin/users/${userId}/block`, actionName: 'blocked' };
+      title.textContent = 'Block User';
+      message.innerHTML = `Are you sure you want to block this user?<br><br>Blocked users will not be able to log into Livora until they are unblocked.`;
+      confirmBtn.textContent = 'Block User';
+      confirmBtn.className   = 'flex-1 py-2.5 text-white rounded-xl font-semibold shadow-sm transition bg-rose-500 hover:bg-rose-600';
+      iconBg.className = 'flex items-center justify-center w-12 h-12 rounded-full mx-auto mb-4 bg-rose-100';
+      // icon.className   = 'w-6 h-6 text-rose-600';
+
+
+      icon.setAttribute('class', 'w-6 h-6 text-rose-600');
+      icon.innerHTML   = '<path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />';
+    } else {
+      _pendingAction = { url: `/admin/users/${userId}/unblock`, actionName: 'unblocked' };
+      title.textContent = 'Unblock User';
+      message.innerHTML = `Are you sure you want to unblock this user?<br><br>The user will regain access to the Livora platform immediately.`;
+      confirmBtn.textContent = 'Unblock User';
+      confirmBtn.className   = 'flex-1 py-2.5 text-white rounded-xl font-semibold shadow-sm transition bg-emerald-500 hover:bg-emerald-600';
+      iconBg.className = 'flex items-center justify-center w-12 h-12 rounded-full mx-auto mb-4 bg-emerald-100';
+      // icon.className   = 'w-6 h-6 text-emerald-600';
+
+      icon.setAttribute('class', 'w-6 h-6 text-emerald-600');
+      icon.innerHTML   = '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />';
+    }
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        panel.classList.remove('scale-95', 'opacity-0');
+        panel.classList.add('scale-100', 'opacity-100');
+      });
+    });
+  };
+
+  window.closeModal = function () {
+    const modal = document.getElementById('action-modal');
+    const panel = document.getElementById('modal-panel');
+    panel.classList.remove('scale-100', 'opacity-100');
+    panel.classList.add('scale-95', 'opacity-0');
+    setTimeout(() => { modal.classList.add('hidden'); _pendingAction = null; }, 200);
+  };
+
+  /* ── Confirm button (AJAX) ──────────────────────────────────────── */
+  document.getElementById('modal-confirm-btn').addEventListener('click', async function () {
+    if (!_pendingAction) return;
+    const { url, actionName } = _pendingAction;
+    const confirmBtn = this;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Processing...';
+
+    try {
+      const postRes = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        credentials: 'same-origin'
+      });
+
+      const data = await postRes.json();
+      if (!postRes.ok || !data.success) throw new Error(data.message || 'Action failed');
+
+      // Save scroll position before reloading
+      saveScroll();
+      // Store a toast message to show after reload
+      sessionStorage.setItem('livora_toast', JSON.stringify({ message: `✓ User ${actionName} successfully`, type: 'success' }));
+      // Reload the same page (preserves current page, search, sort via URL params)
+      window.location.reload();
+
+    } catch (err) {
+      console.error('Block/Unblock error:', err);
+      closeModal();
+      showToast(err.message || 'Something went wrong. Please try again.', 'error');
+      confirmBtn.disabled = false;
+    }
+  });
+
+  /* ── View Details modal ─────────────────────────────────────────── */
+  window.viewUserDetails = function (user) {
+    const modal = document.getElementById('details-modal');
+    const panel = document.getElementById('details-panel');
+
+    document.getElementById('detail-id').textContent       = 'ID: ' + user.id;
+    document.getElementById('detail-name').textContent     = user.name;
+    document.getElementById('detail-email').textContent    = user.email;
+    document.getElementById('detail-phone').textContent    = user.phone;
+    document.getElementById('detail-wallet').textContent   = '₹' + Number(user.walletBalance).toFixed(2);
+    document.getElementById('detail-referral').textContent = user.referralCode;
+    document.getElementById('detail-referred-by').textContent = user.referredBy;
+
+    const d = new Date(user.createdAt);
+    document.getElementById('detail-joined').textContent   = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    // Avatar
+    const av = document.getElementById('detail-avatar');
+    av.className = `w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl uppercase shadow-md ring-4 ring-[#7C6AD8]/10 text-white shrink-0 bg-gradient-to-tr ${_getGradient(user.name)}`;
+    av.textContent = user.name ? user.name.charAt(0) : 'U';
+
+    // Status
+    document.getElementById('detail-status').innerHTML = user.isBlocked
+      ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-100"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>Blocked</span>'
+      : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Active</span>';
+
+    // Verified
+    document.getElementById('detail-verified').innerHTML = user.isVerified
+      ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-100"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>Verified</span>'
+      : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-50 text-slate-500 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Unverified</span>';
+
+    // Footer action button
+    const btn = document.getElementById('detail-action-btn');
+    if (user.isBlocked) {
+      btn.innerHTML = `<button onclick="closeDetailsModal();openModal('unblock','${user.id}','${user.name}')" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow-sm transition text-sm">Unblock User</button>`;
+    } else {
+      btn.innerHTML = `<button onclick="closeDetailsModal();openModal('block','${user.id}','${user.name}')" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold shadow-sm transition text-sm">Block User</button>`;
+    }
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        panel.classList.remove('scale-95', 'opacity-0');
+        panel.classList.add('scale-100', 'opacity-100');
+      });
+    });
+  };
+
+  window.closeDetailsModal = function () {
+    const modal = document.getElementById('details-modal');
+    const panel = document.getElementById('details-panel');
+    panel.classList.remove('scale-100', 'opacity-100');
+    panel.classList.add('scale-95', 'opacity-0');
+    setTimeout(() => modal.classList.add('hidden'), 200);
+  };
+
+  /* ── Toast ──────────────────────────────────────────────────────── */
+  window.showToast = function (message, type) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const el = document.createElement('div');
+    const isSuccess = type === 'success';
+    el.className = [
+      'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-lg border text-sm font-semibold pointer-events-auto max-w-xs',
+      'transform translate-y-[-6px] opacity-0 transition-all duration-300',
+      isSuccess ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-rose-50 border-rose-100 text-rose-800'
+    ].join(' ');
+    el.innerHTML = isSuccess
+      ? `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5 text-emerald-600 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg><span>${message}</span>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5 text-rose-600 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg><span>${message}</span>`;
+    container.appendChild(el);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-[-6px]', 'opacity-0');
+        el.classList.add('translate-y-0', 'opacity-100');
+      });
+    });
+    setTimeout(() => {
+      el.classList.remove('translate-y-0', 'opacity-100');
+      el.classList.add('translate-y-[-6px]', 'opacity-0');
+      setTimeout(() => el.remove(), 300);
+    }, 3000);
+  };
+
+  /* ── Gradient helper ─────────────────────────────────────────────── */
+  function _getGradient(name) {
+    const g = ['from-purple-500 to-indigo-500','from-blue-500 to-sky-500','from-emerald-500 to-teal-500','from-rose-500 to-pink-500','from-amber-500 to-orange-500'];
+    if (!name) return g[0];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+    return g[Math.abs(h) % g.length];
+  }
+
+})();
+</script>
