@@ -20,9 +20,7 @@ const {
   nocache
 } = require('../middleware/authMiddleware');
 
-// Apply nocache globally to prevent browser back caching bugs across all auth routes
-router.use(nocache);
-
+// Removed local nocache since it is applied globally in app.js
 // ================= PUBLIC ROUTES =================
 
 // Root

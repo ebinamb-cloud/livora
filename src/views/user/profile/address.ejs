@@ -23,23 +23,7 @@
       <%# ── RIGHT: Address Content ── %>
       <div class="flex-1 min-w-0">
 
-        <%# Flash messages %>
-        <% if (success_msg) { %>
-          <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-2xl mb-6 text-sm font-medium">
-            <svg class="w-5 h-5 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
-            </svg>
-            <span><%= success_msg %></span>
-          </div>
-        <% } %>
-        <% if (error_msg) { %>
-          <div class="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 px-5 py-4 rounded-2xl mb-6 text-sm font-medium">
-            <svg class="w-5 h-5 text-rose-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
-            </svg>
-            <span><%= error_msg %></span>
-          </div>
-        <% } %>
+        <%# Flash messages (Moved to global layout) %>
 
         <%# Card container %>
         <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] overflow-hidden">

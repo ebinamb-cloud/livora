@@ -64,7 +64,7 @@
             </div>
             
             <form action="/logout" method="POST" class="inline">
-              <button type="submit" class="hidden sm:inline-block bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 py-2 rounded-full text-sm font-semibold transition-colors ml-2">
+              <button type="submit" formnovalidate class="hidden sm:inline-block bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 py-2 rounded-full text-sm font-semibold transition-colors ml-2">
                 Logout
               </button>
             </form>
@@ -108,7 +108,7 @@
           <div class="pt-2 border-t border-slate-100">
             <a href="/profile" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">My Profile</a>
             <form action="/logout" method="POST" class="block">
-              <button type="submit" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors">Log Out</button>
+              <button type="submit" formnovalidate class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors">Log Out</button>
             </form>
           </div>
         <% } %>

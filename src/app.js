@@ -7,7 +7,7 @@ const mongoose = require('mongoose');
 const session = require('express-session');
 const passport = require('./config/passport');
 
-const { passUserToViews } = require('./middleware/authMiddleware');
+const { passUserToViews, nocache } = require('./middleware/authMiddleware');
 
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
@@ -95,7 +95,7 @@ app.use(passport.session());
 app.use(passUserToViews);
 
 // ================= ROUTES =================
-
+app.use(nocache);
 app.use('/', authRoutes);
 app.use('/profile', profileRoutes);
 app.use('/address', addressRoutes);

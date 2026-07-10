@@ -175,7 +175,7 @@ exports.postChangePassword = async (req, res) => {
     }
 
     // Validation for new password
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
     if (!passwordRegex.test(newPassword)) {
       req.session.error_msg = 'Weak password.';
       return res.redirect('/profile/change-password');
@@ -184,6 +184,11 @@ exports.postChangePassword = async (req, res) => {
     const isCreating = !user.password;
 
     if (!isCreating) {
+      if (newPassword === currentPassword) {
+        req.session.error_msg = 'New password cannot be the same as current password.';
+        return res.redirect('/profile/change-password');
+      }
+      
       const isMatch = await user.comparePassword(currentPassword);
       if (!isMatch) {
         req.session.error_msg = 'Current password incorrect.';
