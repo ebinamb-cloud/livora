@@ -5,18 +5,13 @@ const User = require('../models/User');
 const otpService = require('../services/otpService');
 const emailService = require('../services/emailService');
 
-/**
- * Helper — returns true when the request expects a JSON / AJAX response.
- * Covers: fetch() with X-Requested-With, jQuery $.ajax (req.xhr), and
- * requests with Accept: application/json.
- * Used consistently in blockUser and unblockUser to avoid false 401s.
- */
+
 const isAjaxRequest = (req) =>
   req.xhr ||
   req.headers['x-requested-with'] === 'XMLHttpRequest' ||
   (req.headers.accept && req.headers.accept.includes('application/json'));
 
-// GET /admin/login
+
 exports.getLogin = (req, res) => {
   res.render('admin/login', {
     title: 'Admin Login - Livora',
@@ -30,7 +25,6 @@ exports.getLogin = (req, res) => {
   req.session.error_msg = null;
 };
 
-// POST /admin/login
 exports.postLogin = async (req, res, next) => {
   const { email, password } = req.body;
   const errors = validationResult(req);
@@ -53,7 +47,6 @@ exports.postLogin = async (req, res, next) => {
   try {
     const user = await User.findOne({ email, role: 'admin' });
     if (!user) {
-      // Prompt explicitly asks to use "Invalid email or password."
       return renderWithError('Invalid email or password.');
     }
 
@@ -66,7 +59,6 @@ exports.postLogin = async (req, res, next) => {
       return renderWithError('Your account has been blocked. Please contact support.');
     }
 
-    // Establish session with regeneration
     req.session.regenerate((err) => {
       if (err) return next(err);
 
@@ -86,7 +78,6 @@ exports.postLogin = async (req, res, next) => {
   }
 };
 
-// GET /admin/logout
 exports.logout = (req, res, next) => {
   delete req.session.adminId;
   delete req.session.adminEmail;
@@ -108,7 +99,6 @@ exports.logout = (req, res, next) => {
   }
 };
 
-// GET /admin/forgot-password
 exports.getForgotPassword = (req, res) => {
   res.render('admin/forgot-password', {
     title: 'Admin Forgot Password - Livora',
@@ -122,7 +112,6 @@ exports.getForgotPassword = (req, res) => {
   req.session.error_msg = null;
 };
 
-// POST /admin/forgot-password
 exports.postForgotPassword = async (req, res, next) => {
   const { email } = req.body;
   const errors = validationResult(req);
@@ -148,12 +137,10 @@ exports.postForgotPassword = async (req, res, next) => {
       return renderWithError('Invalid email address.');
     }
 
-    // Generate OTP
     const otp = otpService.generateOtp();
     
-    // Store in session as requested
     req.session.adminResetOtp = otp;
-    req.session.adminResetOtpExpiry = new Date(Date.now() + 2 * 60 * 1000); // 2 mins
+    req.session.adminResetOtpExpiry = new Date(Date.now() + 2 * 60 * 1000); 
     req.session.adminOtpEmail = email;
 
     try {
@@ -171,7 +158,7 @@ exports.postForgotPassword = async (req, res, next) => {
   }
 };
 
-// GET /admin/verify-otp
+
 exports.getVerifyOtp = (req, res) => {
   if (!req.session.adminOtpEmail) {
     req.session.error_msg = 'Session expired. Please try again.';
@@ -183,13 +170,14 @@ exports.getVerifyOtp = (req, res) => {
     email: req.session.adminOtpEmail,
     success_msg: req.session.success_msg || null,
     error_msg: req.session.error_msg || null,
-    layout: false
+    layout: false,
+    otpExpiry: new Date(req.session.adminResetOtpExpiry).getTime() || 0
   });
   req.session.success_msg = null;
   req.session.error_msg = null;
 };
 
-// POST /admin/verify-otp
+
 exports.verifyOtp = async (req, res, next) => {
   const { otp } = req.body;
 
@@ -210,7 +198,7 @@ exports.verifyOtp = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'OTP expired.' });
     }
 
-    // OTP Verified, create reset token for reset-password page
+    
     const resetToken = crypto.randomBytes(32).toString('hex');
     req.session.adminResetToken = resetToken;
     req.session.adminResetTokenExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
@@ -222,7 +210,7 @@ exports.verifyOtp = async (req, res, next) => {
   }
 };
 
-// POST /admin/resend-otp
+
 exports.resendOtp = async (req, res) => {
   try {
     const email = req.session.adminOtpEmail;
@@ -241,14 +229,14 @@ exports.resendOtp = async (req, res) => {
 
     await emailService.sendResetPasswordOtpEmail(email, otp);
 
-    return res.json({ success: true, message: 'OTP sent successfully.' });
+    return res.json({ success: true, message: 'OTP sent successfully.', otpExpiry: req.session.adminResetOtpExpiry.getTime() });
   } catch (error) {
     console.error('Admin Resend OTP Error:', error);
     return res.status(500).json({ success: false, message: 'Error resending OTP.' });
   }
 };
 
-// GET /admin/reset-password
+
 exports.getResetPassword = (req, res) => {
   if (!req.session.adminResetToken || new Date() > new Date(req.session.adminResetTokenExpiry)) {
     req.session.error_msg = 'Reset session is invalid or has expired.';
@@ -264,7 +252,7 @@ exports.getResetPassword = (req, res) => {
   });
 };
 
-// POST /admin/reset-password
+
 exports.postResetPassword = async (req, res, next) => {
   const { password, confirmPassword } = req.body;
   const errors = validationResult(req);
@@ -303,10 +291,10 @@ exports.postResetPassword = async (req, res, next) => {
       });
     }
 
-    user.password = password; // Will be hashed automatically by pre-save middleware
+    user.password = password; 
     await user.save();
 
-    // Clear session values
+    
     delete req.session.adminResetOtp;
     delete req.session.adminResetOtpExpiry;
     delete req.session.adminOtpEmail;
@@ -320,7 +308,7 @@ exports.postResetPassword = async (req, res, next) => {
   }
 };
 
-// GET /admin/dashboard
+
 exports.getDashboard = (req, res) => {
   res.render('admin/dashboard', {
     title: 'Admin Dashboard - Livora',
@@ -328,7 +316,7 @@ exports.getDashboard = (req, res) => {
   });
 };
 
-// GET /admin/users
+
 exports.getUsers = async (req, res, next) => {
   try {
     const page = parseInt(req.query.page) || 1;
@@ -405,7 +393,6 @@ exports.getUsers = async (req, res, next) => {
   }
 };
 
-// PATCH /admin/users/:id/block
 exports.blockUser = async (req, res, next) => {
   try {
     const userId = req.params.id;
@@ -452,7 +439,6 @@ exports.blockUser = async (req, res, next) => {
   }
 };
 
-// PATCH /admin/users/:id/unblock
 exports.unblockUser = async (req, res, next) => {
   try {
     const userId = req.params.id;
@@ -498,3 +484,6 @@ exports.unblockUser = async (req, res, next) => {
     next(error);
   }
 };
+
+
+

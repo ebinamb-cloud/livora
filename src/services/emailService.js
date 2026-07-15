@@ -1,13 +1,12 @@
 const nodemailer = require('nodemailer');
 
-// Set up SMTP transporter using environment variables
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.gmail.com',
   port: parseInt(process.env.EMAIL_PORT || '587'),
-  secure: process.env.EMAIL_SECURE === 'true', // true for 465, false for other ports
+  secure: process.env.EMAIL_SECURE === 'true', 
   auth: {
-    user: process.env.EMAIL_USER, // Your SMTP username
-    pass: process.env.EMAIL_PASS  // Your SMTP password
+    user: process.env.EMAIL_USER, 
+    pass: process.env.EMAIL_PASS  
   }
 });
 
@@ -62,11 +61,9 @@ exports.sendOtpEmail = async (toEmail, otp) => {
   };
 
   try {
-    // Detailed logs
     console.log(`[Signup Flow] Recipient email: ${toEmail}`);
     console.log(`[Signup Flow] Generated OTP: ${otp}`);
 
-    // If SMTP details are empty/not configured, print to console and resolve
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
       console.log('==================================================');
       console.log(`[DEVELOPMENT MODE] Nodemailer email credentials not set.`);

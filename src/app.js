@@ -1,4 +1,3 @@
-// Load environment variables
 require('dotenv').config();
 
 const express = require('express');
@@ -7,7 +6,7 @@ const mongoose = require('mongoose');
 const session = require('express-session');
 const passport = require('./config/passport');
 
-const { passUserToViews, nocache } = require('./middleware/authMiddleware');
+const { passUserToViews, nocache, isAuthenticated } = require('./middleware/authMiddleware');
 
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
@@ -17,7 +16,6 @@ const adminRoutes = require('./routes/adminRoutes');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// ================= DATABASE =================
 
 const MONGODB_URI =
   process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/livora';
@@ -31,7 +29,7 @@ mongoose
     console.error('MongoDB database connection error:', err.message);
   });
 
-// ================= VIEW ENGINE =================
+
 
 const expressLayouts = require('express-ejs-layouts');
 
@@ -40,31 +38,17 @@ app.set('layout', 'layouts/layout');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// ================= MIDDLEWARE =================
+
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'resources')));
 
-// ================= SESSION =================
 
-app.set('trust proxy', 1); // trust first proxy for secure cookies
 
-// app.use(
-//   session({
-//     secret:
-//       process.env.SESSION_SECRET ||
-//       'livora_bridal_couture_secret_key_2026',
-//     resave: false,
-//     saveUninitialized: false,
-//     cookie: {
-//       secure: false, // Set to false to prevent local HTTP testing cookie drops
-//       httpOnly: true,
-//       sameSite: 'lax',
-//       maxAge: 24 * 60 * 60 * 1000
-//     }
-//   })
-// );
+app.set('trust proxy', 1); // 
+
+
 
 const { MongoStore } = require('connect-mongo');
 app.use(
@@ -85,23 +69,27 @@ app.use(
     }
   })
 );
-// ================= PASSPORT =================
 
 app.use(passport.initialize());
 app.use(passport.session());
 
-// ================= GLOBAL USER =================
+
 
 app.use(passUserToViews);
 
-// ================= ROUTES =================
+
 app.use(nocache);
 app.use('/', authRoutes);
 app.use('/profile', profileRoutes);
 app.use('/address', addressRoutes);
 app.use('/admin', adminRoutes);
 
-// ================= 404 =================
+// Placeholder protected routes for future implementation
+app.use(['/cart', '/wishlist', '/orders', '/checkout'], isAuthenticated, (req, res) => {
+  res.redirect('/home');
+});
+
+
 
 app.use((req, res) => {
   if (req.xhr || req.headers.accept?.includes('json') || req.headers['x-requested-with'] === 'XMLHttpRequest') {
@@ -118,7 +106,6 @@ app.use((req, res) => {
   return res.redirect('/home');
 });
 
-// ================= ERROR HANDLER =================
 
 app.use((err, req, res, next) => {
   console.error(err);
@@ -137,7 +124,7 @@ app.use((err, req, res, next) => {
   return res.redirect('/home');
 });
 
-// ================= START =================
+
 
 app.listen(PORT, () => {
   console.log(

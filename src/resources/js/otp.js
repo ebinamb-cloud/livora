@@ -11,8 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   
   const verifyUrl = form.getAttribute('data-verify-url') || '/verify-otp';
   const resendUrl = form.getAttribute('data-resend-url') || '/resend-otp';
-  const storageKey = form.getAttribute('data-storage-key') || 'otpEndTime';
-  const resendCountKey = storageKey + 'ResendCount';
+  const resendCountKey = 'otpResendCount';
   
   const DURATION = 120; // 2 minutes
   const MAX_RESEND = 3;
@@ -60,11 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function startTimer() {
     clearInterval(countdown);
-    let endTime = localStorage.getItem(storageKey);
-    if (!endTime || Date.now() > parseInt(endTime, 10)) {
-      endTime = Date.now() + DURATION * 1000;
-      localStorage.setItem(storageKey, endTime.toString());
-    }
+    let endTime = parseInt(form.getAttribute('data-expiry') || '0', 10);
 
     updateDisplay(endTime);
     countdown = setInterval(() => {
@@ -131,7 +126,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.success) {
           resendCount++;
           localStorage.setItem(resendCountKey, resendCount.toString());
-          localStorage.setItem(storageKey, (Date.now() + DURATION * 1000).toString());
+          if (data.otpExpiry) {
+            form.setAttribute('data-expiry', data.otpExpiry.toString());
+          }
           startTimer();
           if (errorDiv) {
             errorDiv.textContent = 'New OTP sent successfully.';
@@ -196,7 +193,6 @@ document.addEventListener('DOMContentLoaded', () => {
       
       if (data.success) {
         if (overlay) overlay.classList.remove('opacity-0', 'pointer-events-none');
-        localStorage.removeItem(storageKey);
         localStorage.removeItem(resendCountKey);
         
         setTimeout(() => {
@@ -211,8 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
           verifyBtn.disabled = false;
           verifyBtn.innerHTML = 'VERIFY CODE';
         }
-        boxes.forEach(i => i.value = '');
-        boxes[0].focus();
+        boxes[5].focus(); // keep focus on the last box or the first, let's say first or just don't clear. 
       }
     } catch (error) {
       if (errorDiv) {

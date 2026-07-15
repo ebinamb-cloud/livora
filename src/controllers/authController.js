@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const { validationResult } = require('express-validator');
 const User = require('../models/User');
 const otpService = require('../services/otpService');
@@ -18,7 +19,6 @@ exports.getSignup = (req, res) => {
   req.session.error_msg = null;
 };
 
-// POST /signup
 exports.postSignup = async (req, res, next) => {
   const { name, email, password, confirmPassword, referralCode, terms } = req.body;
   console.log(`[Signup Flow] Signup request received for email: ${email}`);
@@ -40,13 +40,11 @@ exports.postSignup = async (req, res, next) => {
   }
 
   try {
-    // Check if email already exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return renderWithError('Email already exists.');
     }
 
-    // Check referral if present
     let referredByUser = null;
     if (referralCode && referralCode.trim() !== '') {
       referredByUser = await User.findOne({ referralCode: referralCode.trim().toUpperCase() });
@@ -55,11 +53,9 @@ exports.postSignup = async (req, res, next) => {
       }
     }
 
-    // Generate 6-digit OTP
     const otp = otpService.generateOtp();
-    const otpExpiry = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
+    const otpExpiry = new Date(Date.now() + 2 * 60 * 1000); 
 
-    // Send OTP email FIRST
     try {
       await emailService.sendOtpEmail(email, otp);
     } catch (mailError) {
@@ -67,19 +63,18 @@ exports.postSignup = async (req, res, next) => {
       return renderWithError(`Unable to send OTP email. Please try again.`);
     }
 
-    // Save pending user details in session ONLY AFTER email is successfully sent
     req.session.pendingUser = {
       name,
       email,
-      password, // Plain password, will be hashed automatically by User model pre-save hook
+      password, 
       referredBy: referredByUser ? referredByUser.referralCode : null,
       otp,
       otpExpiry
     };
 
-    // Save session info for verification page
     req.session.otpEmail = email;
     req.session.otpType = 'signup';
+    req.session.otpExpiry = otpExpiry.getTime();
     req.session.success_msg = 'OTP sent successfully.';
 
     return res.redirect('/verify-otp');
@@ -89,7 +84,6 @@ exports.postSignup = async (req, res, next) => {
   }
 };
 
-// GET /verify-otp
 exports.getVerifyOtp = (req, res) => {
   if (!req.session.otpEmail) {
     req.session.error_msg = 'Session expired. Please signup or login.';
@@ -101,13 +95,13 @@ exports.getVerifyOtp = (req, res) => {
     email: req.session.otpEmail,
     success_msg: req.session.success_msg || null,
     error_msg: req.session.error_msg || null,
-    hideHeaderFooter: true
+    hideHeaderFooter: true,
+    otpExpiry: req.session.otpExpiry || 0
   });
   req.session.success_msg = null;
   req.session.error_msg = null;
 };
 
-// POST /verify-otp
 exports.postVerifyOtp = async (req, res, next) => {
   const { otp } = req.body;
   const otpType = req.session.otpType;
@@ -119,7 +113,7 @@ exports.postVerifyOtp = async (req, res, next) => {
         return res.status(400).json({ success: false, message: 'Session expired. Please try again.' });
       }
 
-      // Check if OTP matches and has not expired
+     
       if (pendingUser.otp !== otp) {
         return res.status(400).json({ success: false, message: 'Invalid OTP.' });
       }
@@ -128,7 +122,7 @@ exports.postVerifyOtp = async (req, res, next) => {
         return res.status(400).json({ success: false, message: 'OTP expired.' });
       }
 
-      // Create and save verified User in MongoDB
+     
       const newUser = new User({
         name: pendingUser.name,
         email: pendingUser.email,
@@ -137,20 +131,18 @@ exports.postVerifyOtp = async (req, res, next) => {
         isVerified: true
       });
 
-      // Handle referral benefits
+      
       if (newUser.referredBy) {
         const referrer = await User.findOne({ referralCode: newUser.referredBy });
         if (referrer) {
-          referrer.walletBalance += 100; // Referrer gets 100
+          referrer.walletBalance += 100; 
           await referrer.save();
-          newUser.walletBalance += 50; // New user gets 50
+          newUser.walletBalance += 50; 
         }
       }
 
       await newUser.save();
 
-      // Establish session with regeneration to prevent session fixation
-      // CRITICAL: return here to prevent fall-through to the 'Invalid operation' response
       return req.session.regenerate((err) => {
         if (err) return next(err);
         
@@ -159,10 +151,11 @@ exports.postVerifyOtp = async (req, res, next) => {
         req.session.isLoggedIn = true;
         req.session.success_msg = 'Account created and verified successfully.';
 
-        // Save session to store before responding, so the client redirect finds the session ready
         req.session.save((saveErr) => {
           if (saveErr) return next(saveErr);
-          return res.json({ success: true, redirectUrl: '/home' });
+          const redirectUrl = req.session.returnTo || '/home';
+          delete req.session.returnTo;
+          return res.json({ success: true, redirectUrl });
         });
       });
     } else if (otpType === 'forgot-password') {
@@ -184,7 +177,6 @@ exports.postVerifyOtp = async (req, res, next) => {
         return res.status(400).json({ success: false, message: 'OTP expired.' });
       }
 
-      // Generate one-time reset token
       const resetToken = crypto.randomBytes(32).toString('hex');
       user.otp = resetToken; // Reuse OTP field for forgot-password reset token temporarily
       user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000); 
@@ -203,7 +195,6 @@ exports.postVerifyOtp = async (req, res, next) => {
   }
 };
 
-// POST /resend-otp
 exports.postResendOtp = async (req, res) => {
   const otpType = req.session.otpType;
 
@@ -219,7 +210,8 @@ exports.postResendOtp = async (req, res) => {
       pendingUser.otpExpiry = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
 
       await emailService.sendOtpEmail(pendingUser.email, otp);
-      return res.json({ success: true, message: 'OTP sent successfully.' });
+      req.session.otpExpiry = pendingUser.otpExpiry.getTime();
+      return res.json({ success: true, message: 'OTP sent successfully.', otpExpiry: req.session.otpExpiry });
     } else if (otpType === 'forgot-password') {
       const email = req.session.otpEmail;
       if (!email) {
@@ -237,8 +229,9 @@ exports.postResendOtp = async (req, res) => {
 
       await user.save();
       await emailService.sendOtpEmail(email, otp);
-
-      return res.json({ success: true, message: 'OTP sent successfully.' });
+      
+      req.session.otpExpiry = user.otpExpiry.getTime();
+      return res.json({ success: true, message: 'OTP sent successfully.', otpExpiry: req.session.otpExpiry });
     }
 
     return res.status(400).json({ success: false, message: 'Invalid operation.' });
@@ -248,7 +241,6 @@ exports.postResendOtp = async (req, res) => {
   }
 };
 
-// GET /login
 exports.getLogin = (req, res) => {
   let errorMsg = req.session.error_msg || null;
   if (req.query.blocked === 'true') {
@@ -268,7 +260,6 @@ exports.getLogin = (req, res) => {
   if (!req.query.blocked) req.session.error_msg = null;
 };
 
-// POST /login
 exports.postLogin = async (req, res, next) => {
   const { email, password, rememberMe } = req.body;
   const errors = validationResult(req);
@@ -302,7 +293,6 @@ exports.postLogin = async (req, res, next) => {
       return renderWithError('Please verify your account first.');
     }
 
-    // Google account without password check
     if (!user.password && user.googleId) {
       return renderWithError('Please log in using Google.');
     }
@@ -312,7 +302,6 @@ exports.postLogin = async (req, res, next) => {
       return renderWithError('Wrong password.');
     }
 
-    // Establish session with regeneration
     req.session.regenerate((err) => {
       if (err) return next(err);
 
@@ -320,17 +309,18 @@ exports.postLogin = async (req, res, next) => {
       req.session.userEmail = user.email;
       req.session.isLoggedIn = true;
 
-      // If rememberMe is checked, configure session to last 7 days
       if (rememberMe) {
         req.session.cookie.maxAge = 7 * 24 * 60 * 60 * 1000;
       } else {
-        req.session.cookie.expires = false; // expires when browser closes
+        req.session.cookie.expires = false; 
       }
 
       req.session.success_msg = 'Logged in successfully.';
       return req.session.save((err) => {
         if (err) return next(err);
-        return res.redirect('/home');
+        const redirectUrl = req.session.returnTo || '/home';
+        delete req.session.returnTo;
+        return res.redirect(redirectUrl);
       });
     });
   } catch (error) {
@@ -339,7 +329,6 @@ exports.postLogin = async (req, res, next) => {
   }
 };
 
-// GET /forgot-password
 exports.getForgotPassword = (req, res) => {
   res.render('user/forgot-password', {
     title: 'Forgot Password - Livora',
@@ -353,7 +342,6 @@ exports.getForgotPassword = (req, res) => {
   req.session.error_msg = null;
 };
 
-// POST /forgot-password
 exports.postForgotPassword = async (req, res, next) => {
   const { email } = req.body;
   const errors = validationResult(req);
@@ -383,7 +371,7 @@ exports.postForgotPassword = async (req, res, next) => {
       return renderWithError('Account blocked.');
     }
 
-    // Generate OTP
+    
     const otp = otpService.generateOtp();
     user.otp = otp;
     user.otpExpiry = new Date(Date.now() + 2 * 60 * 1000);
@@ -398,6 +386,7 @@ exports.postForgotPassword = async (req, res, next) => {
 
     req.session.otpEmail = email;
     req.session.otpType = 'forgot-password';
+    req.session.otpExpiry = user.otpExpiry.getTime();
     req.session.success_msg = 'OTP sent successfully.';
 
     return res.redirect('/verify-otp');
@@ -407,7 +396,6 @@ exports.postForgotPassword = async (req, res, next) => {
   }
 };
 
-// GET /reset-password/:token
 exports.getResetPassword = async (req, res) => {
   const { token } = req.params;
 
@@ -436,7 +424,6 @@ exports.getResetPassword = async (req, res) => {
   }
 };
 
-// POST /reset-password
 exports.postResetPassword = async (req, res, next) => {
   const { token, password, confirmPassword } = req.body;
   const errors = validationResult(req);
@@ -469,7 +456,19 @@ exports.postResetPassword = async (req, res, next) => {
       });
     }
 
-    // Set new password (will be hashed automatically by pre-save)
+    // Ensure the new password is not the same as the current one
+    const isSamePassword = await bcrypt.compare(password, user.password);
+    if (isSamePassword) {
+      return res.render('user/reset-password', {
+        title: 'Reset Password - Livora',
+        token,
+        errors: [],
+        error_msg: 'Your new password cannot be the same as your current password.',
+        success_msg: null,
+        hideHeaderFooter: true
+      });
+    }
+
     user.password = password;
     user.otp = null;
     user.otpExpiry = null;
@@ -482,9 +481,7 @@ exports.postResetPassword = async (req, res, next) => {
   }
 };
 
-// POST /logout
 exports.logout = (req, res, next) => {
-  // Clear passport session if exists
   req.logout(function(err) {
     if (err) { return next(err); }
     
@@ -498,7 +495,7 @@ exports.logout = (req, res, next) => {
           console.error('Session destroy error on logout:', err);
         }
         res.clearCookie('connect.sid');
-        // Redirect to login after logout
+        
         res.redirect('/login');
       });
     } else {
@@ -510,18 +507,16 @@ exports.logout = (req, res, next) => {
   });
 };
 
-// Google Callback
+
 exports.googleCallback = (req, res, next) => {
   const passportUser = req.session.passport;
   req.session.regenerate((err) => {
     if (err) return next(err);
     
-    // Restore passport session data
     if (passportUser) {
       req.session.passport = passportUser;
     }
 
-    // Passport successfully authenticated. Set session variables.
     req.session.userId = req.user._id;
     req.session.userEmail = req.user.email;
     req.session.isLoggedIn = true;
@@ -529,7 +524,12 @@ exports.googleCallback = (req, res, next) => {
     req.session.success_msg = 'Logged in successfully.';
     return req.session.save((saveErr) => {
       if (saveErr) return next(saveErr);
-      res.redirect('/home');
+      const redirectUrl = req.session.returnTo || '/home';
+      delete req.session.returnTo;
+      res.redirect(redirectUrl);
     });
   });
 };
+
+
+

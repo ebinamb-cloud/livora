@@ -4,7 +4,7 @@ exports.addressValidation = [
   body('fullName')
     .trim()
     .notEmpty().withMessage('Full Name is required')
-    .matches(/^[A-Za-z\s]+$/).withMessage('Name can only contain alphabets and spaces')
+    .matches(/^(?=.*[A-Za-z])[A-Za-z\s]+$/).withMessage('Name can only contain alphabets and spaces')
     .isLength({ min: 2, max: 50 }).withMessage('Name must be between 2 and 50 characters long'),
   body('phone')
     .trim()
@@ -20,19 +20,24 @@ exports.addressValidation = [
     .matches(/^\d{6}$/).withMessage('Enter a valid 6-digit PIN code'),
   body('house')
     .trim()
-    .notEmpty().withMessage('House/Flat name is required'),
+    .notEmpty().withMessage('House/Flat name is required')
+    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
+    .isLength({ max: 50 }).withMessage('Flat/House No. cannot exceed 50 characters.'),
   body('street')
     .trim()
     .notEmpty().withMessage('Street/Road name is required')
-    .isLength({ max: 100 }).withMessage('Street name cannot exceed 100 characters'),
+    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
+    .isLength({ max: 50 }).withMessage('Street cannot exceed 50 characters.'),
   body('landmark')
     .optional({ checkFalsy: true })
     .trim()
-    .isLength({ max: 100 }).withMessage('Landmark cannot exceed 100 characters'),
+    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
+    .isLength({ max: 50 }).withMessage('Landmark cannot exceed 50 characters.'),
   body('city')
     .trim()
     .notEmpty().withMessage('City is required')
-    .isLength({ max: 50 }).withMessage('City cannot exceed 50 characters'),
+    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
+    .isLength({ max: 50 }).withMessage('City cannot exceed 50 characters.'),
   body('district')
     .trim()
     .notEmpty().withMessage('District is required'),
@@ -48,6 +53,7 @@ exports.addressValidation = [
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       req.session.error_msg = errors.array()[0].msg;
+      req.session.oldInput = req.body;
       
       const isEdit = req.path.includes('/edit');
       return res.redirect(isEdit ? `/address/edit/${req.params.id}` : '/address/new');

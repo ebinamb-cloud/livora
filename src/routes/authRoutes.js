@@ -20,47 +20,37 @@ const {
   nocache
 } = require('../middleware/authMiddleware');
 
-// Removed local nocache since it is applied globally in app.js
-// ================= PUBLIC ROUTES =================
 
-// Root
-router.get('/', isAuthenticated, (req, res) => {
+router.get('/', (req, res) => {
   res.redirect('/home');
 });
 
-// Home
-router.get('/home', isAuthenticated, (req, res) => {
+router.get('/home', (req, res) => {
   res.render('user/home', {
     title: 'Livora - Luxury Bridal E-Commerce',
     user: res.locals.user || null
   });
 });
 
-// Signup
+
 router.get('/signup', isGuest, authController.getSignup);
 router.post('/signup', isGuest, signupValidation, authController.postSignup);
 
-// OTP
 router.get('/verify-otp', isGuest, authController.getVerifyOtp);
 router.post('/verify-otp', isGuest, verifyOtpValidation, authController.postVerifyOtp);
 router.post('/resend-otp', isGuest, authController.postResendOtp);
-// Login
 router.get('/login', isGuest, authController.getLogin);
 router.post('/login', isGuest, loginValidation, authController.postLogin);
 
-// Forgot Password
 router.get('/forgot-password', isGuest, authController.getForgotPassword);
 router.post('/forgot-password', isGuest, forgotPasswordValidation, authController.postForgotPassword);
 
-// Reset Password
 router.get('/reset-password/:token', isGuest, authController.getResetPassword);
 router.post('/reset-password', isGuest, resetPasswordValidation, authController.postResetPassword);
 
-// Logout
 router.post('/logout', authController.logout);
 
 
-// ================= GOOGLE AUTH =================
 
 router.get(
   '/auth/google',

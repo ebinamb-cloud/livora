@@ -1,18 +1,28 @@
 const { body } = require('express-validator');
 
-// Validation rules for user signup
 exports.signupValidation = [
   body('name')
-    .trim()
-    .notEmpty().withMessage('Full Name is required')
-    .isLength({ min: 3 }).withMessage('Name must be at least 3 characters long')
-    .matches(/^[A-Za-z\s]+$/).withMessage('Name can only contain alphabets and spaces'),
+  .trim()
+  .notEmpty().withMessage('Full Name is required')
+  .isLength({ min: 3 }).withMessage('Name must be at least 3 characters long')
+  .matches(/^(?=.*[A-Za-z])[A-Za-z\s]+$/)
+  .withMessage('Name must contain at least one alphabet and can only contain letters and spaces'),
+
 
   body('email')
-    .trim()
-    .notEmpty().withMessage('Email address is required')
-    .isEmail().withMessage('Please enter a valid email address')
-    .normalizeEmail(),
+  .trim()
+  .notEmpty().withMessage('Email address is required')
+  .isEmail().withMessage('Please enter a valid email address')
+  .custom((value) => {
+    const localPart = value.split('@')[0];
+
+    if (/^\d+$/.test(localPart)) {
+      throw new Error('Email username cannot contain only numbers');
+    }
+
+    return true;
+  })
+  .normalizeEmail(),
 
   body('password')
     .notEmpty().withMessage('Password is required')
@@ -43,7 +53,6 @@ exports.signupValidation = [
     })
 ];
 
-// Validation rules for user login
 exports.loginValidation = [
   body('email')
     .trim()
@@ -55,7 +64,6 @@ exports.loginValidation = [
     .notEmpty().withMessage('Password is required')
 ];
 
-// Validation rules for forgot password (email submission)
 exports.forgotPasswordValidation = [
   body('email')
     .trim()
@@ -64,7 +72,6 @@ exports.forgotPasswordValidation = [
     .normalizeEmail()
 ];
 
-// Validation rules for password reset
 exports.resetPasswordValidation = [
   body('password')
     .notEmpty().withMessage('Password is required')
@@ -83,7 +90,6 @@ exports.resetPasswordValidation = [
     })
 ];
 
-// Validation rules for OTP verification
 exports.verifyOtpValidation = [
   body('otp')
     .trim()

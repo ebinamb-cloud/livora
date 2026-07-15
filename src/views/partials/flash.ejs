@@ -1,0 +1,124 @@
+<!-- ═══════════════════════════════════════════
+     Global Flash Messages
+     Single reusable partial — included once in each layout.
+═══════════════════════════════════════════ -->
+
+<style>
+  @keyframes flashSlideIn {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes flashSlideOut {
+    from { opacity: 1; transform: translateY(0); }
+    to   { opacity: 0; transform: translateY(-12px); }
+  }
+  .flash-animate-in  { animation: flashSlideIn 0.4s ease-out forwards; }
+  .flash-animate-out { animation: flashSlideOut 0.35s ease-in forwards; }
+</style>
+
+<% if (typeof success_msg !== 'undefined' && success_msg) { %>
+  <div id="flash-success" class="flash-animate-in mb-6" role="alert">
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-4 flex items-center gap-3 shadow-sm text-emerald-800 text-sm font-medium">
+      <!-- Check-circle icon -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-emerald-600 flex-shrink-0">
+        <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/>
+      </svg>
+      <span class="flex-1"><%= success_msg %></span>
+      <!-- Close button -->
+      <button type="button" onclick="dismissFlash(this)" class="text-emerald-400 hover:text-emerald-600 transition flex-shrink-0" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+          <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+<% } %>
+
+<% if (typeof error_msg !== 'undefined' && error_msg) { %>
+  <div id="flash-error" class="flash-animate-in mb-6" role="alert">
+    <div class="bg-rose-50 border border-rose-200 rounded-xl px-5 py-4 flex items-center gap-3 shadow-sm text-rose-800 text-sm font-medium">
+      <!-- Error icon -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-rose-500 flex-shrink-0">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/>
+      </svg>
+      <span class="flex-1"><%= error_msg %></span>
+      <!-- Close button -->
+      <button type="button" onclick="dismissFlash(this)" class="text-rose-400 hover:text-rose-600 transition flex-shrink-0" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+          <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+<% } %>
+
+<script>
+  /* ── Dismiss a flash alert ── */
+  function dismissFlash(btn) {
+    const wrapper = btn.closest('[id^="flash-"]') || btn.closest('.flash-animate-in');
+    if (!wrapper) return;
+    wrapper.classList.remove('flash-animate-in');
+    wrapper.classList.add('flash-animate-out');
+    wrapper.addEventListener('animationend', () => wrapper.remove(), { once: true });
+  }
+
+  /* ── Auto-hide all flash alerts after 4 seconds ── */
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[id^="flash-"]').forEach(function (el) {
+      if (el.id === 'flash-container') return; // Protect the main wrapper from being removed
+      setTimeout(function () {
+        if (!el.parentNode) return;            // already removed
+        el.classList.remove('flash-animate-in');
+        el.classList.add('flash-animate-out');
+        el.addEventListener('animationend', () => el.remove(), { once: true });
+      }, 4000);
+    });
+  });
+
+  /**
+   * Client-side helper — show a flash message dynamically (no page reload).
+   * Usage:  showFlashMessage('success', 'Profile updated!');
+   *         showFlashMessage('error',   'Something went wrong.');
+   */
+  function showFlashMessage(type, message) {
+    // Remove any existing dynamic flash
+    document.querySelectorAll('.flash-dynamic').forEach(el => el.remove());
+
+    const isSuccess = type === 'success';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flash-animate-in mb-6 flash-dynamic';
+    wrapper.setAttribute('role', 'alert');
+    wrapper.id = 'flash-' + type + '-' + Date.now();
+
+    wrapper.innerHTML = `
+      <div class="${isSuccess
+          ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'bg-rose-50 border border-rose-200 text-rose-800'
+        } rounded-xl px-5 py-4 flex items-center gap-3 shadow-sm text-sm font-medium">
+        ${isSuccess
+          ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-emerald-600 flex-shrink-0"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/></svg>'
+          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-rose-500 flex-shrink-0"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>'
+        }
+        <span class="flex-1">${message}</span>
+        <button type="button" onclick="dismissFlash(this)" class="${isSuccess ? 'text-emerald-400 hover:text-emerald-600' : 'text-rose-400 hover:text-rose-600'} transition flex-shrink-0" aria-label="Close">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+            <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/>
+          </svg>
+        </button>
+      </div>`;
+
+    // Insert at the top of the nearest flash container, or <main>, or <body>
+    const container = document.getElementById('flash-container')
+                   || document.querySelector('main')
+                   || document.body;
+    container.prepend(wrapper);
+
+    // Auto-hide after 4 seconds
+    setTimeout(function () {
+      if (!wrapper.parentNode) return;
+      wrapper.classList.remove('flash-animate-in');
+      wrapper.classList.add('flash-animate-out');
+      wrapper.addEventListener('animationend', () => wrapper.remove(), { once: true });
+    }, 4000);
+  }
+</script>

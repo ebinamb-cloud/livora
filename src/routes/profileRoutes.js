@@ -4,13 +4,12 @@ const profileController = require('../controllers/profileController');
 const { isAuthenticated, nocache } = require('../middleware/authMiddleware');
 const { editProfileValidation, changePasswordValidation, emailOtpValidation } = require('../validations/profileValidation');
 
-// Apply nocache and isAuthenticated to all profile routes
+
 router.use(isAuthenticated, nocache);
 
-// Profile Dashboard
 router.get('/', profileController.getProfile);
 
-// Edit Profile
+
 router.get('/edit', profileController.getEditProfile);
 router.post('/edit', profileController.uploadProfileImage, editProfileValidation, profileController.postEditProfile);
 

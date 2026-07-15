@@ -1,4 +1,16 @@
-<section class="min-h-screen py-16 flex flex-col items-center justify-center bg-[#F6F3FF]">
+<section class="relative min-h-screen py-16 flex flex-col items-center justify-center bg-[#F6F3FF]">
+  <!-- Back to Home Button -->
+  <style>
+    .btn-back-home { position: fixed; top: 1.5rem; left: 1.5rem; z-index: 50; }
+    @media (min-width: 640px) { .btn-back-home { top: 2rem; left: 2rem; } }
+  </style>
+  <a href="/" class="btn-back-home flex items-center gap-2 px-4 py-2.5 bg-white/90 hover:bg-white backdrop-blur-md border border-[#7C6AD8]/20 hover:border-[#7C6AD8]/40 rounded-full text-sm font-medium text-slate-600 hover:text-[#7C6AD8] transition-all duration-300 shadow-sm hover:shadow-md">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+    </svg>
+    Back to Home
+  </a>
+
   <!-- Logo -->
   <div class="mb-8 flex justify-center animate-fade-in">
     <a href="/" class="flex items-center gap-2">

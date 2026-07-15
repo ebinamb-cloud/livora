@@ -25,16 +25,13 @@
 
 <div class="space-y-6 animate-fade-in">
 
-  <!-- Page Header -->
   <div>
     <h1 class="font-['Playfair_Display'] text-3xl font-normal text-slate-900">User Management</h1>
     <p class="text-sm text-slate-500 mt-1">Manage all registered users in the Livora platform.</p>
   </div>
 
-  <!-- Stats Cards -->
   <div id="stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 
-    <!-- Total Users -->
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
       <div class="w-14 h-14 rounded-full bg-[#7C6AD8]/10 flex items-center justify-center text-[#7C6AD8] shrink-0">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
@@ -47,7 +44,6 @@
       </div>
     </div>
 
-    <!-- Active Users -->
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
       <div class="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-500 shrink-0">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
@@ -60,7 +56,6 @@
       </div>
     </div>
 
-    <!-- Blocked Users -->
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
       <div class="w-14 h-14 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
@@ -73,7 +68,6 @@
       </div>
     </div>
 
-    <!-- New Today -->
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5 hover:shadow-md transition duration-300">
       <div class="w-14 h-14 rounded-full bg-sky-50 flex items-center justify-center text-sky-500 shrink-0">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
@@ -87,15 +81,12 @@
     </div>
   </div>
 
-  <!-- Search & Sort Toolbar -->
   <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
     <form id="search-form" action="/admin/users" method="GET">
-      <!-- Preserve sort when submitting search (resets to page 1) -->
       <input type="hidden" name="sort" value="<%= sort %>">
       <input type="hidden" name="page" value="1">
 
       <div class="flex flex-col sm:flex-row gap-3">
-        <!-- Search Input -->
         <div class="relative flex-1">
           <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-slate-400">
@@ -113,7 +104,6 @@
           >
         </div>
 
-        <!-- Action Buttons -->
         <div class="flex items-center gap-2 shrink-0">
           <button type="submit" class="px-5 py-3 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 hover:shadow-[#7C6AD8]/30 transition duration-200 flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
@@ -133,7 +123,6 @@
       </div>
     </form>
 
-    <!-- Divider + Sort Row -->
     <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <p class="text-sm text-slate-500">
         Showing <span class="font-semibold text-slate-800"><%= users.length %></span>
@@ -141,7 +130,6 @@
         <% if (search) { %><span class="text-[#7C6AD8] font-medium"> — "<%= search %>"</span><% } %>
       </p>
 
-      <!-- Sort Dropdown -->
       <div class="relative inline-block text-left sort-dropdown-container">
         <button type="button" onclick="toggleSortDropdown()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl text-sm font-medium shadow-sm transition duration-200 whitespace-nowrap">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-slate-400 shrink-0">
@@ -182,7 +170,6 @@
     </div>
   </div>
 
-  <!-- Users Table -->
   <div id="users-table-container" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-left border-collapse">
@@ -226,7 +213,7 @@
               <!-- User (Avatar + Name merged) -->
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center gap-3">
-                  <% if (user.profileImage) { %>
+                  <% if (user.profileImage && user.profileImage.trim() !== '') { %>
                     <img src="<%= user.profileImage %>" alt="<%= user.name %>" class="w-9 h-9 rounded-full object-cover shadow-sm ring-2 ring-[#7C6AD8]/10 shrink-0">
                   <% } else { %>
                     <div class="w-9 h-9 rounded-full bg-gradient-to-tr <%= _grad %> text-white flex items-center justify-center font-bold text-sm uppercase shadow-sm shrink-0">
@@ -457,18 +444,17 @@
   </div>
 </div>
 
-<!-- Toast Container -->
 <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
 
-<!-- ===================== SCRIPTS ===================== -->
+
 <script>
 (function () {
   'use strict';
 
-  /* ── Scroll position save / restore ─────────────────────────────── */
+ 
   const SCROLL_KEY = 'livora_users_scroll';
 
-  // Restore scroll on page load
+  
   window.addEventListener('load', function () {
     const saved = sessionStorage.getItem(SCROLL_KEY);
     if (saved !== null) {

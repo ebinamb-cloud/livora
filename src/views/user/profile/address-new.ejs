@@ -44,6 +44,7 @@
                 Full Name <span class="text-rose-400">*</span>
               </label>
               <input type="text" name="fullName" id="fullName" placeholder="e.g. Ananya Krishnan" autocomplete="name"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.fullName ? oldInput.fullName : '' %>"
                 class="input-field">
               <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
@@ -54,6 +55,7 @@
                 Mobile Number <span class="text-rose-400">*</span>
               </label>
               <input type="text" name="phone" id="phone" placeholder="10-digit number" autocomplete="tel"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.phone ? oldInput.phone : '' %>"
                 maxlength="10" class="input-field">
               <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
@@ -64,6 +66,7 @@
                 Alternate Phone <span class="text-slate-400 font-normal">(optional)</span>
               </label>
               <input type="text" name="alternatePhone" id="alternatePhone" placeholder="Alternate number"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.alternatePhone ? oldInput.alternatePhone : '' %>"
                 maxlength="10" class="input-field">
             </div>
 
@@ -74,6 +77,7 @@
               </label>
               <div class="relative">
                 <input type="text" name="pincode" id="pincode" placeholder="6-digit PIN" maxlength="6"
+                  value="<%= typeof oldInput !== 'undefined' && oldInput.pincode ? oldInput.pincode : '' %>"
                   class="input-field" autocomplete="postal-code">
                 <span id="pincodeStatus" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hidden"></span>
               </div>
@@ -94,7 +98,8 @@
               <label for="house" class="block text-sm font-semibold text-slate-700 mb-2">
                 House / Flat / Building Name <span class="text-rose-400">*</span>
               </label>
-              <input type="text" name="house" id="house" placeholder="House no., Building, Apartment"
+              <input type="text" name="house" id="house" placeholder="House no., Building, Apartment" maxlength="50"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.house ? oldInput.house : '' %>"
                 class="input-field">
               <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
@@ -104,7 +109,8 @@
               <label for="street" class="block text-sm font-semibold text-slate-700 mb-2">
                 Street / Road / Area <span class="text-rose-400">*</span>
               </label>
-              <input type="text" name="street" id="street" placeholder="Road name, locality, colony"
+              <input type="text" name="street" id="street" placeholder="Road name, locality, colony" maxlength="50"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.street ? oldInput.street : '' %>"
                 class="input-field">
               <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
@@ -114,8 +120,10 @@
               <label for="landmark" class="block text-sm font-semibold text-slate-700 mb-2">
                 Landmark <span class="text-slate-400 font-normal">(optional)</span>
               </label>
-              <input type="text" name="landmark" id="landmark" placeholder="Near school, temple, etc."
+              <input type="text" name="landmark" id="landmark" placeholder="Near school, temple, etc." maxlength="50"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.landmark ? oldInput.landmark : '' %>"
                 class="input-field">
+              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
 
             <%# City %>
@@ -123,7 +131,8 @@
               <label for="city" class="block text-sm font-semibold text-slate-700 mb-2">
                 City <span class="text-rose-400">*</span>
               </label>
-              <input type="text" name="city" id="city" placeholder="City name"
+              <input type="text" name="city" id="city" placeholder="City name" maxlength="50"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.city ? oldInput.city : '' %>"
                 class="input-field">
               <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
@@ -135,6 +144,7 @@
                 <span id="districtBadge" class="ml-1 text-[10px] font-bold text-[#7C6AD8] bg-[#F6F3FF] px-1.5 py-0.5 rounded-full hidden">Auto-filled</span>
               </label>
               <input type="text" name="district" id="district" placeholder="Auto-filled from PIN code"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.district ? oldInput.district : '' %>"
                 class="input-field bg-slate-50 text-slate-500 cursor-not-allowed" readonly>
               <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
@@ -147,9 +157,10 @@
               </label>
               <%# Readonly display input %>
               <input type="text" id="stateDisplay" placeholder="Auto-filled from PIN code"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.state ? oldInput.state : '' %>"
                 class="input-field bg-slate-50 text-slate-500 cursor-not-allowed" readonly>
               <%# Hidden input carries the value for form submission %>
-              <input type="hidden" name="state" id="state" value="">
+              <input type="hidden" name="state" id="state" value="<%= typeof oldInput !== 'undefined' && oldInput.state ? oldInput.state : '' %>">
               <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
             </div>
 
@@ -372,7 +383,7 @@
   }
 
   // Live clear on input for editable fields
-  ['fullName','phone','pincode','house','street','city'].forEach(function(id) {
+  ['fullName','phone','pincode','house','street','landmark','city'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', function() { clearError(id); });
   });
@@ -388,9 +399,15 @@
     var city     = document.getElementById('city').value.trim();
     var district = document.getElementById('district').value.trim();
     var state    = document.getElementById('state').value.trim();
+    var landmark = document.getElementById('landmark') ? document.getElementById('landmark').value.trim() : '';
+
+    var hasAlphaNum = /[a-zA-Z0-9]/;
 
     if (!fullName || fullName.length < 2) {
       showError('fullName', 'Please enter a valid full name (min 2 characters).');
+      valid = false;
+    } else if (!hasAlphaNum.test(fullName)) {
+      showError('fullName', 'This field cannot contain only special characters.');
       valid = false;
     }
 
@@ -407,15 +424,29 @@
     if (!house) {
       showError('house', 'House / Building name is required.');
       valid = false;
+    } else if (!hasAlphaNum.test(house)) {
+      showError('house', 'This field cannot contain only special characters.');
+      valid = false;
     }
 
     if (!street) {
       showError('street', 'Street / Road / Area is required.');
       valid = false;
+    } else if (!hasAlphaNum.test(street)) {
+      showError('street', 'This field cannot contain only special characters.');
+      valid = false;
+    }
+
+    if (landmark && !hasAlphaNum.test(landmark)) {
+      showError('landmark', 'This field cannot contain only special characters.');
+      valid = false;
     }
 
     if (!city) {
       showError('city', 'City is required.');
+      valid = false;
+    } else if (!hasAlphaNum.test(city)) {
+      showError('city', 'This field cannot contain only special characters.');
       valid = false;
     }
 

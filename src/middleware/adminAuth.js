@@ -1,8 +1,6 @@
 const User = require('../models/User');
 
-/**
- * Check whether the current session belongs to an admin.
- */
+
 const isAdminSessionActive = (req) => {
   if (!req.session) return false;
 
@@ -30,11 +28,7 @@ const isAjaxRequest = (req) => {
  */
 exports.isAdminAuth = async (req, res, next) => {
 
-  console.log("========== ADMIN AUTH ==========");
-  console.log("URL:", req.originalUrl);
-  console.log("Session ID:", req.sessionID);
-  console.log("Session:", req.session);
-  console.log("================================");
+  
 
   if (!isAdminSessionActive(req)) {
 
@@ -116,9 +110,7 @@ exports.isAdminAuth = async (req, res, next) => {
   }
 };
 
-/**
- * Prevent browser cache
- */
+
 exports.nocache = (req, res, next) => {
 
   res.setHeader(
@@ -133,9 +125,7 @@ exports.nocache = (req, res, next) => {
   next();
 };
 
-/**
- * Admin Guest Middleware
- */
+ 
 exports.isAdminGuest = (req, res, next) => {
 
   if (isAdminSessionActive(req)) {
@@ -145,9 +135,7 @@ exports.isAdminGuest = (req, res, next) => {
   next();
 };
 
-/**
- * Pass admin data to all admin views
- */
+
 exports.passAdminToViews = async (req, res, next) => {
 
   res.locals.path = req.path;

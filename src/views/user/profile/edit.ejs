@@ -96,8 +96,8 @@
               <label for="edit-name" class="block text-sm font-semibold text-slate-700 mb-2">
                 Full Name <span class="text-rose-400">*</span>
               </label>
-              <input type="text" name="name" id="edit-name" required
-                value="<%= user.name %>"
+              <input type="text" name="name" id="edit-name" required pattern=".*[a-zA-Z0-9].*" title="This field cannot contain only special characters."
+                value="<%= typeof oldInput !== 'undefined' && oldInput.name ? oldInput.name : user.name %>"
                 class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/40 focus:border-[#7C6AD8] transition-all">
             </div>
 
@@ -105,7 +105,7 @@
             <div>
               <label for="edit-phone" class="block text-sm font-semibold text-slate-700 mb-2">Phone Number</label>
               <input type="text" name="phone" id="edit-phone"
-                value="<%= user.phone || '' %>"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.phone ? oldInput.phone : (user.phone || '') %>"
                 placeholder="10-digit mobile number"
                 class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/40 focus:border-[#7C6AD8] transition-all">
             </div>
@@ -128,7 +128,7 @@
     type="date"
     name="dob"
     id="edit-dob"
-    value="<%= user.dob ? new Date(user.dob).toISOString().split('T')[0] : '' %>"
+    value="<%= typeof oldInput !== 'undefined' && oldInput.dob ? oldInput.dob : (user.dob ? new Date(user.dob).toISOString().split('T')[0] : '') %>"
     max="<%= new Date().toISOString().split('T')[0] %>"
     class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/40 focus:border-[#7C6AD8] transition-all"
   >
@@ -141,10 +141,10 @@
               <label for="edit-gender" class="block text-sm font-semibold text-slate-700 mb-2">Gender</label>
               <select name="gender" id="edit-gender"
                 class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/40 focus:border-[#7C6AD8] transition-all">
-                <option value="" <%= !user.gender ? 'selected' : '' %>>Select Gender</option>
-                <option value="Male"   <%= user.gender === 'Male'   ? 'selected' : '' %>>Male</option>
-                <option value="Female" <%= user.gender === 'Female' ? 'selected' : '' %>>Female</option>
-                <option value="Other"  <%= user.gender === 'Other'  ? 'selected' : '' %>>Other</option>
+                <option value="" <%= ((typeof oldInput !== 'undefined' && oldInput.gender) ? oldInput.gender : user.gender) ? '' : 'selected' %>>Select Gender</option>
+                <option value="Male"   <%= ((typeof oldInput !== 'undefined' && oldInput.gender) ? oldInput.gender : user.gender) === 'Male'   ? 'selected' : '' %>>Male</option>
+                <option value="Female" <%= ((typeof oldInput !== 'undefined' && oldInput.gender) ? oldInput.gender : user.gender) === 'Female' ? 'selected' : '' %>>Female</option>
+                <option value="Other"  <%= ((typeof oldInput !== 'undefined' && oldInput.gender) ? oldInput.gender : user.gender) === 'Other'  ? 'selected' : '' %>>Other</option>
               </select>
             </div>
 
@@ -154,7 +154,11 @@
               <div class="flex flex-col gap-3 p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
                 
                 <div class="flex items-center gap-2">
-                  <input type="email" id="editEmail" value="<%= user.email %>" class="flex-1 px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/40 focus:border-[#7C6AD8] transition-all" data-original="<%= user.email %>">
+                  <input type="email" id="editEmail"
+                    value="<%= verifiedEmail || user.email %>"
+                    class="flex-1 px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/40 focus:border-[#7C6AD8] transition-all"
+                    data-original="<%= user.email %>"
+                    data-verified="<%= verifiedEmail || '' %>">
                   <button type="button" id="sendOtpBtn" onclick="sendOtp()" class="hidden px-5 py-3 rounded-xl bg-[#7C6AD8] text-white text-sm font-semibold hover:bg-[#6853C3] transition-colors shadow-sm whitespace-nowrap">
                     Verify Email
                   </button>
@@ -232,31 +236,82 @@
   }
 
   // ── Email Edit Flow ────────────────────────────────
-  const emailInput = document.getElementById('editEmail');
-  const sendOtpBtn = document.getElementById('sendOtpBtn');
-  const cancelBtn = document.getElementById('cancelEmailEditBtn');
+  const emailInput     = document.getElementById('editEmail');
+  const sendOtpBtn     = document.getElementById('sendOtpBtn');
+  const cancelBtn      = document.getElementById('cancelEmailEditBtn');
   const saveChangesBtn = document.getElementById('saveChangesBtn');
 
-  emailInput.addEventListener('input', function() {
-    const originalEmail = emailInput.getAttribute('data-original');
+  const originalEmail  = emailInput.getAttribute('data-original');  // saved in DB
+  const verifiedEmail  = emailInput.getAttribute('data-verified');   // OTP-verified, not yet saved
+
+  // ── Helper: show the verified-email badge state ──
+  function showVerifiedBadge() {
+    sendOtpBtn.classList.add('hidden');
+    cancelBtn.classList.add('hidden');
+    saveChangesBtn.disabled = false;
+    saveChangesBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    document.getElementById('emailError').classList.add('hidden');
+
+    // Show inline verified notice (create once, reuse)
+    let badge = document.getElementById('emailVerifiedBadge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'emailVerifiedBadge';
+      badge.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 ml-1 flex-shrink-0';
+      badge.innerHTML = 'Verified <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
+      emailInput.parentElement.appendChild(badge);
+    }
+    badge.classList.remove('hidden');
+  }
+
+  // ── Helper: hide the verified-email badge state ──
+  function hideVerifiedBadge() {
+    const badge = document.getElementById('emailVerifiedBadge');
+    if (badge) badge.classList.add('hidden');
+  }
+
+  // ── Helper: show OTP buttons and block Save Changes ──
+  function showOtpButtons() {
+    sendOtpBtn.classList.remove('hidden');
+    cancelBtn.classList.remove('hidden');
+    saveChangesBtn.disabled = true;
+    saveChangesBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    hideVerifiedBadge();
+  }
+
+  // ── Helper: neutral state (email unchanged from DB) ──
+  function showNeutralState() {
+    sendOtpBtn.classList.add('hidden');
+    cancelBtn.classList.add('hidden');
+    saveChangesBtn.disabled = false;
+    saveChangesBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    document.getElementById('emailError').classList.add('hidden');
+    hideVerifiedBadge();
+  }
+
+  // ── On page load: if verifiedEmail is set, show badge ──
+  if (verifiedEmail) {
+    showVerifiedBadge();
+  }
+
+  emailInput.addEventListener('input', function () {
     const currentVal = emailInput.value.trim();
-    if (currentVal !== originalEmail) {
-      sendOtpBtn.classList.remove('hidden');
-      cancelBtn.classList.remove('hidden');
-      saveChangesBtn.disabled = true;
-      saveChangesBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+    if (currentVal === originalEmail) {
+      // User reverted to the originally saved email
+      showNeutralState();
+    } else if (verifiedEmail && currentVal === verifiedEmail) {
+      // User typed back the OTP-verified email — show verified badge
+      showVerifiedBadge();
     } else {
-      sendOtpBtn.classList.add('hidden');
-      cancelBtn.classList.add('hidden');
-      saveChangesBtn.disabled = false;
-      saveChangesBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      document.getElementById('emailError').classList.add('hidden');
+      // Different email — requires a new OTP
+      showOtpButtons();
     }
   });
 
   function cancelEmailEdit() {
-    emailInput.value = emailInput.getAttribute('data-original');
-    emailInput.dispatchEvent(new Event('input')); // trigger logic to hide buttons
+    emailInput.value = originalEmail;
+    emailInput.dispatchEvent(new Event('input'));
   }
 
   async function sendOtp() {
@@ -277,7 +332,13 @@
       const res  = await fetch('/profile/send-email-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ newEmail })
+        body: JSON.stringify({
+          newEmail,
+          name:   document.getElementById('edit-name').value.trim(),
+          phone:  document.getElementById('edit-phone').value.trim(),
+          dob:    document.getElementById('edit-dob').value,
+          gender: document.getElementById('edit-gender').value,
+        })
       });
       const data = await res.json();
 

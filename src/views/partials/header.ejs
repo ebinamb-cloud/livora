@@ -39,18 +39,19 @@
         <!-- Desktop Navigation Links -->
         <nav class="hidden lg:flex items-center space-x-8 text-sm font-medium">
           <a href="/home" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Home</a>
-          <a href="#" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Gowns</a>
-          <a href="#" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Accessories</a>
-          <a href="#" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Collections</a>
-          <a href="#" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Journal</a>
+          <a href="/shop" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Shop</a>
+          <a href="/collections" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Collections</a>
+          <a href="/support" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Support</a>
         </nav>
 
         <!-- Right Side Actions -->
         <div class="flex items-center gap-2 sm:gap-3">
 
           <% if (typeof user !== 'undefined' && user) { %>
+            <a href="/wishlist" class="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Wishlist</a>
+            <a href="/cart" class="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Cart</a>
             <!-- User profile link -->
-            <div class="relative" id="user-dropdown-wrapper">
+            <div class="relative ml-2" id="user-dropdown-wrapper">
               <a href="/profile" id="user-menu-btn" class="flex items-center gap-1.5 focus:outline-none hover:opacity-80 transition-opacity">
                 <% if (user.profileImage) { %>
                   <img src="<%= user.profileImage %>" alt="Profile" class="w-8 h-8 rounded-full object-cover">
@@ -71,7 +72,6 @@
 
 
           <% } else { %>
-            Guest links
             <a href="/login" class="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Login</a>
             <a href="/signup" class="bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 transition-all duration-300">
               Sign Up
@@ -95,10 +95,9 @@
     <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100">
       <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
         <a href="/home" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Home</a>
-        <a href="#" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Gowns</a>
-        <a href="#" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Accessories</a>
-        <a href="#" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Collections</a>
-        <a href="#" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Journal</a>
+        <a href="/shop" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Shop</a>
+        <a href="/collections" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Collections</a>
+        <a href="/support" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Support</a>
         <% if (typeof user === 'undefined' || !user) { %>
           <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
             <a href="/login" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Login</a>
@@ -106,6 +105,8 @@
           </div>
         <% } else if (typeof user !== 'undefined' && user) { %>
           <div class="pt-2 border-t border-slate-100">
+            <a href="/wishlist" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Wishlist</a>
+            <a href="/cart" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Cart</a>
             <a href="/profile" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">My Profile</a>
             <form action="/logout" method="POST" class="block">
               <button type="submit" formnovalidate class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors">Log Out</button>
@@ -117,27 +118,3 @@
   </header>
   <% } %>
 
-  <!-- ═══════════════════════════════════════════
-       Global Flash Messages
-  ═══════════════════════════════════════════ -->
-  <% if (typeof success_msg !== 'undefined' && success_msg) { %>
-    <div class="max-w-4xl mx-auto px-4 w-full mt-4 animate-fade-in" role="alert">
-      <div class="toast-success">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-emerald-600 flex-shrink-0">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/>
-        </svg>
-        <span><%= success_msg %></span>
-      </div>
-    </div>
-  <% } %>
-
-  <% if (typeof error_msg !== 'undefined' && error_msg) { %>
-    <div class="max-w-4xl mx-auto px-4 w-full mt-4 animate-fade-in" role="alert">
-      <div class="toast-error">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-rose-500 flex-shrink-0">
-          <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/>
-        </svg>
-        <span><%= error_msg %></span>
-      </div>
-    </div>
-  <% } %>
