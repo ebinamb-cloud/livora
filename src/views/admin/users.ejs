@@ -290,6 +290,8 @@
                     </button>
                   <% } %>
 
+
+
                 </div>
               </td>
             </tr>
@@ -455,7 +457,7 @@
   const SCROLL_KEY = 'livora_users_scroll';
 
   
-  window.addEventListener('load', function () {
+  document.addEventListener('DOMContentLoaded', function () {
     const saved = sessionStorage.getItem(SCROLL_KEY);
     if (saved !== null) {
       const mainEl = document.querySelector('main') || window;
@@ -467,17 +469,6 @@
         }
       });
       sessionStorage.removeItem(SCROLL_KEY);
-    }
-
-    // Show toast from previous action (block/unblock) after page reload
-    const pendingToast = sessionStorage.getItem('livora_toast');
-    if (pendingToast) {
-      sessionStorage.removeItem('livora_toast');
-      try {
-        const { message, type } = JSON.parse(pendingToast);
-        // Small delay to ensure DOM is fully ready
-        setTimeout(() => showToast(message, type), 200);
-      } catch (e) { /* ignore parse errors */ }
     }
   });
 
@@ -516,13 +507,13 @@
 
     const blockBtn = e.target.closest('button[data-action="block-user"]');
     if (blockBtn) {
-      openModal('block', blockBtn.getAttribute('data-id'), decodeURIComponent(blockBtn.getAttribute('data-name')));
+      openModal('block', blockBtn.getAttribute('data-id'), decodeURIComponent(blockBtn.getAttribute('data-name')), blockBtn);
       return;
     }
 
     const unblockBtn = e.target.closest('button[data-action="unblock-user"]');
     if (unblockBtn) {
-      openModal('unblock', unblockBtn.getAttribute('data-id'), decodeURIComponent(unblockBtn.getAttribute('data-name')));
+      openModal('unblock', unblockBtn.getAttribute('data-id'), decodeURIComponent(unblockBtn.getAttribute('data-name')), unblockBtn);
       return;
     }
   });
@@ -564,7 +555,7 @@
   /* ── Block / Unblock modal ───────────────────────────────────────── */
   let _pendingAction = null; // { url, actionName }
 
-  window.openModal = function (action, userId, userName) {
+  window.openModal = function (action, userId, userName, btnElement = null) {
     const modal     = document.getElementById('action-modal');
     const panel     = document.getElementById('modal-panel');
     const title     = document.getElementById('modal-title');
@@ -574,26 +565,21 @@
     const icon      = document.getElementById('modal-icon');
 
     if (action === 'block') {
-      _pendingAction = { url: `/admin/users/${userId}/block`, actionName: 'blocked' };
+      _pendingAction = { url: `/admin/users/${userId}/block`, method: 'PATCH', actionName: 'blocked', userId, btnElement };
       title.textContent = 'Block User';
       message.innerHTML = `Are you sure you want to block this user?<br><br>Blocked users will not be able to log into Livora until they are unblocked.`;
       confirmBtn.textContent = 'Block User';
       confirmBtn.className   = 'flex-1 py-2.5 text-white rounded-xl font-semibold shadow-sm transition bg-rose-500 hover:bg-rose-600';
       iconBg.className = 'flex items-center justify-center w-12 h-12 rounded-full mx-auto mb-4 bg-rose-100';
-      // icon.className   = 'w-6 h-6 text-rose-600';
-
-
       icon.setAttribute('class', 'w-6 h-6 text-rose-600');
       icon.innerHTML   = '<path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />';
-    } else {
-      _pendingAction = { url: `/admin/users/${userId}/unblock`, actionName: 'unblocked' };
+    } else if (action === 'unblock') {
+      _pendingAction = { url: `/admin/users/${userId}/unblock`, method: 'PATCH', actionName: 'unblocked', userId, btnElement };
       title.textContent = 'Unblock User';
       message.innerHTML = `Are you sure you want to unblock this user?<br><br>The user will regain access to the Livora platform immediately.`;
       confirmBtn.textContent = 'Unblock User';
       confirmBtn.className   = 'flex-1 py-2.5 text-white rounded-xl font-semibold shadow-sm transition bg-emerald-500 hover:bg-emerald-600';
       iconBg.className = 'flex items-center justify-center w-12 h-12 rounded-full mx-auto mb-4 bg-emerald-100';
-      // icon.className   = 'w-6 h-6 text-emerald-600';
-
       icon.setAttribute('class', 'w-6 h-6 text-emerald-600');
       icon.innerHTML   = '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />';
     }
@@ -612,20 +598,28 @@
     const panel = document.getElementById('modal-panel');
     panel.classList.remove('scale-100', 'opacity-100');
     panel.classList.add('scale-95', 'opacity-0');
-    setTimeout(() => { modal.classList.add('hidden'); _pendingAction = null; }, 200);
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      _pendingAction = null;
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+      }
+    }, 200);
   };
 
   /* ── Confirm button (AJAX) ──────────────────────────────────────── */
   document.getElementById('modal-confirm-btn').addEventListener('click', async function () {
     if (!_pendingAction) return;
-    const { url, actionName } = _pendingAction;
     const confirmBtn = this;
+    if (confirmBtn.disabled) return;
     confirmBtn.disabled = true;
-    confirmBtn.textContent = 'Processing...';
+
+    const { url, actionName, userId } = _pendingAction;
 
     try {
       const postRes = await fetch(url, {
-        method: 'PATCH',
+        method: _pendingAction.method || 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest'
@@ -634,22 +628,111 @@
       });
 
       const data = await postRes.json();
-      if (!postRes.ok || !data.success) throw new Error(data.message || 'Action failed');
 
-      // Save scroll position before reloading
-      saveScroll();
-      // Store a toast message to show after reload
-      sessionStorage.setItem('livora_toast', JSON.stringify({ message: `✓ User ${actionName} successfully`, type: 'success' }));
-      // Reload the same page (preserves current page, search, sort via URL params)
-      window.location.reload();
+      if (!postRes.ok || !data.success) {
+        throw new Error(data.message || 'Action failed');
+      }
 
-    } catch (err) {
-      console.error('Block/Unblock error:', err);
+      let btn = _pendingAction.btnElement;
+      if (!btn) {
+        const rowBtns = document.querySelectorAll(`button[data-id="${userId}"]`);
+        for (let i = 0; i < rowBtns.length; i++) {
+          btn = rowBtns[i];
+          break;
+        }
+      }
+
+      if (btn) {
+        const row = btn.closest('tr');
+        if (row) {
+          const statusCell = row.cells[3];
+          
+          if (actionName === 'blocked') {
+            statusCell.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-100">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                Blocked
+              </span>
+            `;
+            
+            btn.setAttribute('data-action', 'unblock-user');
+            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl transition duration-150 text-xs font-semibold';
+            btn.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              Unblock
+            `;
+          } else {
+            statusCell.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Active
+              </span>
+            `;
+            
+            btn.setAttribute('data-action', 'block-user');
+            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl transition duration-150 text-xs font-semibold';
+            btn.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+              </svg>
+              Block
+            `;
+          }
+
+          // Update View Details button payload
+          const viewBtn = row.querySelector('button[data-action="view-user"]');
+          if (viewBtn) {
+            try {
+              const userData = JSON.parse(decodeURIComponent(viewBtn.getAttribute('data-user')));
+              userData.isBlocked = (actionName === 'blocked');
+              viewBtn.setAttribute('data-user', encodeURIComponent(JSON.stringify(userData)));
+            } catch(e) {
+              console.error(e);
+            }
+          }
+        }
+      }
+
       closeModal();
-      showToast(err.message || 'Something went wrong. Please try again.', 'error');
-      confirmBtn.disabled = false;
+
+  //     if (typeof window.showToast === 'function') {
+  //       window.showToast(data.message || `User ${actionName} successfully.`, 'success');
+  //     }
+
+  //   } catch (err) {
+  //     console.error('Block/Unblock error:', err);
+  //     confirmBtn.disabled = false;
+
+  //     if (typeof window.showToast === 'function') {
+  //       window.showToast(err.message || 'Something went wrong. Please try again.', 'error');
+  //     }
+  //   }
+  // });
+
+
+
+if (typeof window.showFlashMessage === 'function') {
+    window.showFlashMessage(
+        'success',
+        data.message || `User ${actionName} successfully.`
+    );
+}
+
+} catch (err) {
+    console.error('Block/Unblock error:', err);
+    confirmBtn.disabled = false;
+
+    if (typeof window.showFlashMessage === 'function') {
+        window.showFlashMessage(
+            'error',
+            err.message || 'Something went wrong. Please try again.'
+        );
     }
-  });
+}
+});
+  
 
   /* ── View Details modal ─────────────────────────────────────────── */
   window.viewUserDetails = function (user) {
@@ -708,32 +791,32 @@
   };
 
   /* ── Toast ──────────────────────────────────────────────────────── */
-  window.showToast = function (message, type) {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    const el = document.createElement('div');
-    const isSuccess = type === 'success';
-    el.className = [
-      'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-lg border text-sm font-semibold pointer-events-auto max-w-xs',
-      'transform translate-y-[-6px] opacity-0 transition-all duration-300',
-      isSuccess ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-rose-50 border-rose-100 text-rose-800'
-    ].join(' ');
-    el.innerHTML = isSuccess
-      ? `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5 text-emerald-600 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg><span>${message}</span>`
-      : `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5 text-rose-600 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg><span>${message}</span>`;
-    container.appendChild(el);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        el.classList.remove('translate-y-[-6px]', 'opacity-0');
-        el.classList.add('translate-y-0', 'opacity-100');
-      });
-    });
-    setTimeout(() => {
-      el.classList.remove('translate-y-0', 'opacity-100');
-      el.classList.add('translate-y-[-6px]', 'opacity-0');
-      setTimeout(() => el.remove(), 300);
-    }, 3000);
-  };
+  // window.showToast = function (message, type) {
+  //   const container = document.getElementById('toast-container');
+  //   if (!container) return;
+  //   const el = document.createElement('div');
+  //   const isSuccess = type === 'success';
+  //   el.className = [
+  //     'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-lg border text-sm font-semibold pointer-events-auto max-w-xs',
+  //     'transform translate-y-[-6px] opacity-0 transition-all duration-300',
+  //     isSuccess ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-rose-50 border-rose-100 text-rose-800'
+  //   ].join(' ');
+  //   el.innerHTML = isSuccess
+  //     ? `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5 text-emerald-600 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg><span>${message}</span>`
+  //     : `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5 text-rose-600 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg><span>${message}</span>`;
+  //   container.appendChild(el);
+  //   requestAnimationFrame(() => {
+  //     requestAnimationFrame(() => {
+  //       el.classList.remove('translate-y-[-6px]', 'opacity-0');
+  //       el.classList.add('translate-y-0', 'opacity-100');
+  //     });
+  //   });
+  //   setTimeout(() => {
+  //     el.classList.remove('translate-y-0', 'opacity-100');
+  //     el.classList.add('translate-y-[-6px]', 'opacity-0');
+  //     setTimeout(() => el.remove(), 300);
+  //   }, 3000);
+  // };
 
   /* ── Gradient helper ─────────────────────────────────────────────── */
   function _getGradient(name) {

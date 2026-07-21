@@ -10,9 +10,9 @@ const {
 const {
   isAdminAuth,
   isAdminGuest,
-  nocache,
   passAdminToViews
-} = require('../middleware/adminAuth');
+} = require('../middleware/auth/adminAuth');
+const nocache = require('../middleware/security/nocache');
 
 
 router.use(nocache, passAdminToViews);
@@ -49,6 +49,7 @@ router.get('/dashboard', isAdminAuth, adminController.getDashboard);
 router.get('/users', isAdminAuth, adminController.getUsers);
 router.patch('/users/:id/block', isAdminAuth, adminController.blockUser);
 router.patch('/users/:id/unblock', isAdminAuth, adminController.unblockUser);
+
 
 
 router.use((req, res) => {

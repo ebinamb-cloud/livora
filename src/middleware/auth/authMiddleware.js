@@ -1,15 +1,24 @@
-const User = require('../models/User');
+const User = require('../../models/User');
+const { isAjaxRequest } = require('../../utils/httpHelpers');
 
+exports.isAuth = async (req, res, next) => {
+  if (req.path.startsWith('/admin')) {
+    return res.redirect('/admin/login'); 
+  }
 
-const isAjaxRequest = (req) =>
-  req.xhr ||
-  req.headers['x-requested-with'] === 'XMLHttpRequest' ||
-  (req.headers.accept && req.headers.accept.includes('application/json'));
-
-
-exports.isAuth = (req, res, next) => {
   if (req.session && req.session.isLoggedIn) {
-    return next();
+    try {
+      const user = await User.findById(req.session.userId);
+      if (user && user.isBlocked) {
+        delete req.session.userId;
+        delete req.session.userEmail;
+        delete req.session.isLoggedIn;
+        return res.redirect('/login?blocked=true');
+      }
+      return next();
+    } catch(err) {
+      console.error('Error in isAuth:', err);
+    }
   }
 
   if (req.originalUrl && !req.originalUrl.includes('/login') && !req.originalUrl.includes('/signup')) {
@@ -30,36 +39,28 @@ exports.isAuth = (req, res, next) => {
 
 exports.isAuthenticated = exports.isAuth;
 
-
-exports.nocache = (req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, private');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
-  res.setHeader('Surrogate-Control', 'no-store');
-  next();
-};
-
-
 exports.isGuest = (req, res, next) => {
-  if (req.session && req.session.isLoggedIn) {
-    return res.redirect('/home');
+  if (req.path.startsWith('/admin')) {
+    if (req.session && req.session.adminLoggedIn) {
+      return res.redirect('/admin/dashboard');
+    }
+  } else {
+    if (req.session && req.session.isLoggedIn) {
+      return res.redirect('/home');
+    }
   }
   next();
 };
-
 
 exports.isNotBlocked = async (req, res, next) => {
   next();
 };
 
-//
 exports.passUserToViews = async (req, res, next) => {
-  
   if (req.originalUrl.startsWith('/admin')) {
     return next();
   }
 
-  
   if (req.session && req.session.adminLoggedIn) {
     res.locals.path = req.path;
     res.locals.user = null;
@@ -74,7 +75,6 @@ exports.passUserToViews = async (req, res, next) => {
     try {
       const user = await User.findById(req.session.userId);
 
-     
       if (user && user.isBlocked) {
         delete req.session.userId;
         delete req.session.userEmail;
@@ -104,13 +104,8 @@ exports.passUserToViews = async (req, res, next) => {
     res.locals.user = null;
   }
 
-  res.locals.success_msg = req.session
-    ? req.session.success_msg || null
-    : null;
-
-  res.locals.error_msg = req.session
-    ? req.session.error_msg || null
-    : null;
+  res.locals.success_msg = req.session ? req.session.success_msg || null : null;
+  res.locals.error_msg = req.session ? req.session.error_msg || null : null;
 
   if (req.session) {
     delete req.session.success_msg;

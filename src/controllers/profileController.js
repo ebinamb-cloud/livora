@@ -1,733 +1,342 @@
-const User = require('../models/User');
-const bcrypt = require('bcrypt');
-const multer = require('multer');
-const path = require('path');
-const crypto = require('crypto');
-const nodemailer = require('nodemailer');
+const { validationResult } = require('express-validator');
+const profileService = require('../services/profileService');
 const emailService = require('../services/emailService');
 const otpService = require('../services/otpService');
+const userService = require('../services/userService');
+const catchAsync = require('../utils/catchAsync');
+const AppError = require('../utils/AppError');
+const { sendJsonSuccess, sendJsonError } = require('../utils/httpHelpers');
 
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../resources/uploads/users'));
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, 'profile-' + uniqueSuffix + path.extname(file.originalname));
+exports.getProfile = catchAsync(async (req, res, next) => {
+  const user = await userService.findById(req.session.userId);
+  if (!user) {
+    return res.redirect('/login');
   }
-});
-
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|webp/;
-  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedTypes.test(file.mimetype);
-
-  if (extname && mimetype) {
-    return cb(null, true);
-  } else {
-    cb(new Error('Only jpg, jpeg, png, and webp images are allowed'));
-  }
-};
-
-const upload = multer({
-  storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
-  fileFilter: fileFilter
-});
-
-exports.uploadProfileImage = (req, res, next) => {
-  const uploadSingle = upload.single('profileImage');
-  uploadSingle(req, res, function (err) {
-    if (err instanceof multer.MulterError) {
-      req.session.error_msg = err.message;
-      return res.redirect('/profile/edit');
-    } else if (err) {
-      req.session.error_msg = err.message;
-      return res.redirect('/profile/edit');
-    }
-    next();
+  res.render('user/profile/index', {
+    title: 'My Profile - Livora',
+    user
   });
-};
+});
 
-
-exports.getProfile = async (req, res) => {
-  try {
-    const user = await User.findById(req.session.userId);
-    if (!user) {
-      return res.redirect('/login');
-    }
-    res.render('user/profile/index', {
-      title: 'My Profile - Livora',
-      user
-    });
-  } catch (error) {
-    console.error(error);
-    res.redirect('/login');
+exports.getEditProfile = catchAsync(async (req, res, next) => {
+  const user = await userService.findById(req.session.userId);
+  if (!user) {
+    return res.redirect('/login');
   }
-};
+  const oldInput = req.session.oldInput;
+  delete req.session.oldInput;
 
-exports.getEditProfile = async (req, res) => {
-  try {
-    const user = await User.findById(req.session.userId);
-    if (!user) {
-      return res.redirect('/login');
-    }
-    const oldInput = req.session.oldInput;
-    delete req.session.oldInput;
+  const verifiedEmail = req.session.verifiedEmail || null;
 
-    // verifiedEmail is set after successful OTP and stays in session until
-    // Save Changes is submitted. Do NOT delete it here.
-    const verifiedEmail = req.session.verifiedEmail || null;
+  res.render('user/profile/edit', {
+    title: 'Edit Profile - Livora',
+    user,
+    oldInput,
+    verifiedEmail
+  });
+});
 
-    res.render('user/profile/edit', {
-      title: 'Edit Profile - Livora',
-      user,
-      oldInput,
-      verifiedEmail
-    });
-  } catch (error) {
-    console.error(error);
-    res.redirect('/login');
+exports.postEditProfile = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    req.session.error_msg = errors.array()[0].msg;
+    req.session.oldInput = req.body;
+    return res.redirect('/profile/edit');
   }
+
+  // const { name, phone, dob, gender } = req.body;
+  // const updateData = { name, phone, dob, gender };
+
+  const { name, phone, dob, gender, removeImage } = req.body;
+
+const updateData = {
+  name,
+  phone,
+  dob,
+  gender,
+  removeImage
 };
 
-exports.postEditProfile = async (req, res) => {
+  if (req.session.verifiedEmail) {
+    updateData.email = req.session.verifiedEmail;
+    updateData.emailVerified = true;
+  }
+
   try {
-    const { name, phone, dob, gender } = req.body;
-
-    if (dob) {
-      const birthDate = new Date(dob);
-      const today = new Date();
-
-      if (birthDate > today) {
-        req.session.error_msg = 'Date of birth cannot be in the future.';
-        req.session.oldInput = req.body;
-        return res.redirect('/profile/edit'); // verifiedEmail preserved in session
-      }
-
-      let age = today.getFullYear() - birthDate.getFullYear();
-      const monthDifference = today.getMonth() - birthDate.getMonth();
-      if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
-      }
-
-      if (age < 18) {
-        req.session.error_msg = 'You must be at least 18 years old.';
-        req.session.oldInput = req.body;
-        return res.redirect('/profile/edit'); // verifiedEmail preserved in session
-      }
-    }
-
-    const updateData = { name, phone, dob, gender };
-
-    // If an email was verified via OTP but not yet saved, include it now.
-    // This is the only place that writes the new email to the DB.
-    if (req.session.verifiedEmail) {
-      updateData.email = req.session.verifiedEmail;
-      updateData.emailVerified = true;
-    }
-
-    // Phone uniqueness check — skip if phone is empty or unchanged
-    if (phone) {
-      const phoneExists = await User.findOne({
-        phone,
-        _id: { $ne: req.session.userId }
-      });
-      if (phoneExists) {
-        req.session.error_msg = 'Phone number is already in use.';
-        req.session.oldInput = req.body;
-        return res.redirect('/profile/edit'); // verifiedEmail preserved in session
-      }
-    }
-
-    if (req.file) {
-      updateData.profileImage = '/uploads/users/' + req.file.filename;
-    } else if (req.body.removeImage === 'true') {
-      updateData.profileImage = '';
-    }
-
-    await User.findByIdAndUpdate(req.session.userId, updateData);
-
-    // Update session email if it changed
+    const user = await profileService.updateProfile(req.session.userId, updateData, req.file);
+    
     if (updateData.email) {
       req.session.userEmail = updateData.email;
     }
 
-    // Email is now committed — clear the pending verified email from session
     delete req.session.verifiedEmail;
-
     req.session.success_msg = 'Profile updated successfully.';
     res.redirect('/profile');
   } catch (error) {
-    console.error(error);
-    req.session.error_msg = 'Failed to update profile.';
-    req.session.oldInput = req.body;
-    res.redirect('/profile/edit');
-  }
-};
-
-
-
-exports.getChangePassword = async (req, res) => {
-  try {
-    const user = await User.findById(req.session.userId);
-    if (!user) {
-      return res.redirect('/login');
+    if (error.isOperational) {
+      req.session.error_msg = error.message;
+      req.session.oldInput = req.body;
+      return res.redirect('/profile/edit');
     }
-    // res.render('user/profile/change-password', {
-    //   title: (user.googleId && !user.password) ? 'Create Password - Livora' : 'Change Password - Livora',
-    //   user,
-    //   path: '/profile/change-password'
-    // });
-
- 
-res.render('user/profile/change-password', {
-
-
-  
-  title: (user.googleId && !user.password)
-    ? 'Create Password - Livora'
-    : 'Change Password - Livora',
-  user,
-  path: '/profile/change-password',
-  // error_msg: req.session.error_msg || null,
-  // success_msg: req.session.success_msg || null
+    throw error;
+  }
 });
 
-req.session.error_msg = null;
-req.session.success_msg = null;
-
-  } catch (error) {
-    console.error(error);
-    res.redirect('/login');
+exports.getChangePassword = catchAsync(async (req, res, next) => {
+  const user = await userService.findById(req.session.userId);
+  if (!user) {
+    return res.redirect('/login');
   }
-};
-
-exports.postChangePassword = async (req, res) => {
-
-
-
   
+  const oldInput = req.session.oldInput;
+  delete req.session.oldInput;
+
+  res.render('user/profile/change-password', {
+    title: (user.googleId && !user.password) ? 'Create Password - Livora' : 'Change Password - Livora',
+    user,
+    path: '/profile/change-password',
+    oldInput
+  });
+  
+  req.session.error_msg = null;
+  req.session.success_msg = null;
+});
+
+exports.postChangePassword = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    req.session.error_msg = errors.array()[0].msg;
+    req.session.oldInput = req.body;
+    return res.redirect('/profile/change-password');
+  }
+
+  const { currentPassword, newPassword } = req.body;
+
   try {
-    const { currentPassword, newPassword, confirmPassword } = req.body;
-
-
-
-
-    const user = await User.findById(req.session.userId);
-
-    if (newPassword !== confirmPassword) {
-      req.session.error_msg = 'Passwords do not match.';
-      return res.redirect('/profile/change-password');
-    }
-
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
-    if (!passwordRegex.test(newPassword)) {
-      req.session.error_msg = 'Weak password.';
-      return res.redirect('/profile/change-password');
-    }
-
+    const user = await userService.findById(req.session.userId);
     const isCreating = !user.password;
-
-    // if (!isCreating) {
-    //   if (newPassword === currentPassword) {
-    //     req.session.error_msg = 'New password cannot be the same as current password.';
-    //     return res.redirect('/profile/change-password');
-    //   }
-      
-    //   const isMatch = await user.comparePassword(currentPassword);
-    //   if (!isMatch) {
-    //     req.session.error_msg = 'Current password incorrect.';
-    //     return res.redirect('/profile/change-password');
-    //   }
-    // }
-
-
-// if (!isCreating) {
-//   const isMatch = await user.comparePassword(currentPassword);
-
-//   if (!isMatch) {
-//     req.session.error_msg = 'Current password is incorrect.';
-//     return res.redirect('/profile/change-password');
-//   }
-
-//   const isSamePassword = await bcrypt.compare(newPassword, user.password);
-
-//   if (isSamePassword) {
-//     req.session.error_msg = 'New password cannot be the same as your current password.';
-//     return res.redirect('/profile/change-password');
-//   }
-// }
-
-
-
-// if (!isCreating) {
-//   if (newPassword === currentPassword) {
-//     console.log("❌ SAME PASSWORD CONDITION HIT");
-//     req.session.error_msg = "New password cannot be the same as your current password.";
-//     return res.redirect("/profile/change-password");
-//   }
-
-//   const isMatch = await user.comparePassword(currentPassword);
-//   if (!isMatch) {
-//     req.session.error_msg = "Current password incorrect.";
-//     return res.redirect("/profile/change-password");
-//   }
-// }
-
-
-
-if (!isCreating) {
-
-  const isMatch = await user.comparePassword(currentPassword);
-
-
-  if (!isMatch) {
-    req.session.error_msg = "Current password is incorrect.";
-    return res.redirect("/profile/change-password");
-  }
-
-  const isSamePassword = await bcrypt.compare(newPassword, user.password);
-
-
-  if (isSamePassword) {
-    req.session.error_msg =
-      "New password cannot be the same as your current password.";
-    return res.redirect("/profile/change-password");
-  }
-}
-
-
-    user.password = newPassword;
-    await user.save(); 
+    
+    await profileService.changePassword(req.session.userId, currentPassword, newPassword);
 
     req.session.success_msg = isCreating ? 'Password created successfully.' : 'Password updated successfully.';
     res.redirect('/profile');
   } catch (error) {
-    console.error(error);
-    req.session.error_msg = 'Unable to update password.';
-    res.redirect('/profile/change-password');
-  }
-};
-
-
-const getTransporter = () => {
-  return nodemailer.createTransport({
-    host: process.env.EMAIL_HOST,
-    port: process.env.EMAIL_PORT,
-    secure: false,
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
+    if (error.isOperational) {
+      req.session.error_msg = error.message;
+      req.session.oldInput = req.body;
+      return res.redirect('/profile/change-password');
     }
+    throw error;
+  }
+});
+
+exports.getEditEmail = catchAsync(async (req, res, next) => {
+  const user = await userService.findById(req.session.userId);
+  if (!user) return res.redirect('/login');
+
+  
+  delete req.session.editEmail;
+
+  res.render('user/profile/edit-email', {
+    title: 'Edit Email - Livora',
+    user
   });
-};
-
-exports.getVerifyEmail = async (req, res) => {
-  try {
-    if (!req.session.newEmailPending || !req.session.emailOtp) {
-      return res.redirect('/profile/edit');
-    }
-    
-    const user = await User.findById(req.session.userId);
-    res.render('user/profile/verify-email', {
-      title: 'Verify Email - Livora',
-      user,
-      pendingEmail: req.session.newEmailPending,
-      otpExpiry: req.session.emailOtpExpiry ? new Date(req.session.emailOtpExpiry).getTime() : 0
-    });
-  } catch (error) {
-    console.error(error);
-    res.redirect('/profile/edit');
-  }
-};
-
-// exports.sendEmailOtp = async (req, res) => {
-//   try {
-//     const { newEmail, name, phone, dob, gender } = req.body;
-//     const user = await User.findById(req.session.userId);
-
-//     if (user.email === newEmail) {
-//       return res.status(400).json({ success: false, message: 'You cannot use your current email.' });
-//     }
-
-//     req.session.otpResendCount = (req.session.otpResendCount || 0) + 1;
-//     if (req.session.otpResendCount > 3) {
-//       return res.status(429).json({ success: false, message: 'Maximum OTP resend limit reached. Try again later.' });
-//     }
-
-//     const existingUser = await User.findOne({ email: newEmail });
-//     if (existingUser) {
-//       return res.status(400).json({ success: false, message: 'Email already exists.' });
-//     }
-
-   
-
-//     const otp = crypto.randomInt(100000, 999999).toString();
-
-
-
-    
-//     const otpExpiry = new Date(Date.now() + 120 * 1000);
-//     req.session.newEmailPending = newEmail;
-//     req.session.emailOtp = otp;
-//     req.session.emailOtpExpiry = otpExpiry;
-
-//     // Store the other form fields so the edit page can be pre-filled after
-//     // OTP verification. These are NOT written to DB here.
-//     req.session.pendingProfileUpdate = {
-//       ...(name   && { name }),
-//       ...(phone  && { phone }),
-//       ...(dob    && { dob }),
-//       ...(gender && { gender }),
-//     };
-
-//     const transporter = getTransporter();
-//     await transporter.sendMail({
-//       from: `"Livora" <${process.env.EMAIL_FROM}>`,
-//       to: newEmail,
-//       subject: 'Verify your new email address',
-//       text: `Your OTP to change email is ${otp}. It is valid for 5 minutes.`
-//     });
-
-//     // Explicitly save session before responding so all OTP/pending data is
-//     // committed to the store before the client hits /profile/verify-email.
-//     req.session.save((err) => {
-//       if (err) {
-//         console.error('[Session save error in sendEmailOtp]', err);
-//         return res.status(500).json({ success: false, message: 'Session error. Please try again.' });
-//       }
-//       res.json({ success: true, redirectUrl: '/profile/verify-email' });
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ success: false, message: 'Unable to update email.' });
-//   }
-// };
-
-// exports.verifyEmailOtp = async (req, res) => {
-//   try {
-//     const { otp } = req.body;
-
-//     if (!req.session.emailOtp || !req.session.emailOtpExpiry) {
-//       return res.status(400).json({ success: false, message: 'OTP expired or not requested.' });
-//     }
-
-//     if (new Date() > new Date(req.session.emailOtpExpiry)) {
-//       return res.status(400).json({ success: false, message: 'OTP expired. Please resend.' });
-//     }
-
-//     if (otp !== req.session.emailOtp) {
-//       return res.status(400).json({ success: false, message: 'Invalid OTP.' });
-//     }
-
-//     // OTP passed — mark email as session-verified. It will be written to DB
-//     // only when the user clicks Save Changes (postEditProfile).
-//     req.session.verifiedEmail = req.session.newEmailPending;
-
-//     // Pre-fill the edit form with the values the user had entered
-//     const pending = req.session.pendingProfileUpdate || {};
-//     req.session.oldInput = {
-//       name:   pending.name,
-//       phone:  pending.phone,
-//       dob:    pending.dob,
-//       gender: pending.gender,
-//     };
-
-//     // Clean up OTP keys
-//     delete req.session.newEmailPending;
-//     delete req.session.emailOtp;
-//     delete req.session.emailOtpExpiry;
-//     delete req.session.otpResendCount;
-//     delete req.session.pendingProfileUpdate;
-
-//     req.session.success_msg = 'Email verified! Review your details and click Save Changes.';
-
-//     // Explicitly save session before responding so verifiedEmail and oldInput
-//     // are committed to the store before getEditProfile reads them on redirect.
-//     req.session.save((err) => {
-//       if (err) {
-//         console.error('[Session save error in verifyEmailOtp]', err);
-//         return res.status(500).json({ success: false, message: 'Session error. Please try again.' });
-//       }
-//       return res.json({ success: true, redirectUrl: '/profile/edit' });
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     return res.status(500).json({ success: false, message: 'Unable to verify OTP.' });
-//   }
-// };
-
-// exports.resendEmailOtp = async (req, res) => {
-//   try {
-//     const pendingEmail = req.session.newEmailPending;
-    
-//     if (!pendingEmail) {
-//       return res.status(400).json({ success: false, message: 'No pending email change.' });
-//     }
-
-//     req.session.otpResendCount = (req.session.otpResendCount || 0) + 1;
-//     if (req.session.otpResendCount > 3) {
-//       return res.status(429).json({ success: false, message: 'Maximum OTP resend limit reached. Try again later.' });
-//     }
-
-//     const otp = crypto.randomInt(100000, 999999).toString();
-//     const otpExpiry = new Date(Date.now() + 120 * 1000); 
-
-//     req.session.emailOtp = otp;
-//     req.session.emailOtpExpiry = otpExpiry;
-
-//     const transporter = getTransporter();
-//     await transporter.sendMail({
-//       from: `"Livora" <${process.env.EMAIL_FROM}>`,
-//       to: pendingEmail,
-//       subject: 'Verify your new email address (Resend)',
-//       text: `Your new OTP to change email is ${otp}. It is valid for 5 minutes.`
-//     });
-
-//     res.json({ success: true, message: 'OTP resent successfully.', otpExpiry: req.session.emailOtpExpiry.getTime() });
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ success: false, message: 'Unable to resend OTP.' });
-//   }
-// };
-
-
-
-
-
-
-
-exports.sendEmailOtp = async (req, res) => {
-  try {
-    const { newEmail, name, phone, dob, gender } = req.body;
-
-    const user = await User.findById(req.session.userId);
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found."
-      });
-    }
-
-    if (user.email === newEmail) {
-      return res.status(400).json({
-        success: false,
-        message: "You cannot use your current email."
-      });
-    }
-
-    const existingUser = await User.findOne({ email: newEmail });
-
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: "Email already exists."
-      });
-    }
-
-    // Reset resend count for a fresh verification
-    req.session.otpResendCount = 0;
-
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const otpExpiry = new Date(Date.now() + 2 * 60 * 1000);
-
-    console.log("\n========== PROFILE EMAIL OTP ==========");
-    console.log("Email :", newEmail);
-    console.log("OTP   :", otp);
-    console.log("Expiry:", otpExpiry);
-    console.log("=======================================\n");
-
-    req.session.newEmailPending = newEmail;
-    req.session.emailOtp = otp;
-    req.session.emailOtpExpiry = otpExpiry;
-
-    req.session.pendingProfileUpdate = {
-      ...(name && { name }),
-      ...(phone && { phone }),
-      ...(dob && { dob }),
-      ...(gender && { gender })
-    };
-
-    const transporter = getTransporter();
-
-    await transporter.sendMail({
-      from: `"Livora" <${process.env.EMAIL_FROM}>`,
-      to: newEmail,
-      subject: "Verify your new email address",
-      text: `Your OTP is ${otp}. It is valid for 2 minutes.`
-    });
-
-    req.session.save(err => {
-      if (err) {
-        console.error(err);
-        return res.status(500).json({
-          success: false,
-          message: "Session error."
-        });
-      }
-
-      return res.json({
-        success: true,
-        redirectUrl: "/profile/verify-email"
-      });
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to send OTP."
-    });
-  }
-};
-
-
-
-exports.verifyEmailOtp = async (req, res) => {
-  try {
-
-    const { otp } = req.body;
-
-    if (!req.session.emailOtp || !req.session.emailOtpExpiry) {
-      return res.status(400).json({
-        success: false,
-        message: "OTP expired or not requested."
-      });
-    }
-
-    if (Date.now() > new Date(req.session.emailOtpExpiry).getTime()) {
-      return res.status(400).json({
-        success: false,
-        message: "OTP expired. Please resend."
-      });
-    }
-
-    if (otp !== req.session.emailOtp) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid OTP."
-      });
-    }
-
-    req.session.verifiedEmail = req.session.newEmailPending;
-
-    req.session.oldInput = req.session.pendingProfileUpdate || {};
-
-    delete req.session.newEmailPending;
-    delete req.session.emailOtp;
-    delete req.session.emailOtpExpiry;
-    delete req.session.pendingProfileUpdate;
-    delete req.session.otpResendCount;
-
-    req.session.success_msg =
-      "Email verified successfully. Click Save Changes to update your profile.";
-
-    req.session.save(err => {
-
-      if (err) {
-        console.error(err);
-
-        return res.status(500).json({
-          success: false,
-          message: "Session error."
-        });
-      }
-
-      return res.json({
-        success: true,
-        redirectUrl: "/profile/edit"
-      });
-
-    });
-
-  } catch (error) {
-
-    console.error(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to verify OTP."
-    });
-
-  }
-};
-
-
-
-exports.resendEmailOtp = async (req, res) => {
-
-  try {
-
-    const pendingEmail = req.session.newEmailPending;
-
-    if (!pendingEmail) {
-      return res.status(400).json({
-        success: false,
-        message: "No pending email change."
-      });
-    }
-
-    req.session.otpResendCount =
-      (req.session.otpResendCount || 0) + 1;
-
-    if (req.session.otpResendCount >= 3) {
-      return res.status(429).json({
-        success: false,
-        message: "Maximum OTP resend limit reached."
-      });
-    }
-
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const otpExpiry = new Date(Date.now() + 2 * 60 * 1000);
-
-    console.log("\n========== RESEND EMAIL OTP ==========");
-    console.log("Email :", pendingEmail);
-    console.log("OTP   :", otp);
-    console.log("======================================\n");
-
-    req.session.emailOtp = otp;
-    req.session.emailOtpExpiry = otpExpiry;
-
-    const transporter = getTransporter();
-
-    await transporter.sendMail({
-      from: `"Livora" <${process.env.EMAIL_FROM}>`,
-      to: pendingEmail,
-      subject: "Verify your new email address",
-      text: `Your new OTP is ${otp}. It is valid for 2 minutes.`
-    });
-
-    req.session.save(err => {
-
-      if (err) {
-        console.error(err);
-
-        return res.status(500).json({
-          success: false,
-          message: "Session error."
-        });
-      }
-
-      return res.json({
-        success: true,
-        message: "OTP resent successfully.",
-        otpExpiry: otpExpiry.getTime()
-      });
-
-    });
-
-  } catch (error) {
-
-    console.error(error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to resend OTP."
-    });
-
+});
+
+exports.sendCurrentEmailOtp = catchAsync(async (req, res, next) => {
+  const user = await userService.findById(req.session.userId);
+  if (!user) return sendJsonError(res, 'User not found.', 404);
+
+  // Prevent simultaneous OTP requests
+  if (req.session.editEmailOtpPending && Date.now() < req.session.editEmailOtpPending) {
+    return sendJsonError(res, 'Please wait before requesting another code.', 429);
   }
 
-};
+  const otp = otpService.generateOtp();
+  const otpExpiry = otpService.generateOtpExpiry(5);
+
+  req.session.editEmail = {
+    currentOtp: otp,
+    currentOtpExpiry: otpExpiry,
+    currentEmailVerified: false,
+    resendCount: 0
+  };
+  req.session.editEmailOtpPending = Date.now() + 10000; // 10s cooldown
+
+  await emailService.sendEmailChangeOtp(user.email, otp);
+
+  req.session.save(err => {
+    if (err) return sendJsonError(res, 'Session error.', 500);
+    return sendJsonSuccess(res, 'Verification code sent to your current email.');
+  });
+});
+
+exports.verifyCurrentEmailOtp = catchAsync(async (req, res, next) => {
+  const { otp } = req.body;
+  const flow = req.session.editEmail;
+
+  if (!flow || !flow.currentOtp || !flow.currentOtpExpiry) {
+    return sendJsonError(res, 'OTP expired or not requested. Please try again.', 400);
+  }
+
+  const { isValid, message } = otpService.validateOtp(
+    flow.currentOtp,
+    otp,
+    flow.currentOtpExpiry
+  );
+
+  if (!isValid) return sendJsonError(res, message, 400);
+
+  // Mark current email as verified
+  req.session.editEmail.currentEmailVerified = true;
+  delete req.session.editEmail.currentOtp;
+  delete req.session.editEmail.currentOtpExpiry;
+  req.session.editEmail.resendCount = 0;
+
+  req.session.save(err => {
+    if (err) return sendJsonError(res, 'Session error.', 500);
+    return sendJsonSuccess(res, 'Identity verified successfully.');
+  });
+});
+
+exports.checkEmailAvailability = catchAsync(async (req, res, next) => {
+  const { email } = req.body;
+  const flow = req.session.editEmail;
+
+  if (!flow || !flow.currentEmailVerified) {
+    return sendJsonError(res, 'Please verify your current email first.', 400);
+  }
+
+  if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+    return sendJsonError(res, 'Invalid email format.', 400);
+  }
+
+  const user = await userService.findById(req.session.userId);
+  if (email.toLowerCase() === user.email.toLowerCase()) {
+    return sendJsonError(res, 'New email cannot be the same as your current email.', 400);
+  }
+
+  const existingUser = await userService.findByEmail(email.toLowerCase());
+  if (existingUser) {
+    return sendJsonError(res, 'This email is already associated with another account.', 400);
+  }
+
+  return sendJsonSuccess(res, 'Email is available.');
+});
+
+exports.sendNewEmailOtp = catchAsync(async (req, res, next) => {
+  const { newEmail } = req.body;
+  const flow = req.session.editEmail;
+
+  if (!flow || !flow.currentEmailVerified) {
+    return sendJsonError(res, 'Please verify your current email first.', 400);
+  }
+
+  if (!newEmail || !/^\S+@\S+\.\S+$/.test(newEmail)) {
+    return sendJsonError(res, 'Invalid email format.', 400);
+  }
+
+  // Prevent simultaneous OTP requests
+  if (req.session.editEmailOtpPending && Date.now() < req.session.editEmailOtpPending) {
+    return sendJsonError(res, 'Please wait before requesting another code.', 429);
+  }
+
+  const user = await userService.findById(req.session.userId);
+  if (newEmail.toLowerCase() === user.email.toLowerCase()) {
+    return sendJsonError(res, 'New email cannot be the same as your current email.', 400);
+  }
+
+  const existingUser = await userService.findByEmail(newEmail.toLowerCase());
+  if (existingUser) {
+    return sendJsonError(res, 'This email is already associated with another account.', 400);
+  }
+
+  const otp = otpService.generateOtp();
+  const otpExpiry = otpService.generateOtpExpiry(5);
+
+  req.session.editEmail.newEmailPending = newEmail.toLowerCase();
+  req.session.editEmail.newOtp = otp;
+  req.session.editEmail.newOtpExpiry = otpExpiry;
+  req.session.editEmail.resendCount = 0;
+  req.session.editEmailOtpPending = Date.now() + 10000; // 10s cooldown
+
+  await emailService.sendEmailChangeOtp(newEmail, otp);
+
+  req.session.save(err => {
+    if (err) return sendJsonError(res, 'Session error.', 500);
+    return sendJsonSuccess(res, 'Verification code sent to your new email.');
+  });
+});
+
+exports.verifyNewEmailOtp = catchAsync(async (req, res, next) => {
+  const { otp } = req.body;
+  const flow = req.session.editEmail;
+
+  if (!flow || !flow.currentEmailVerified || !flow.newEmailPending) {
+    return sendJsonError(res, 'Invalid request. Please restart the email change process.', 400);
+  }
+
+  if (!flow.newOtp || !flow.newOtpExpiry) {
+    return sendJsonError(res, 'OTP expired or not requested. Please try again.', 400);
+  }
+
+  const { isValid, message } = otpService.validateOtp(
+    flow.newOtp,
+    otp,
+    flow.newOtpExpiry
+  );
+
+  if (!isValid) return sendJsonError(res, message, 400);
+
+  // ── Store verified email in session, DO NOT update DB yet ──
+  const newEmail = flow.newEmailPending;
+  req.session.verifiedEmail = newEmail;
+
+  // Clean up all edit-email session data
+  delete req.session.editEmail;
+  delete req.session.editEmailOtpPending;
+
+  req.session.save(err => {
+    if (err) return sendJsonError(res, 'Session error.', 500);
+    return sendJsonSuccess(res, 'Email verified successfully.', { redirectUrl: '/profile/edit' });
+  });
+});
+
+exports.resendEditEmailOtp = catchAsync(async (req, res, next) => {
+  const { step } = req.body; // 'current' or 'new'
+  const flow = req.session.editEmail;
+
+  if (!flow) {
+    return sendJsonError(res, 'No active email change session.', 400);
+  }
+
+  // Rate limiting
+  flow.resendCount = (flow.resendCount || 0) + 1;
+  if (flow.resendCount > 3) {
+    return sendJsonError(res, 'Maximum resend limit reached. Please restart the process.', 429);
+  }
+
+  const otp = otpService.generateOtp();
+  const otpExpiry = otpService.generateOtpExpiry(5);
+
+  if (step === 'current') {
+    const user = await userService.findById(req.session.userId);
+    flow.currentOtp = otp;
+    flow.currentOtpExpiry = otpExpiry;
+    await emailService.sendEmailChangeOtp(user.email, otp);
+  } else if (step === 'new') {
+    if (!flow.newEmailPending) {
+      return sendJsonError(res, 'No pending email change.', 400);
+    }
+    flow.newOtp = otp;
+    flow.newOtpExpiry = otpExpiry;
+    await emailService.sendEmailChangeOtp(flow.newEmailPending, otp);
+  } else {
+    return sendJsonError(res, 'Invalid step.', 400);
+  }
+
+  req.session.save(err => {
+    if (err) return sendJsonError(res, 'Session error.', 500);
+    return sendJsonSuccess(res, 'Verification code resent successfully.');
+  });
+});

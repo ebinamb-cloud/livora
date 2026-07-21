@@ -1,26 +1,30 @@
 const express = require('express');
 const router = express.Router();
 const profileController = require('../controllers/profileController');
-const { isAuthenticated, nocache } = require('../middleware/authMiddleware');
-const { editProfileValidation, changePasswordValidation, emailOtpValidation } = require('../validations/profileValidation');
-
+const { isAuthenticated } = require('../middleware/auth/authMiddleware');
+const nocache = require('../middleware/security/nocache');
+const { uploadProfileImage } = require('../middleware/upload/uploadMiddleware');
+const { editProfileValidation, changePasswordValidation } = require('../validations/profileValidation');
+const validateRequest = require('../middleware/validation/validateRequest');
 
 router.use(isAuthenticated, nocache);
 
 router.get('/', profileController.getProfile);
 
-
 router.get('/edit', profileController.getEditProfile);
-router.post('/edit', profileController.uploadProfileImage, editProfileValidation, profileController.postEditProfile);
+router.post('/edit', uploadProfileImage, editProfileValidation, validateRequest('/profile/edit'), profileController.postEditProfile);
 
-// Email Change Flow
-router.get('/verify-email', profileController.getVerifyEmail);
-router.post('/send-email-otp', emailOtpValidation, profileController.sendEmailOtp);
-router.post('/verify-email', profileController.verifyEmailOtp);
-router.post('/resend-email-otp', profileController.resendEmailOtp);
 
-// Change Password
+router.get('/edit-email', profileController.getEditEmail);
+router.post('/edit-email/send-current-otp', profileController.sendCurrentEmailOtp);
+router.post('/edit-email/verify-current-otp', profileController.verifyCurrentEmailOtp);
+router.post('/edit-email/check-availability', profileController.checkEmailAvailability);
+router.post('/edit-email/send-new-otp', profileController.sendNewEmailOtp);
+router.post('/edit-email/verify-new-otp', profileController.verifyNewEmailOtp);
+router.post('/edit-email/resend-otp', profileController.resendEditEmailOtp);
+
+
 router.get('/change-password', profileController.getChangePassword);
-router.post('/change-password', changePasswordValidation, profileController.postChangePassword);
+router.post('/change-password', changePasswordValidation, validateRequest('/profile/change-password'), profileController.postChangePassword);
 
 module.exports = router;

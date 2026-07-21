@@ -116,7 +116,7 @@
 
                       <%# Delete %>
                       <form action="/address/delete/<%= address._id %>" method="POST" class="inline"
-                        onsubmit="return confirm('Delete this address?');">
+                        onsubmit="event.preventDefault(); const form = this; showConfirmModal({title: 'Delete Address', message: 'Are you sure you want to delete this address? This action cannot be undone.', type: 'danger'}).then(confirmed => { if (confirmed) form.submit(); });">
                         <button type="submit"
                           class="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-500 hover:text-rose-600 transition-colors">
                           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,63 +1,72 @@
-const { body, validationResult } = require('express-validator');
+const { body } = require('express-validator');
+const { PINCODE_REGEX, sanitizeTextInput } = require('../utils/validators');
 
 exports.addressValidation = [
   body('fullName')
     .trim()
     .notEmpty().withMessage('Full Name is required')
-    .matches(/^(?=.*[A-Za-z])[A-Za-z\s]+$/).withMessage('Name can only contain alphabets and spaces')
-    .isLength({ min: 2, max: 50 }).withMessage('Name must be between 2 and 50 characters long'),
+    .isLength({ min: 3, max: 50 }).withMessage('Name must be between 3 and 50 characters')
+    .matches(/^[A-Za-z\s]+$/).withMessage('Name can only contain alphabets and spaces')
+    .custom(sanitizeTextInput),
+
   body('phone')
     .trim()
-    .notEmpty().withMessage('Mobile Number is required')
-    .matches(/^[6-9]\d{9}$/).withMessage('Enter a valid 10-digit Indian mobile number'),
+    .notEmpty().withMessage('Phone number is required')
+    .matches(/^[0-9]{10}$/).withMessage('Please enter a valid 10-digit phone number'),
+
   body('alternatePhone')
     .optional({ checkFalsy: true })
     .trim()
-    .matches(/^[6-9]\d{9}$/).withMessage('Enter a valid 10-digit Indian alternate mobile number'),
-  body('pincode')
-    .trim()
-    .notEmpty().withMessage('PIN Code is required')
-    .matches(/^\d{6}$/).withMessage('Enter a valid 6-digit PIN code'),
+    .matches(/^[0-9]{10}$/).withMessage('Alternate phone must be a valid 10-digit number'),
+
   body('house')
     .trim()
-    .notEmpty().withMessage('House/Flat name is required')
-    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
-    .isLength({ max: 50 }).withMessage('Flat/House No. cannot exceed 50 characters.'),
+    .notEmpty().withMessage('House No. / Building Name is required')
+    .isLength({ max: 100 }).withMessage('House info cannot exceed 100 characters')
+    .custom(sanitizeTextInput),
+
   body('street')
     .trim()
-    .notEmpty().withMessage('Street/Road name is required')
-    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
-    .isLength({ max: 50 }).withMessage('Street cannot exceed 50 characters.'),
+    .notEmpty().withMessage('Road Name / Area / Colony is required')
+    .isLength({ max: 100 }).withMessage('Street info cannot exceed 100 characters')
+    .custom(sanitizeTextInput),
+
   body('landmark')
     .optional({ checkFalsy: true })
     .trim()
-    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
-    .isLength({ max: 50 }).withMessage('Landmark cannot exceed 50 characters.'),
+    .isLength({ max: 50 }).withMessage('Landmark cannot exceed 50 characters')
+    .custom(sanitizeTextInput),
+
   body('city')
     .trim()
-    .notEmpty().withMessage('City is required')
-    .matches(/[a-zA-Z0-9]/).withMessage('This field cannot contain only special characters.')
-    .isLength({ max: 50 }).withMessage('City cannot exceed 50 characters.'),
+    .notEmpty().withMessage('Town/Village is required')
+    .isLength({ max: 50 }).withMessage('City cannot exceed 50 characters')
+    .custom(sanitizeTextInput),
+
   body('district')
     .trim()
-    .notEmpty().withMessage('District is required'),
+    .notEmpty().withMessage('District is required')
+    .isLength({ max: 50 }).withMessage('District cannot exceed 50 characters')
+    .custom(sanitizeTextInput),
+
   body('state')
     .trim()
     .notEmpty().withMessage('State is required')
-    .isLength({ max: 50 }).withMessage('State cannot exceed 50 characters'),
+    .isLength({ max: 50 }).withMessage('State cannot exceed 50 characters')
+    .custom(sanitizeTextInput),
+
   body('country')
     .trim()
     .notEmpty().withMessage('Country is required')
     .isLength({ max: 50 }).withMessage('Country cannot exceed 50 characters'),
-  (req, res, next) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      req.session.error_msg = errors.array()[0].msg;
-      req.session.oldInput = req.body;
-      
-      const isEdit = req.path.includes('/edit');
-      return res.redirect(isEdit ? `/address/edit/${req.params.id}` : '/address/new');
-    }
-    next();
-  }
+
+  body('pincode')
+    .trim()
+    .notEmpty().withMessage('Pincode is required')
+    .matches(PINCODE_REGEX).withMessage('Please enter a valid 6-digit Indian pincode'),
+
+  body('addressType')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isIn(['Home', 'Work', 'Other']).withMessage('Invalid address type')
 ];

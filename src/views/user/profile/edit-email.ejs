@@ -1,0 +1,864 @@
+<%#
+  /profile/edit-email — Dedicated 3-Step Edit Email Page
+  Step 1: Verify Current Email (OTP)
+  Step 2: Enter New Email (validation)
+  Step 3: Verify New Email (OTP) → Update DB → Redirect
+  Luxury Livora bridal aesthetic. Fully AJAX — no page reloads.
+%>
+
+<div class="min-h-screen bg-[#F6F3FF]">
+
+  <%# ── Page Header Bar ── %>
+  <div class="bg-white border-b border-slate-100 shadow-sm">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <nav class="flex items-center gap-2 text-xs text-slate-400 mb-3">
+        <a href="/home" class="hover:text-[#7C6AD8] transition-colors">Home</a>
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <a href="/profile" class="hover:text-[#7C6AD8] transition-colors">My Profile</a>
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <a href="/profile/edit" class="hover:text-[#7C6AD8] transition-colors">Edit Profile</a>
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <span class="text-[#7C6AD8] font-semibold">Edit Email</span>
+      </nav>
+      <h1 class="font-playfair text-3xl font-bold text-slate-900">Edit Email Address</h1>
+      <p class="text-sm text-slate-400 mt-1">Securely update your email with dual verification.</p>
+    </div>
+  </div>
+
+  <%# ── Main Content ── %>
+  <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col items-center">
+
+    <!-- ═══════════════════════════════════════
+         Step Indicator
+    ═══════════════════════════════════════ -->
+    <div class="w-full max-w-[520px] mb-8" id="step-indicator">
+      <div class="flex items-center justify-between relative">
+        <!-- Connector lines -->
+        <div class="absolute top-5 left-[calc(16.67%+12px)] right-[calc(16.67%+12px)] h-[2px] bg-slate-200 z-0">
+          <div id="progress-line" class="h-full bg-[#7C6AD8] transition-all duration-700 ease-out" style="width: 0%"></div>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="flex flex-col items-center z-10 flex-1">
+          <div id="step-dot-1" class="w-10 h-10 rounded-full bg-[#7C6AD8] text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-[#7C6AD8]/25 transition-all duration-500 ring-4 ring-[#7C6AD8]/15">
+            1
+          </div>
+          <span id="step-label-1" class="mt-2.5 text-xs font-semibold text-[#7C6AD8] text-center leading-tight transition-colors duration-300">Verify<br>Current Email</span>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="flex flex-col items-center z-10 flex-1">
+          <div id="step-dot-2" class="w-10 h-10 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-sm font-bold transition-all duration-500">
+            2
+          </div>
+          <span id="step-label-2" class="mt-2.5 text-xs font-semibold text-slate-400 text-center leading-tight transition-colors duration-300">Enter<br>New Email</span>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="flex flex-col items-center z-10 flex-1">
+          <div id="step-dot-3" class="w-10 h-10 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-sm font-bold transition-all duration-500">
+            3
+          </div>
+          <span id="step-label-3" class="mt-2.5 text-xs font-semibold text-slate-400 text-center leading-tight transition-colors duration-300">Verify<br>New Email</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         Card Container
+    ═══════════════════════════════════════ -->
+    <div class="w-full max-w-[520px] bg-white rounded-3xl shadow-xl shadow-[#7C6AD8]/5 border border-[#7C6AD8]/10 overflow-hidden">
+
+      <!-- ──────────────────────────────────
+           STEP 1: Verify Current Email
+      ────────────────────────────────── -->
+      <div id="step-1" class="step-panel p-8 sm:p-10">
+
+        <!-- Shield icon -->
+        <div class="flex justify-center mb-6">
+          <div class="w-16 h-16 rounded-2xl bg-[#F6F3FF] flex items-center justify-center">
+            <svg class="w-8 h-8 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="text-center mb-8">
+          <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900 mb-2">Verify Your Current Email</h2>
+          <p class="text-slate-500 text-sm leading-relaxed max-w-sm mx-auto">
+            For your security, we'll first verify your existing email address before allowing any changes.
+          </p>
+        </div>
+
+        <!-- Current email display -->
+        <div class="mb-6">
+          <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Current Email</label>
+          <div class="flex items-center gap-3 px-5 py-4 rounded-xl bg-[#F6F3FF] border border-[#7C6AD8]/10">
+            <svg class="w-5 h-5 text-[#7C6AD8] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+            </svg>
+            <span class="text-slate-800 font-medium text-sm truncate" id="current-email-display"><%= user.email %></span>
+            <span class="ml-auto flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200 uppercase tracking-wider">
+              Verified
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+            </span>
+          </div>
+        </div>
+
+        <!-- Send OTP section -->
+        <div id="send-otp-section">
+          <button type="button" id="send-current-otp-btn" onclick="sendCurrentOtp()" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition-all duration-300 flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"/>
+            </svg>
+            <span>Send Verification Code</span>
+          </button>
+        </div>
+
+        <!-- OTP entry section (hidden until OTP is sent) -->
+        <div id="otp-current-section" class="hidden">
+          <div class="mb-5">
+            <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Verification Code</label>
+            <div class="flex justify-center gap-2.5" id="current-otp-boxes">
+              <input type="text" maxlength="1" class="otp-box w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="0" inputmode="numeric" autocomplete="off">
+              <input type="text" maxlength="1" class="otp-box w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="1" inputmode="numeric" autocomplete="off">
+              <input type="text" maxlength="1" class="otp-box w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="2" inputmode="numeric" autocomplete="off">
+              <input type="text" maxlength="1" class="otp-box w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="3" inputmode="numeric" autocomplete="off">
+              <input type="text" maxlength="1" class="otp-box w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="4" inputmode="numeric" autocomplete="off">
+              <input type="text" maxlength="1" class="otp-box w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="5" inputmode="numeric" autocomplete="off">
+            </div>
+          </div>
+
+          <div id="current-otp-error" class="text-xs text-rose-500 font-medium text-center mb-4 hidden"></div>
+          <div id="current-otp-success" class="text-xs text-emerald-600 font-medium text-center mb-4 hidden"></div>
+
+          <button type="button" id="verify-current-otp-btn" onclick="verifyCurrentOtp()" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition-all duration-300 mb-4">
+            VERIFY CURRENT EMAIL
+          </button>
+
+          <!-- Timer & Resend -->
+          <div class="flex items-center justify-center gap-3 text-xs">
+            <span id="current-timer" class="text-slate-400 font-medium tabular-nums"></span>
+            <button type="button" id="resend-current-btn" onclick="resendCurrentOtp()" class="font-semibold tracking-wider text-[#7C6AD8] hover:text-[#6853C3] uppercase transition hidden">
+              Resend Code
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ──────────────────────────────────
+           STEP 2: Enter New Email
+      ────────────────────────────────── -->
+      <div id="step-2" class="step-panel p-8 sm:p-10 hidden">
+
+        <!-- Email icon -->
+        <div class="flex justify-center mb-6">
+          <div class="w-16 h-16 rounded-2xl bg-[#F6F3FF] flex items-center justify-center">
+            <svg class="w-8 h-8 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="text-center mb-8">
+          <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900 mb-2">Enter Your New Email Address</h2>
+          <p class="text-slate-500 text-sm leading-relaxed max-w-sm mx-auto">
+            Please enter and confirm your new email address. We'll send a verification code to it.
+          </p>
+        </div>
+
+        <!-- New email fields -->
+        <div class="space-y-5">
+          <div>
+            <label for="new-email" class="block text-sm font-semibold text-slate-700 mb-2">New Email Address <span class="text-rose-400">*</span></label>
+            <div class="relative">
+              <input type="email" id="new-email" placeholder="Enter your new email"
+                class="w-full px-5 py-4 pl-12 rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 text-sm transition-all duration-200 outline-none"
+                autocomplete="off">
+              <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+              </svg>
+            </div>
+            <p id="new-email-error" class="text-xs text-rose-500 font-medium mt-2 hidden"></p>
+          </div>
+
+          <div>
+            <label for="confirm-email" class="block text-sm font-semibold text-slate-700 mb-2">Confirm New Email Address <span class="text-rose-400">*</span></label>
+            <div class="relative">
+              <input type="email" id="confirm-email" placeholder="Re-enter your new email"
+                class="w-full px-5 py-4 pl-12 rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 text-sm transition-all duration-200 outline-none"
+                autocomplete="off">
+              <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+              </svg>
+            </div>
+            <p id="confirm-email-error" class="text-xs text-rose-500 font-medium mt-2 hidden"></p>
+          </div>
+        </div>
+
+        <div id="step2-general-error" class="text-xs text-rose-500 font-medium text-center mt-4 hidden"></div>
+
+        <!-- Buttons -->
+        <div class="flex gap-3 mt-8">
+          <button type="button" onclick="goToStep(1)" class="flex-1 py-4 rounded-xl border-2 border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 hover:border-slate-300 transition-all duration-200">
+            Back
+          </button>
+          <button type="button" id="step2-continue-btn" onclick="validateAndContinue()" class="flex-[2] py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition-all duration-300">
+            Continue
+          </button>
+        </div>
+      </div>
+
+      <!-- ──────────────────────────────────
+           STEP 3: Verify New Email
+      ────────────────────────────────── -->
+      <div id="step-3" class="step-panel p-8 sm:p-10 hidden">
+
+        <!-- Sparkle icon -->
+        <div class="flex justify-center mb-6">
+          <div class="w-16 h-16 rounded-2xl bg-[#F6F3FF] flex items-center justify-center">
+            <svg class="w-8 h-8 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 0 0-2.455 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="text-center mb-8">
+          <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900 mb-2">Verify New Email</h2>
+          <p class="text-slate-500 text-sm leading-relaxed max-w-sm mx-auto">
+            We've sent a verification code to your new email address.
+          </p>
+        </div>
+
+        <!-- New email masked display -->
+        <div class="mb-6">
+          <div class="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F6F3FF] border border-[#7C6AD8]/10 mx-auto max-w-xs">
+            <svg class="w-4 h-4 text-[#7C6AD8] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+            </svg>
+            <span id="new-email-masked" class="text-slate-700 font-medium text-sm"></span>
+          </div>
+        </div>
+
+        <!-- OTP input -->
+        <div class="mb-5">
+          <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-3 text-center">Verification Code</label>
+          <div class="flex justify-center gap-2.5" id="new-otp-boxes">
+            <input type="text" maxlength="1" class="otp-box-new w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="0" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-box-new w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="1" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-box-new w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="2" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-box-new w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="3" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-box-new w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="4" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-box-new w-12 h-14 text-center text-xl font-bold rounded-xl bg-[#F6F3FF] border-2 border-transparent focus:border-[#7C6AD8] focus:bg-white text-slate-800 transition-all duration-200 outline-none" data-index="5" inputmode="numeric" autocomplete="off">
+          </div>
+        </div>
+
+        <div id="new-otp-error" class="text-xs text-rose-500 font-medium text-center mb-4 hidden"></div>
+        <div id="new-otp-success" class="text-xs text-emerald-600 font-medium text-center mb-4 hidden"></div>
+
+        <button type="button" id="verify-new-otp-btn" onclick="verifyNewOtp()" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition-all duration-300 mb-4">
+          VERIFY & UPDATE EMAIL
+        </button>
+
+        <!-- Timer & Resend -->
+        <div class="flex items-center justify-center gap-3 text-xs">
+          <span id="new-timer" class="text-slate-400 font-medium tabular-nums"></span>
+          <button type="button" id="resend-new-btn" onclick="resendNewOtp()" class="font-semibold tracking-wider text-[#7C6AD8] hover:text-[#6853C3] uppercase transition hidden">
+            Resend Code
+          </button>
+        </div>
+      </div>
+
+      <!-- ──────────────────────────────────
+           SUCCESS SCREEN
+      ────────────────────────────────── -->
+      <div id="step-success" class="step-panel p-8 sm:p-10 hidden">
+        <div class="flex flex-col items-center text-center py-6">
+
+          <!-- Animated checkmark -->
+          <div class="success-checkmark mb-6">
+            <div class="w-20 h-20 rounded-full bg-emerald-50 flex items-center justify-center border-4 border-emerald-200 animate-success-pop">
+              <svg class="w-10 h-10 text-emerald-500 animate-success-draw" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" class="success-path"/>
+              </svg>
+            </div>
+          </div>
+
+          <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900 mb-2">Email Verified Successfully</h2>
+          <p class="text-slate-500 text-sm leading-relaxed max-w-xs mx-auto mb-8">
+            Your new email has been verified. Click <strong>Back to Edit Profile</strong> to continue updating your profile.
+          </p>
+
+          <a href="/profile/edit" class="px-8 py-3 rounded-xl bg-[#7C6AD8] hover:bg-[#6853C3] text-white text-sm font-semibold shadow-lg shadow-[#7C6AD8]/20 transition-all duration-300">
+            Back to Edit Profile
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Back link -->
+    <a href="/profile/edit" class="mt-6 text-sm text-slate-400 hover:text-[#7C6AD8] transition-colors flex items-center gap-1.5">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
+      </svg>
+      Back to Edit Profile
+    </a>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     Styles
+═══════════════════════════════════════ -->
+<style>
+  /* Step transition animation */
+  .step-panel {
+    animation: stepFadeIn 0.5s ease-out;
+  }
+
+  @keyframes stepFadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Success checkmark animations */
+  @keyframes successPop {
+    0%   { transform: scale(0); opacity: 0; }
+    60%  { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes successDraw {
+    0%   { stroke-dashoffset: 30; opacity: 0; }
+    40%  { opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 1; }
+  }
+
+  .animate-success-pop {
+    animation: successPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .animate-success-draw {
+    stroke-dasharray: 30;
+    stroke-dashoffset: 30;
+    animation: successDraw 0.5s ease-out 0.4s forwards;
+  }
+
+  /* OTP box focus glow */
+  .otp-box:focus, .otp-box-new:focus {
+    box-shadow: 0 0 0 4px rgba(124, 106, 216, 0.12);
+  }
+
+  /* Completed step dot */
+  .step-dot-completed {
+    background: #7C6AD8 !important;
+    color: white !important;
+    box-shadow: 0 0 0 4px rgba(124, 106, 216, 0.15), 0 4px 15px rgba(124, 106, 216, 0.25);
+  }
+
+  /* Loading spinner for buttons */
+  .btn-loading {
+    position: relative;
+    color: transparent !important;
+    pointer-events: none;
+  }
+  .btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    top: 50%;
+    left: 50%;
+    margin-left: -10px;
+    margin-top: -10px;
+    border: 2.5px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: btnSpin 0.6s linear infinite;
+  }
+  @keyframes btnSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Pulse animation for timer */
+  @keyframes timerPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .timer-warning {
+    color: #ef4444;
+    animation: timerPulse 1s ease-in-out infinite;
+  }
+</style>
+
+<!-- ═══════════════════════════════════════
+     JavaScript
+═══════════════════════════════════════ -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  // ── State ──
+  let currentStep = 1;
+  const currentEmail = '<%= user.email %>';
+  let currentTimerInterval = null;
+  let newTimerInterval = null;
+
+  // ── OTP Box Auto-Focus Behavior ──
+  function initOtpBoxes(selector) {
+    const boxes = document.querySelectorAll(selector);
+    boxes.forEach((box, i) => {
+      box.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/\D/g, '');
+        e.target.value = val;
+        if (val && i < boxes.length - 1) boxes[i + 1].focus();
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && i > 0) {
+          boxes[i - 1].focus();
+          boxes[i - 1].value = '';
+        }
+      });
+      box.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+        paste.split('').forEach((ch, idx) => {
+          if (boxes[idx]) boxes[idx].value = ch;
+        });
+        if (paste.length > 0) {
+          const focusIdx = Math.min(paste.length, boxes.length - 1);
+          boxes[focusIdx].focus();
+        }
+      });
+    });
+  }
+
+  initOtpBoxes('.otp-box');
+  initOtpBoxes('.otp-box-new');
+
+  function getOtpValue(selector) {
+    return Array.from(document.querySelectorAll(selector)).map(b => b.value).join('');
+  }
+
+  function clearOtpBoxes(selector) {
+    document.querySelectorAll(selector).forEach(b => { b.value = ''; });
+    const first = document.querySelector(selector);
+    if (first) first.focus();
+  }
+
+  // ── Step Navigation ──
+  window.goToStep = function(step) {
+    // Hide all panels
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.add('hidden'));
+
+    // Show target panel
+    const panel = document.getElementById('step-' + step);
+    if (panel) {
+      panel.classList.remove('hidden');
+      // Re-trigger animation
+      panel.style.animation = 'none';
+      panel.offsetHeight; // reflow
+      panel.style.animation = '';
+    }
+
+    currentStep = step;
+    updateStepIndicator(step);
+  };
+
+  function updateStepIndicator(step) {
+    const progressLine = document.getElementById('progress-line');
+
+    for (let i = 1; i <= 3; i++) {
+      const dot = document.getElementById('step-dot-' + i);
+      const label = document.getElementById('step-label-' + i);
+
+      if (i < step) {
+        // Completed
+        dot.className = 'w-10 h-10 rounded-full bg-[#7C6AD8] text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-[#7C6AD8]/25 transition-all duration-500 ring-4 ring-[#7C6AD8]/15';
+        dot.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+        label.className = 'mt-2.5 text-xs font-semibold text-[#7C6AD8] text-center leading-tight transition-colors duration-300';
+      } else if (i === step) {
+        // Active
+        dot.className = 'w-10 h-10 rounded-full bg-[#7C6AD8] text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-[#7C6AD8]/25 transition-all duration-500 ring-4 ring-[#7C6AD8]/15';
+        dot.innerHTML = i;
+        label.className = 'mt-2.5 text-xs font-semibold text-[#7C6AD8] text-center leading-tight transition-colors duration-300';
+      } else {
+        // Pending
+        dot.className = 'w-10 h-10 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-sm font-bold transition-all duration-500';
+        dot.innerHTML = i;
+        label.className = 'mt-2.5 text-xs font-semibold text-slate-400 text-center leading-tight transition-colors duration-300';
+      }
+    }
+
+    // Progress line
+    if (step === 1) progressLine.style.width = '0%';
+    else if (step === 2) progressLine.style.width = '50%';
+    else if (step === 3) progressLine.style.width = '100%';
+  }
+
+  // ── Countdown Timer ──
+  function startCountdown(timerElId, resendBtnId, seconds) {
+    const timerEl = document.getElementById(timerElId);
+    const resendBtn = document.getElementById(resendBtnId);
+    let remaining = seconds;
+
+    resendBtn.classList.add('hidden');
+    timerEl.textContent = formatTime(remaining);
+    timerEl.classList.remove('timer-warning');
+
+    const interval = setInterval(() => {
+      remaining--;
+      timerEl.textContent = formatTime(remaining);
+
+      if (remaining <= 10) timerEl.classList.add('timer-warning');
+
+      if (remaining <= 0) {
+        clearInterval(interval);
+        timerEl.textContent = '';
+        timerEl.classList.remove('timer-warning');
+        resendBtn.classList.remove('hidden');
+      }
+    }, 1000);
+
+    return interval;
+  }
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+  }
+
+  // ── Helpers ──
+  function showError(el, msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function hideError(el) {
+    el.textContent = '';
+    el.classList.add('hidden');
+  }
+  function showSuccess(el, msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function setLoading(btn, loading) {
+    if (loading) {
+      btn.classList.add('btn-loading');
+      btn.disabled = true;
+    } else {
+      btn.classList.remove('btn-loading');
+      btn.disabled = false;
+    }
+  }
+  function maskEmail(email) {
+    const [name, domain] = email.split('@');
+    if (name.length <= 2) return name[0] + '***@' + domain;
+    return name[0] + name[1] + '***' + name[name.length - 1] + '@' + domain;
+  }
+
+  // ═══════════════════════════════════════
+  // STEP 1 LOGIC
+  // ═══════════════════════════════════════
+
+  window.sendCurrentOtp = async function() {
+    const btn = document.getElementById('send-current-otp-btn');
+    setLoading(btn, true);
+
+    try {
+      const res = await fetch('/profile/edit-email/send-current-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        document.getElementById('send-otp-section').classList.add('hidden');
+        document.getElementById('otp-current-section').classList.remove('hidden');
+        document.querySelector('.otp-box').focus();
+
+        if (currentTimerInterval) clearInterval(currentTimerInterval);
+        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 30);
+      } else {
+        showFlashMessage('error', data.message || 'Failed to send OTP.');
+      }
+    } catch {
+      showFlashMessage('error', 'Network error. Please try again.');
+    } finally {
+      setLoading(btn, false);
+    }
+  };
+
+  window.verifyCurrentOtp = async function() {
+    const otp = getOtpValue('.otp-box');
+    const errEl = document.getElementById('current-otp-error');
+    const sucEl = document.getElementById('current-otp-success');
+    const btn = document.getElementById('verify-current-otp-btn');
+
+    hideError(errEl);
+    hideError(sucEl);
+
+    if (otp.length !== 6) {
+      showError(errEl, 'Please enter the complete 6-digit code.');
+      return;
+    }
+
+    setLoading(btn, true);
+
+    try {
+      const res = await fetch('/profile/edit-email/verify-current-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otp })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        if (currentTimerInterval) clearInterval(currentTimerInterval);
+
+        showSuccess(sucEl, '✓ Identity verified successfully!');
+        btn.disabled = true;
+        document.getElementById('resend-current-btn').classList.add('hidden');
+        document.getElementById('current-timer').textContent = '';
+
+        // Auto-advance after a brief moment
+        setTimeout(() => goToStep(2), 1200);
+      } else {
+        showError(errEl, data.message || 'Invalid OTP.');
+        setLoading(btn, false);
+      }
+    } catch {
+      showError(errEl, 'An error occurred. Please try again.');
+      setLoading(btn, false);
+    }
+  };
+
+  window.resendCurrentOtp = async function() {
+    const errEl = document.getElementById('current-otp-error');
+    const sucEl = document.getElementById('current-otp-success');
+    hideError(errEl);
+    hideError(sucEl);
+    clearOtpBoxes('.otp-box');
+
+    const btn = document.getElementById('resend-current-btn');
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+
+    try {
+      const res = await fetch('/profile/edit-email/resend-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: 'current' })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        showSuccess(sucEl, 'New code sent successfully.');
+        if (currentTimerInterval) clearInterval(currentTimerInterval);
+        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 30);
+      } else {
+        showError(errEl, data.message || 'Failed to resend code.');
+        btn.classList.remove('hidden');
+      }
+    } catch {
+      showError(errEl, 'Network error.');
+      btn.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Resend Code';
+    }
+  };
+
+  // ═══════════════════════════════════════
+  // STEP 2 LOGIC
+  // ═══════════════════════════════════════
+
+  const newEmailInput = document.getElementById('new-email');
+  const confirmEmailInput = document.getElementById('confirm-email');
+
+  // Live inline validation
+  newEmailInput.addEventListener('input', () => validateNewEmailField());
+  confirmEmailInput.addEventListener('input', () => validateConfirmField());
+
+  function validateNewEmailField() {
+    const errEl = document.getElementById('new-email-error');
+    const val = newEmailInput.value.trim();
+    hideError(errEl);
+
+    if (!val) return false;
+    if (!/^\S+@\S+\.\S+$/.test(val)) {
+      showError(errEl, 'Please enter a valid email address.');
+      return false;
+    }
+    if (val.toLowerCase() === currentEmail.toLowerCase()) {
+      showError(errEl, 'New email cannot be the same as your current email.');
+      return false;
+    }
+    return true;
+  }
+
+  function validateConfirmField() {
+    const errEl = document.getElementById('confirm-email-error');
+    const newVal = newEmailInput.value.trim();
+    const confVal = confirmEmailInput.value.trim();
+    hideError(errEl);
+
+    if (!confVal) return false;
+    if (newVal.toLowerCase() !== confVal.toLowerCase()) {
+      showError(errEl, 'Email addresses do not match.');
+      return false;
+    }
+    return true;
+  }
+
+  window.validateAndContinue = async function() {
+    const newErrEl = document.getElementById('new-email-error');
+    const confErrEl = document.getElementById('confirm-email-error');
+    const genErrEl = document.getElementById('step2-general-error');
+    const btn = document.getElementById('step2-continue-btn');
+    const newVal = newEmailInput.value.trim();
+    const confVal = confirmEmailInput.value.trim();
+
+    hideError(newErrEl);
+    hideError(confErrEl);
+    hideError(genErrEl);
+
+    // Validate fields
+    if (!newVal) { showError(newErrEl, 'Please enter your new email address.'); return; }
+    if (!/^\S+@\S+\.\S+$/.test(newVal)) { showError(newErrEl, 'Please enter a valid email address.'); return; }
+    if (newVal.toLowerCase() === currentEmail.toLowerCase()) { showError(newErrEl, 'New email cannot be the same as your current email.'); return; }
+    if (!confVal) { showError(confErrEl, 'Please confirm your new email address.'); return; }
+    if (newVal.toLowerCase() !== confVal.toLowerCase()) { showError(confErrEl, 'Email addresses do not match.'); return; }
+
+    setLoading(btn, true);
+
+    try {
+      // Check availability
+      const checkRes = await fetch('/profile/edit-email/check-availability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: newVal })
+      });
+      const checkData = await checkRes.json();
+
+      if (!checkData.success) {
+        showError(newErrEl, checkData.message || 'This email is not available.');
+        setLoading(btn, false);
+        return;
+      }
+
+      // Send OTP to new email
+      const sendRes = await fetch('/profile/edit-email/send-new-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newEmail: newVal })
+      });
+      const sendData = await sendRes.json();
+
+      if (sendData.success) {
+        // Display masked email
+        document.getElementById('new-email-masked').textContent = maskEmail(newVal);
+
+        goToStep(3);
+        document.querySelector('.otp-box-new').focus();
+
+        if (newTimerInterval) clearInterval(newTimerInterval);
+        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 30);
+      } else {
+        showError(genErrEl, sendData.message || 'Failed to send verification code.');
+      }
+    } catch {
+      showError(genErrEl, 'Network error. Please try again.');
+    } finally {
+      setLoading(btn, false);
+    }
+  };
+
+  // ═══════════════════════════════════════
+  // STEP 3 LOGIC
+  // ═══════════════════════════════════════
+
+  window.verifyNewOtp = async function() {
+    const otp = getOtpValue('.otp-box-new');
+    const errEl = document.getElementById('new-otp-error');
+    const sucEl = document.getElementById('new-otp-success');
+    const btn = document.getElementById('verify-new-otp-btn');
+
+    hideError(errEl);
+    hideError(sucEl);
+
+    if (otp.length !== 6) {
+      showError(errEl, 'Please enter the complete 6-digit code.');
+      return;
+    }
+
+    setLoading(btn, true);
+
+    try {
+      const res = await fetch('/profile/edit-email/verify-new-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otp })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        if (newTimerInterval) clearInterval(newTimerInterval);
+
+        // Show success screen
+        document.getElementById('step-indicator').classList.add('hidden');
+        goToStep('success');
+      } else {
+        showError(errEl, data.message || 'Invalid OTP.');
+        setLoading(btn, false);
+      }
+    } catch {
+      showError(errEl, 'An error occurred. Please try again.');
+      setLoading(btn, false);
+    }
+  };
+
+  window.resendNewOtp = async function() {
+    const errEl = document.getElementById('new-otp-error');
+    const sucEl = document.getElementById('new-otp-success');
+    hideError(errEl);
+    hideError(sucEl);
+    clearOtpBoxes('.otp-box-new');
+
+    const btn = document.getElementById('resend-new-btn');
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+
+    try {
+      const res = await fetch('/profile/edit-email/resend-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: 'new' })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        showSuccess(sucEl, 'New code sent successfully.');
+        if (newTimerInterval) clearInterval(newTimerInterval);
+        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 30);
+      } else {
+        showError(errEl, data.message || 'Failed to resend code.');
+        btn.classList.remove('hidden');
+      }
+    } catch {
+      showError(errEl, 'Network error.');
+      btn.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Resend Code';
+    }
+  };
+
+});
+</script>

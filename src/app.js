@@ -6,7 +6,8 @@ const mongoose = require('mongoose');
 const session = require('express-session');
 const passport = require('./config/passport');
 
-const { passUserToViews, nocache, isAuthenticated } = require('./middleware/authMiddleware');
+const { passUserToViews, isAuthenticated } = require('./middleware/auth/authMiddleware');
+const nocache = require('./middleware/security/nocache');
 
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
@@ -43,6 +44,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'resources')));
+app.use(express.static(path.join(__dirname, 'public')));
 
 
 
@@ -50,25 +52,58 @@ app.set('trust proxy', 1); //
 
 
 
+// const MongoStore = require('connect-mongo');
+
+// const MongoStore = require('connect-mongo');
+// console.log(MongoStore);
+
+
+
 const { MongoStore } = require('connect-mongo');
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || 'livora_bridal_couture_secret_key_2026',
-    resave: false,
-    saveUninitialized: false,
-    store: MongoStore.create({
-      mongoUrl: MONGODB_URI,
-      collectionName: 'sessions',
-      ttl: 24 * 60 * 60
-    }),
-    cookie: {
-      secure: false,
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000
-    }
-  })
-);
+console.log(MongoStore);
+console.log(typeof MongoStore.create);
+
+
+const storeConfig = {
+  mongoUrl: MONGODB_URI,
+  ttl: 24 * 60 * 60
+};
+
+const userSession = session({
+  name: 'livora.sid',
+  secret: process.env.SESSION_SECRET || 'livora_bridal_couture_secret_key_2026',
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({ ...storeConfig, collectionName: 'sessions' }),
+  cookie: {
+    secure: false,
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000
+  }
+});
+
+const adminSession = session({
+  name: 'livora.admin.sid',
+  secret: process.env.SESSION_SECRET || 'livora_bridal_couture_secret_key_2026',
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({ ...storeConfig, collectionName: 'admin_sessions' }),
+  cookie: {
+    secure: false,
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000
+  }
+});
+
+app.use((req, res, next) => {
+  if (req.path.startsWith('/admin')) {
+    adminSession(req, res, next);
+  } else {
+    userSession(req, res, next);
+  }
+});
 
 app.use(passport.initialize());
 app.use(passport.session());
@@ -84,7 +119,7 @@ app.use('/profile', profileRoutes);
 app.use('/address', addressRoutes);
 app.use('/admin', adminRoutes);
 
-// Placeholder protected routes for future implementation
+
 app.use(['/cart', '/wishlist', '/orders', '/checkout'], isAuthenticated, (req, res) => {
   res.redirect('/home');
 });
@@ -107,22 +142,7 @@ app.use((req, res) => {
 });
 
 
-app.use((err, req, res, next) => {
-  console.error(err);
-
-  if (req.xhr || req.headers.accept?.includes('json') || req.headers['x-requested-with'] === 'XMLHttpRequest') {
-    return res.status(500).json({ success: false, message: 'Internal Server Error' });
-  }
-
-  if (req.path.startsWith('/admin')) {
-    if (req.session?.adminLoggedIn) {
-      return res.redirect('/admin/dashboard');
-    }
-    return res.redirect('/admin/login');
-  }
-
-  return res.redirect('/home');
-});
+app.use(require('./middleware/error/errorHandler'));
 
 
 

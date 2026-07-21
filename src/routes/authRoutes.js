@@ -16,9 +16,9 @@ const {
 
 const {
   isAuthenticated,
-  isGuest,
-  nocache
-} = require('../middleware/authMiddleware');
+  isGuest
+} = require('../middleware/auth/authMiddleware');
+const nocache = require('../middleware/security/nocache');
 
 
 router.get('/', (req, res) => {

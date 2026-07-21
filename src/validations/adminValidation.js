@@ -32,15 +32,12 @@ exports.adminVerifyOtpValidation = [
 ];
 
 exports.adminResetPasswordValidation = [
-  body('token')
-    .notEmpty()
-    .withMessage('Token is required'),
   body('password')
     .notEmpty()
     .withMessage('Password is required')
     .isLength({ min: 8 })
     .withMessage('Password must be at least 8 characters long')
-    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/)
+    .matches(require('../utils/validators').PASSWORD_REGEX)
     .withMessage('Password must contain uppercase, lowercase, number, and special character'),
   body('confirmPassword')
     .custom((value, { req }) => {

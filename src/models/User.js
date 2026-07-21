@@ -112,7 +112,16 @@ const userSchema = new mongoose.Schema(
     otpExpiry: {
       type: Date,
       default: null
-    }
+    },
+
+    walletTransactions: [
+      {
+        amount: { type: Number, required: true },
+        type: { type: String, enum: ['credit', 'debit'], required: true },
+        description: { type: String, required: true },
+        date: { type: Date, default: Date.now }
+      }
+    ]
   },
   {
     timestamps: true

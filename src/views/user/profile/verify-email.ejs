@@ -1,5 +1,4 @@
 <div class="min-h-screen bg-[#F6F3FF]">
-  <%# ── Page Header Bar ── %>
   <div class="bg-white border-b border-slate-100 shadow-sm">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
       <nav class="flex items-center gap-2 text-xs text-slate-400 mb-3">
@@ -18,27 +17,200 @@
         <span class="text-[#7C6AD8] font-semibold">Verify Email</span>
       </nav>
       <h1 class="font-playfair text-3xl font-bold text-slate-900">Verify Email</h1>
-      <p class="text-sm text-slate-400 mt-1">Check your inbox for the verification code.</p>
+      <p class="text-sm text-slate-400 mt-1">Dual verification process for changing your email address.</p>
     </div>
   </div>
 
-  <%# ── Main Content ── %>
-  <!-- <div class="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col items-center"> -->
-
-    <div class="max-w-2xl mx-auto px-6 sm:px-8 lg:px-10 py-10 flex flex-col items-center">
+  <div class="max-w-2xl mx-auto px-6 sm:px-8 lg:px-10 py-10 flex flex-col items-center">
     
-    <%# Flash Messages (Moved to global layout) %>
+    <div class="w-full max-w-[500px] bg-white rounded-3xl shadow-xl shadow-[#7C6AD8]/5 border border-[#7C6AD8]/10 p-8 sm:p-12 mx-4 space-y-8">
+      
+      <!-- Step 1: Old Email OTP -->
+      <div id="step-1-container">
+        <div class="text-center space-y-2 mb-6">
+          <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900">Step 1: Identity Verification</h2>
+          <p class="text-slate-500 text-xs leading-relaxed font-light">
+            We've sent a 6-digit OTP to your current email <br><span class="font-semibold text-slate-700"><%= currentEmail %></span>
+          </p>
+        </div>
 
-    <%- include('../../partials/otp-card', {
-      title: 'Enter OTP',
-      email: pendingEmail,
-      verifyUrl: '/profile/verify-email',
-      resendUrl: '/profile/resend-email-otp',
-      backUrl: '/profile/edit',
-      otpExpiry: typeof otpExpiry !== 'undefined' ? otpExpiry : 0
-    }) %>
+        <form id="old-otp-form" class="space-y-6">
+          <input type="text" id="old-otp-input" maxlength="6" placeholder="Enter 6-digit OTP" class="w-full px-5 py-4 text-center tracking-[0.5em] text-xl font-bold bg-[#F6F3FF] border-0 rounded-xl focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 transition duration-150" autocomplete="off" required>
+          <div id="old-otp-error" class="text-xs text-rose-500 font-medium text-center hidden"></div>
+          <button type="submit" id="verify-old-btn" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition duration-300">
+            VERIFY CURRENT EMAIL
+          </button>
+          <div class="text-center">
+            <button type="button" id="resend-old-btn" class="text-xs font-semibold tracking-wider text-[#7C6AD8] hover:text-[#6853C3] uppercase transition">
+              Resend OTP
+            </button>
+          </div>
+        </form>
+      </div>
 
+      <!-- Step 2: New Email OTP -->
+      <div id="step-2-container" class="hidden">
+        <div class="text-center space-y-2 mb-6">
+          <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900">Step 2: Verify New Email</h2>
+          <p class="text-slate-500 text-xs leading-relaxed font-light">
+            We've sent a 6-digit OTP to your new email <br><span class="font-semibold text-slate-700"><%= pendingEmail %></span>
+          </p>
+        </div>
+
+        <form id="new-otp-form" class="space-y-6">
+          <input type="text" id="new-otp-input" maxlength="6" placeholder="Enter 6-digit OTP" class="w-full px-5 py-4 text-center tracking-[0.5em] text-xl font-bold bg-[#F6F3FF] border-0 rounded-xl focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 transition duration-150" autocomplete="off" required>
+          <div id="new-otp-error" class="text-xs text-rose-500 font-medium text-center hidden"></div>
+          <button type="submit" id="verify-new-btn" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition duration-300">
+            VERIFY NEW EMAIL
+          </button>
+          <div class="text-center">
+            <button type="button" id="resend-new-btn" class="text-xs font-semibold tracking-wider text-[#7C6AD8] hover:text-[#6853C3] uppercase transition">
+              Resend OTP
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
   </div>
 </div>
 
-<script src="/js/otp.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const step1Container = document.getElementById('step-1-container');
+  const step2Container = document.getElementById('step-2-container');
+  
+  const oldForm = document.getElementById('old-otp-form');
+  const oldInput = document.getElementById('old-otp-input');
+  const oldError = document.getElementById('old-otp-error');
+  const oldBtn = document.getElementById('verify-old-btn');
+  const resendOldBtn = document.getElementById('resend-old-btn');
+
+  const newForm = document.getElementById('new-otp-form');
+  const newInput = document.getElementById('new-otp-input');
+  const newError = document.getElementById('new-otp-error');
+  const newBtn = document.getElementById('verify-new-btn');
+  const resendNewBtn = document.getElementById('resend-new-btn');
+
+  function showError(el, msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    el.classList.remove('text-emerald-500');
+    el.classList.add('text-rose-500');
+  }
+
+  function showSuccess(el, msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    el.classList.remove('text-rose-500');
+    el.classList.add('text-emerald-500');
+  }
+
+  // Handle Verify Old Email
+  oldForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    oldError.classList.add('hidden');
+    const otp = oldInput.value.trim();
+    if(otp.length !== 6) return showError(oldError, 'Enter a valid 6-digit OTP.');
+
+    oldBtn.disabled = true;
+    oldBtn.textContent = 'Verifying...';
+
+    try {
+      const res = await fetch('/profile/verify-old-email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otp })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        // Old email verified. Now request to send new email OTP.
+        const sendNewRes = await fetch('/profile/send-new-email-otp', { method: 'POST' });
+        const sendNewData = await sendNewRes.json();
+        
+        if (sendNewData.success) {
+          step1Container.classList.add('hidden');
+          step2Container.classList.remove('hidden');
+        } else {
+          showError(oldError, sendNewData.message || 'Failed to send OTP to new email.');
+          oldBtn.disabled = false;
+          oldBtn.textContent = 'VERIFY CURRENT EMAIL';
+        }
+      } else {
+        showError(oldError, data.message || 'Invalid OTP.');
+        oldBtn.disabled = false;
+        oldBtn.textContent = 'VERIFY CURRENT EMAIL';
+      }
+    } catch (err) {
+      showError(oldError, 'An error occurred.');
+      oldBtn.disabled = false;
+      oldBtn.textContent = 'VERIFY CURRENT EMAIL';
+    }
+  });
+
+  // Handle Resend Old
+  resendOldBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/profile/resend-email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isOldEmail: true })
+      });
+      const data = await res.json();
+      if (data.success) showSuccess(oldError, 'OTP resent successfully.');
+      else showError(oldError, data.message || 'Error resending OTP.');
+    } catch (err) {
+      showError(oldError, 'An error occurred.');
+    }
+  });
+
+  // Handle Verify New Email
+  newForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    newError.classList.add('hidden');
+    const otp = newInput.value.trim();
+    if(otp.length !== 6) return showError(newError, 'Enter a valid 6-digit OTP.');
+
+    newBtn.disabled = true;
+    newBtn.textContent = 'Verifying...';
+
+    try {
+      const res = await fetch('/profile/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otp })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        window.location.href = data.redirectUrl || '/profile/edit';
+      } else {
+        showError(newError, data.message || 'Invalid OTP.');
+        newBtn.disabled = false;
+        newBtn.textContent = 'VERIFY NEW EMAIL';
+      }
+    } catch (err) {
+      showError(newError, 'An error occurred.');
+      newBtn.disabled = false;
+      newBtn.textContent = 'VERIFY NEW EMAIL';
+    }
+  });
+
+  // Handle Resend New
+  resendNewBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/profile/resend-email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isOldEmail: false })
+      });
+      const data = await res.json();
+      if (data.success) showSuccess(newError, 'OTP resent successfully.');
+      else showError(newError, data.message || 'Error resending OTP.');
+    } catch (err) {
+      showError(newError, 'An error occurred.');
+    }
+  });
+});
+</script>
