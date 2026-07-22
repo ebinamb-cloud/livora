@@ -609,7 +609,12 @@
   };
 
   /* ── Confirm button (AJAX) ──────────────────────────────────────── */
-  document.getElementById('modal-confirm-btn').addEventListener('click', async function () {
+  // document.getElementById('modal-confirm-btn').addEventListener('click', async function () {
+
+  const confirmBtn = document.getElementById('modal-confirm-btn');
+console.log(confirmBtn);
+
+confirmBtn.addEventListener('click', async function () {
     if (!_pendingAction) return;
     const confirmBtn = this;
     if (confirmBtn.disabled) return;

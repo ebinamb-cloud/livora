@@ -584,7 +584,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('.otp-box').focus();
 
         if (currentTimerInterval) clearInterval(currentTimerInterval);
-        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 30);
+        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 120);
       } else {
         showFlashMessage('error', data.message || 'Failed to send OTP.');
       }
@@ -661,7 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.success) {
         showSuccess(sucEl, 'New code sent successfully.');
         if (currentTimerInterval) clearInterval(currentTimerInterval);
-        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 30);
+        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 120);
       } else {
         showError(errEl, data.message || 'Failed to resend code.');
         btn.classList.remove('hidden');
@@ -769,7 +769,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('.otp-box-new').focus();
 
         if (newTimerInterval) clearInterval(newTimerInterval);
-        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 30);
+        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 120);
       } else {
         showError(genErrEl, sendData.message || 'Failed to send verification code.');
       }
@@ -846,7 +846,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.success) {
         showSuccess(sucEl, 'New code sent successfully.');
         if (newTimerInterval) clearInterval(newTimerInterval);
-        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 30);
+        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 120);
       } else {
         showError(errEl, data.message || 'Failed to resend code.');
         btn.classList.remove('hidden');

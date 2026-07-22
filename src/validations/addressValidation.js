@@ -23,24 +23,28 @@ exports.addressValidation = [
     .trim()
     .notEmpty().withMessage('House No. / Building Name is required')
     .isLength({ max: 100 }).withMessage('House info cannot exceed 100 characters')
+    .matches(/^[A-Za-z\s]+$/).withMessage('House info can only contain alphabets and spaces')
     .custom(sanitizeTextInput),
 
   body('street')
     .trim()
     .notEmpty().withMessage('Road Name / Area / Colony is required')
     .isLength({ max: 100 }).withMessage('Street info cannot exceed 100 characters')
+    .matches(/^[A-Za-z\s]+$/).withMessage('Street info can only contain alphabets and spaces')
     .custom(sanitizeTextInput),
 
   body('landmark')
     .optional({ checkFalsy: true })
     .trim()
     .isLength({ max: 50 }).withMessage('Landmark cannot exceed 50 characters')
+    .matches(/^[A-Za-z\s]+$/).withMessage('landmark info can only contain alphabets and spaces')
     .custom(sanitizeTextInput),
 
   body('city')
     .trim()
     .notEmpty().withMessage('Town/Village is required')
     .isLength({ max: 50 }).withMessage('City cannot exceed 50 characters')
+    .matches(/^[A-Za-z\s]+$/).withMessage('city info can only contain alphabets and spaces')
     .custom(sanitizeTextInput),
 
   body('district')

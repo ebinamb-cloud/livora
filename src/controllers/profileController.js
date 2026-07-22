@@ -153,7 +153,7 @@ exports.sendCurrentEmailOtp = catchAsync(async (req, res, next) => {
   }
 
   const otp = otpService.generateOtp();
-  const otpExpiry = otpService.generateOtpExpiry(5);
+  const otpExpiry = otpService.generateOtpExpiry(2);
 
   req.session.editEmail = {
     currentOtp: otp,
@@ -252,7 +252,7 @@ exports.sendNewEmailOtp = catchAsync(async (req, res, next) => {
   }
 
   const otp = otpService.generateOtp();
-  const otpExpiry = otpService.generateOtpExpiry(5);
+  const otpExpiry = otpService.generateOtpExpiry(2);
 
   req.session.editEmail.newEmailPending = newEmail.toLowerCase();
   req.session.editEmail.newOtp = otp;
@@ -317,7 +317,7 @@ exports.resendEditEmailOtp = catchAsync(async (req, res, next) => {
   }
 
   const otp = otpService.generateOtp();
-  const otpExpiry = otpService.generateOtpExpiry(5);
+  const otpExpiry = otpService.generateOtpExpiry(2);
 
   if (step === 'current') {
     const user = await userService.findById(req.session.userId);
