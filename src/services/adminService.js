@@ -40,10 +40,16 @@ exports.getUsers = async (query = '', sort = 'newest', page = 1, limit = 10) => 
 
   const skip = (page - 1) * limit;
 
-  const users = await User.find(filter)
-    .sort(sortOption)
-    .skip(skip)
-    .limit(limit);
+  // const users = await User.find(filter)
+  //   .sort(sortOption)
+  //   .skip(skip)
+  //   .limit(limit);
+
+const users = await User.find(filter)
+  .collation({ locale: 'en', strength: 2 })
+  .sort(sortOption)
+  .skip(skip)
+  .limit(limit);
 
   const total = await User.countDocuments(filter);
 

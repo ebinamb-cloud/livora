@@ -72,5 +72,5 @@ exports.addressValidation = [
   body('addressType')
     .optional({ checkFalsy: true })
     .trim()
-    .isIn(['Home', 'Work', 'Other']).withMessage('Invalid address type')
+    .isIn(['Home', 'Office', 'Other']).withMessage('Invalid address type')
 ];
