@@ -23,6 +23,7 @@
       Back
     </a>
 
+<% if (typeof showCardMessages === 'undefined' || showCardMessages) { %>
 <% if (typeof success_msg !== 'undefined' && success_msg) { %>
 <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
   <p class="text-sm font-medium text-emerald-700">
@@ -36,6 +37,7 @@
     <%= error_msg %>
   </p>
 </div>
+<% } %>
 <% } %>
 
     <!-- Heading -->

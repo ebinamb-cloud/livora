@@ -108,11 +108,16 @@ exports.getVerifyOtp = (req, res) => {
     return res.redirect('/admin/forgot-password');
   }
 
+  const success_msg = req.session.success_msg || null;
+  const error_msg = req.session.error_msg || null;
+  delete req.session.success_msg;
+  delete req.session.error_msg;
+
   res.render('admin/verify-otp', {
     title: 'Admin Verify OTP - Livora',
     email: req.session.adminOtpEmail,
-    success_msg: req.session.success_msg || null,
-    error_msg: req.session.error_msg || null,
+    success_msg,
+    error_msg,
     layout: false,
     otpExpiry: req.session.adminResetOtpExpiry || 0
   });

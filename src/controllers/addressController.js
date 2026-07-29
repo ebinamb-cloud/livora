@@ -52,9 +52,17 @@ exports.getEditAddressPage = catchAsync(async (req, res, next) => {
 
 exports.getAddresses = catchAsync(async (req, res, next) => {
   const addresses = await addressService.getAddresses(req.session.userId);
+  
+  const success_msg = req.session.success_msg || null;
+  delete req.session.success_msg;
+  const error_msg = req.session.error_msg || null;
+  delete req.session.error_msg;
+
   res.render('user/profile/address', {
     title: 'My Addresses - Livora',
-    addresses
+    addresses,
+    success_msg,
+    error_msg
   });
 });
 

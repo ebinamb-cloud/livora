@@ -91,11 +91,16 @@ exports.getVerifyOtp = (req, res) => {
     return res.redirect('/signup');
   }
 
+  const success_msg = req.session.success_msg || null;
+  const error_msg = req.session.error_msg || null;
+  delete req.session.success_msg;
+  delete req.session.error_msg;
+
   res.render('user/verify-otp', {
     title: 'Verify OTP - Livora',
     email: req.session.otpEmail,
-    success_msg: req.session.success_msg || null,
-    error_msg: req.session.error_msg || null,
+    success_msg,
+    error_msg,
     hideHeaderFooter: true,
     otpExpiry: req.session.otpExpiry || 0
   });

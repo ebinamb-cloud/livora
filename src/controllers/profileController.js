@@ -26,8 +26,8 @@ exports.getProfile = catchAsync(async (req, res, next) => {
     return res.redirect('/login');
   }
 
-  const success_msg = req.session.success_msg || null;
-  const error_msg = req.session.error_msg || null;
+  const success_msg = req.session.success_msg || res.locals.success_msg || null;
+  const error_msg = req.session.error_msg || res.locals.error_msg || null;
 
   delete req.session.success_msg;
   delete req.session.error_msg;
@@ -104,10 +104,10 @@ exports.getEditProfile = catchAsync(async (req, res) => {
   const errors = req.session.validationErrors || [];
   delete req.session.validationErrors;
 
-  const success_msg = req.session.success_msg || null;
+  const success_msg = req.session.success_msg || res.locals.success_msg || null;
   delete req.session.success_msg;
 
-  const error_msg = req.session.error_msg || null;
+  const error_msg = req.session.error_msg || res.locals.error_msg || null;
   delete req.session.error_msg;
 
   const verifiedEmail = req.session.verifiedEmail || null;
@@ -218,10 +218,10 @@ exports.getChangePassword = catchAsync(async (req, res) => {
   const errors = req.session.validationErrors || [];
   delete req.session.validationErrors;
 
-  const success_msg = req.session.success_msg || null;
+  const success_msg = req.session.success_msg || res.locals.success_msg || null;
   delete req.session.success_msg;
 
-  const error_msg = req.session.error_msg || null;
+  const error_msg = req.session.error_msg || res.locals.error_msg || null;
   delete req.session.error_msg;
 
   res.render('user/profile/change-password', {
