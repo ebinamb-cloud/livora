@@ -1,4 +1,3 @@
-const { validationResult } = require('express-validator');
 const authService = require('../services/authService');
 const otpService = require('../services/otpService');
 const emailService = require('../services/emailService');
@@ -6,62 +5,73 @@ const userService = require('../services/userService');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 
+// exports.getSignup = (req, res) => {
+//   const oldInput = req.session.oldInput || {};
+//   delete req.session.oldInput;
+
+//   res.render('user/signup', {
+//     title: 'Sign Up - Livora',
+//     errors: [],
+//     oldInput,
+//     success_msg: req.session.success_msg || null,
+//     error_msg: req.session.error_msg || null,
+//     hideHeaderFooter: true
+//   });
+// };
+
 exports.getSignup = (req, res) => {
+  const oldInput = req.session.oldInput || {};
+  const errors = req.session.validationErrors || [];
+
+  const successMsg = req.session.success_msg || null;
+  const errorMsg = req.session.error_msg || null;
+
+  delete req.session.oldInput;
+  delete req.session.validationErrors;
+  delete req.session.success_msg;
+  delete req.session.error_msg;
+
   res.render('user/signup', {
     title: 'Sign Up - Livora',
-    errors: [],
-    oldInput: {},
-    success_msg: req.session.success_msg || null,
-    error_msg: req.session.error_msg || null,
+    oldInput,
+    errors,
+    success_msg: successMsg,
+    error_msg: errorMsg,
     hideHeaderFooter: true
   });
 };
 
+
 exports.postSignup = catchAsync(async (req, res, next) => {
-  const { name, email, password, confirmPassword, referralCode, terms } = req.body;
-  const errors = validationResult(req);
-
-  const renderWithError = (errMsg) => {
-    return res.render('user/signup', {
-      title: 'Sign Up - Livora',
-      errors: errors.array(),
-      oldInput: { name, email, referralCode },
-      error_msg: errMsg,
-      success_msg: null,
-      hideHeaderFooter: true
-    });
-  };
-
-  if (!errors.isEmpty()) {
-    return renderWithError(null);
-  }
+  const { name, email, password, referralCode } = req.body;
 
   const existingUser = await userService.findByEmail(email);
   if (existingUser) {
-    return renderWithError('Email already exists.');
-  }
-
-  let referredBy = null;
-  if (referralCode && referralCode.trim() !== '') {
-    const referrer = await userService.findByEmail(email); // Not efficient but let's assume we search by referral code in auth service or userService. Wait, existing code had User.findOne({ referralCode })
-    // Let's keep it simple for now, we'll fix it in processReferral
-    referredBy = referralCode.trim().toUpperCase();
+    req.session.error_msg = 'Email already exists.';
+    req.session.oldInput = { name, email, referralCode };
+    return res.redirect('/signup');
   }
 
   const otp = otpService.generateOtp();
-  const otpExpiry = otpService.generateOtpExpiry(2); 
+  const otpExpiry = otpService.generateOtpExpiry(2);
 
   try {
     await emailService.sendOtpEmail(email, otp);
   } catch (mailError) {
     console.error('[Signup Flow] Signup OTP Email Send Error:', mailError);
-    return renderWithError(`Unable to send OTP email. Please try again.`);
+    req.session.error_msg = 'Unable to send OTP email. Please try again.';
+    req.session.oldInput = { name, email, referralCode };
+    return res.redirect('/signup');
   }
+
+  const referredBy = referralCode && referralCode.trim() !== ''
+    ? referralCode.trim().toUpperCase()
+    : null;
 
   req.session.pendingUser = {
     name,
     email,
-    password, 
+    password,
     referredBy,
     otp,
     otpExpiry
@@ -119,7 +129,7 @@ exports.postVerifyOtp = catchAsync(async (req, res, next) => {
 
     return req.session.regenerate((err) => {
       if (err) return next(err);
-      
+
       req.session.userId = newUser._id;
       req.session.userEmail = newUser.email;
       req.session.isLoggedIn = true;
@@ -151,8 +161,8 @@ exports.postVerifyOtp = catchAsync(async (req, res, next) => {
 
     const crypto = require('crypto');
     const resetToken = crypto.randomBytes(32).toString('hex');
-    user.otp = resetToken; 
-    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000); 
+    user.otp = resetToken;
+    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
 
     delete req.session.otpEmail;
@@ -198,7 +208,7 @@ exports.postResendOtp = catchAsync(async (req, res) => {
 
     await user.save();
     await emailService.sendOtpEmail(email, otp);
-    
+
     req.session.otpExpiry = user.otpExpiry;
     return res.json({ success: true, message: 'OTP sent successfully.', otpExpiry: req.session.otpExpiry });
   }
@@ -206,40 +216,98 @@ exports.postResendOtp = catchAsync(async (req, res) => {
   return res.status(400).json({ success: false, message: 'Invalid operation.' });
 });
 
+// exports.getLogin = (req, res) => {
+//   let errorMsg = req.session.error_msg || null;
+//   const oldInput = req.session.oldInput || {};
+//   let validationErrors = req.session.validationErrors || [];
+
+//   delete req.session.oldInput;
+//   if (req.session.error_msg) delete req.session.error_msg;
+//   if (req.session.validationErrors) delete req.session.validationErrors;
+
+//   if (req.query.blocked === 'true') {
+//     errorMsg = 'Your account has been blocked by the administrator.';
+//   }
+
+//   if (validationErrors.length === 0 && errorMsg) {
+//     validationErrors = [{ msg: errorMsg }];
+//   }
+
+//   // res.render('user/login', {
+//   //   title: 'Login - Livora',
+//   //   errors: validationErrors,
+//   //   oldInput,
+//   //   success_msg: req.session.success_msg || null,
+//   //   error_msg: null,
+//   //   hideHeaderFooter: true
+//   // });
+
+
+// // const successMsg = req.session.success_msg || null;
+
+// // if (req.session.success_msg) delete req.session.success_msg;
+// // console.log(req.session.error_msg);
+// // res.render('user/login', {
+// //   title: 'Login - Livora',
+// //   errors: validationErrors,
+// //   oldInput,
+// //   success_msg: successMsg,
+// //   error_msg: errorMsg,
+// //   hideHeaderFooter: true
+// // });
+
+
+// if (errorMsg && validationErrors.length === 0) {
+//   validationErrors.push({ msg: errorMsg });
+// }
+
+// res.render('user/login', {
+//   title: 'Login - Livora',
+//   errors: validationErrors,
+//   oldInput,
+//   success_msg: successMsg,
+//   hideHeaderFooter: true
+// });
+
+
+
+// };
+
+
 exports.getLogin = (req, res) => {
   let errorMsg = req.session.error_msg || null;
+  const oldInput = req.session.oldInput || {};
+  let validationErrors = req.session.validationErrors || [];
+
+  const successMsg = req.session.success_msg || null;
+
+  delete req.session.oldInput;
+  delete req.session.error_msg;
+  delete req.session.validationErrors;
+  delete req.session.success_msg;
+
   if (req.query.blocked === 'true') {
     errorMsg = 'Your account has been blocked by the administrator.';
   }
 
+  if (errorMsg && validationErrors.length === 0) {
+    validationErrors.push({ msg: errorMsg });
+  }
+
+  // console.log('Error:', errorMsg);
+
   res.render('user/login', {
     title: 'Login - Livora',
-    errors: [],
-    oldInput: {},
-    success_msg: req.session.success_msg || null,
-    error_msg: errorMsg,
+    errors: validationErrors,
+    oldInput,
+    success_msg: successMsg,
     hideHeaderFooter: true
   });
 };
 
+
 exports.postLogin = catchAsync(async (req, res, next) => {
   const { email, password, rememberMe } = req.body;
-  const errors = validationResult(req);
-
-  const renderWithError = (errMsg) => {
-    return res.render('user/login', {
-      title: 'Login - Livora',
-      errors: errors.array(),
-      oldInput: { email },
-      error_msg: errMsg,
-      success_msg: null,
-      hideHeaderFooter: true
-    });
-  };
-
-  if (!errors.isEmpty()) {
-    return renderWithError(null);
-  }
 
   try {
     const user = await authService.loginUser(email, password);
@@ -254,7 +322,7 @@ exports.postLogin = catchAsync(async (req, res, next) => {
       if (rememberMe) {
         req.session.cookie.maxAge = 7 * 24 * 60 * 60 * 1000;
       } else {
-        req.session.cookie.expires = false; 
+        req.session.cookie.expires = false;
       }
 
       req.session.success_msg = 'Logged in successfully.';
@@ -267,41 +335,119 @@ exports.postLogin = catchAsync(async (req, res, next) => {
     });
   } catch (error) {
     if (error.isOperational) {
-        return renderWithError(error.message);
+      req.session.error_msg = error.message;
+      req.session.oldInput = { email };
+      return res.redirect('/login');
     }
     next(error);
   }
 });
 
+// exports.getForgotPassword = (req, res) => {
+//   const oldInput = req.session.oldInput || {};
+//   delete req.session.oldInput;
+
+//   res.render('user/forgot-password', {
+//     title: 'Forgot Password - Livora',
+//     errors: [],
+//     oldInput,
+//     success_msg: req.session.success_msg || null,
+//     error_msg: req.session.error_msg || null,
+//     hideHeaderFooter: true
+//   });
+// };
+
+
+// exports.getForgotPassword = (req, res) => {
+//   const oldInput = req.session.oldInput || {};
+//   const successMsg = req.session.success_msg || null;
+//   const errorMsg = req.session.error_msg || null;
+
+//   delete req.session.oldInput;
+//   delete req.session.success_msg;
+//   delete req.session.error_msg;
+// console.log('Session Error:', req.session.error_msg);
+//   res.render('user/forgot-password', {
+//     title: 'Forgot Password - Livora',
+//     errors: [],
+//     oldInput,
+//     success_msg: successMsg,
+//     error_msg: errorMsg,
+//     hideHeaderFooter: true
+//   });
+// };
+
+// exports.postForgotPassword = catchAsync(async (req, res, next) => {
+//   const { email } = req.body;
+
+//   try {
+//     const { user, otp, expiry } = await authService.generateResetToken(email);
+
+//     user.otp = otp;
+//     user.otpExpiry = expiry;
+//     await user.save();
+
+//     await emailService.sendResetPasswordOtpEmail(email, otp);
+
+//     req.session.otpEmail = email;
+//     req.session.otpType = 'forgot-password';
+//     req.session.otpExpiry = expiry;
+//     req.session.success_msg = 'OTP sent successfully.';
+
+//     return res.redirect('/verify-otp');
+//   // } catch (error) {
+//   //   if (error.isOperational) {
+//   //     req.session.error_msg = error.message;
+//   //     req.session.oldInput = { email };
+//   //     return res.redirect('/forgot-password');
+//   //   }
+//   //   next(error);
+//   // }
+
+
+//   } catch (error) {
+//   console.log('Forgot Password Error:', error.message);
+
+//   if (error.isOperational) {
+//     console.log('Saving session error:', error.message);
+
+//     req.session.error_msg = error.message;
+//     req.session.oldInput = { email };
+
+//     return res.redirect('/forgot-password');
+//   }
+
+//   next(error);
+// }
+
+
+// });
+
+
 exports.getForgotPassword = (req, res) => {
+  const oldInput = req.session.oldInput || {};
+  const successMsg = req.session.success_msg || null;
+  const errorMsg = req.session.error_msg || null;
+
+  console.log('Session Error:', errorMsg);
+
+  delete req.session.oldInput;
+  delete req.session.success_msg;
+  delete req.session.error_msg;
+
   res.render('user/forgot-password', {
     title: 'Forgot Password - Livora',
     errors: [],
-    oldInput: {},
-    success_msg: req.session.success_msg || null,
-    error_msg: req.session.error_msg || null,
+    oldInput,
+    success_msg: successMsg,
+    error_msg: errorMsg,
     hideHeaderFooter: true
   });
 };
 
+
 exports.postForgotPassword = catchAsync(async (req, res, next) => {
   const { email } = req.body;
-  const errors = validationResult(req);
-
-  const renderWithError = (errMsg) => {
-    return res.render('user/forgot-password', {
-      title: 'Forgot Password - Livora',
-      errors: errors.array(),
-      oldInput: { email },
-      error_msg: errMsg,
-      success_msg: null,
-      hideHeaderFooter: true
-    });
-  };
-
-  if (!errors.isEmpty()) {
-    return renderWithError(null);
-  }
 
   try {
     const { user, otp, expiry } = await authService.generateResetToken(email);
@@ -317,20 +463,54 @@ exports.postForgotPassword = catchAsync(async (req, res, next) => {
     req.session.otpExpiry = expiry;
     req.session.success_msg = 'OTP sent successfully.';
 
-    return res.redirect('/verify-otp');
-  } catch (error) {
-      if (error.isOperational) {
-          return renderWithError(error.message);
-      }
-      next(error);
+    return req.session.save((err) => {
+      if (err) return next(err);
+      return res.redirect('/verify-otp');
+    });
+
+//   } catch (error) {
+//     console.log('Forgot Password Error:', error.message);
+
+//     if (error.isOperational) {
+//       req.session.error_msg = error.message;
+//       req.session.oldInput = { email };
+
+//       return req.session.save((err) => {
+//         if (err) return next(err);
+//         // return res.redirect('/forgot-password'); 
+//       });
+//     }
+
+//     next(error);
+//   }
+
+} catch (error) {
+  console.log('Forgot Password Error:', error.message);
+
+  if (error.isOperational) {
+    req.session.error_msg = error.message;
+    req.session.oldInput = { email };
+
+    return req.session.save((err) => {
+      if (err) return next(err);
+      return res.redirect('/forgot-password');
+    });
   }
-});
+
+  next(error);
+}
+
+
+
+ });
+
+
 
 exports.getResetPassword = async (req, res) => {
   const { token } = req.params;
 
   try {
-    const User = require('../models/User'); // Required locally because not imported at top
+    const User = require('../models/User');
     const user = await User.findOne({
       otp: token,
       otpExpiry: { $gt: new Date() }
@@ -356,19 +536,7 @@ exports.getResetPassword = async (req, res) => {
 };
 
 exports.postResetPassword = catchAsync(async (req, res, next) => {
-  const { token, password, confirmPassword } = req.body;
-  const errors = validationResult(req);
-
-  if (!errors.isEmpty()) {
-    return res.render('user/reset-password', {
-      title: 'Reset Password - Livora',
-      token,
-      errors: errors.array(),
-      error_msg: null,
-      success_msg: null,
-      hideHeaderFooter: true
-    });
-  }
+  const { token, password } = req.body;
 
   const User = require('../models/User');
   const user = await User.findOne({
@@ -388,47 +556,43 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
   }
 
   try {
-      await authService.resetPassword(user.email, password);
-      
-      user.otp = null;
-      user.otpExpiry = null;
-      await user.save();
-  
-      req.session.success_msg = 'Password updated successfully.';
-      return res.redirect('/login');
-  } catch(error) {
-      if (error.isOperational) {
-          return res.render('user/reset-password', {
-            title: 'Reset Password - Livora',
-            token,
-            errors: [],
-            error_msg: error.message,
-            success_msg: null,
-            hideHeaderFooter: true
-          });
-      }
-      next(error);
+    await authService.resetPassword(user.email, password);
+
+    user.otp = null;
+    user.otpExpiry = null;
+    await user.save();
+
+    req.session.success_msg = 'Password updated successfully.';
+    return res.redirect('/login');
+  } catch (error) {
+    if (error.isOperational) {
+      return res.render('user/reset-password', {
+        title: 'Reset Password - Livora',
+        token,
+        errors: [],
+        error_msg: error.message,
+        success_msg: null,
+        hideHeaderFooter: true
+      });
+    }
+    next(error);
   }
 });
 
 exports.logout = (req, res, next) => {
   req.logout(function(err) {
     if (err) { return next(err); }
-    
-    // Specifically clear only the user's session data
+
     delete req.session.userId;
     delete req.session.userEmail;
     delete req.session.isLoggedIn;
-    delete req.session.passport; // Also clear passport user
+    delete req.session.passport;
 
-    // Fix logout handler to only destroy its own cookie
-    // We don't want to destroy the admin session if we're using a single redis store and different IDs, 
-    // but Livora uses different cookies (livora.sid vs livora.admin.sid)
     req.session.destroy((err) => {
       if (err) {
         console.error('Session destroy error on logout:', err);
       }
-      res.clearCookie('livora.sid'); // Assuming this is the cookie name for user
+      res.clearCookie('livora.sid');
       res.redirect('/login');
     });
   });
@@ -438,7 +602,7 @@ exports.googleCallback = (req, res, next) => {
   const passportUser = req.session.passport;
   req.session.regenerate((err) => {
     if (err) return next(err);
-    
+
     if (passportUser) {
       req.session.passport = passportUser;
     }

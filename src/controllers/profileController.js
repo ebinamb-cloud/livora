@@ -7,24 +7,108 @@ const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 const { sendJsonSuccess, sendJsonError } = require('../utils/httpHelpers');
 
+// exports.getProfile = catchAsync(async (req, res, next) => {
+//   const user = await userService.findById(req.session.userId);
+//   if (!user) {
+//     return res.redirect('/login');
+//   }
+//   res.render('user/profile/index', {
+//     title: 'My Profile - Livora',
+//     user
+//   });
+// });
+
+
 exports.getProfile = catchAsync(async (req, res, next) => {
   const user = await userService.findById(req.session.userId);
+
   if (!user) {
     return res.redirect('/login');
   }
+
+  const success_msg = req.session.success_msg || null;
+  const error_msg = req.session.error_msg || null;
+
+  delete req.session.success_msg;
+  delete req.session.error_msg;
+
   res.render('user/profile/index', {
     title: 'My Profile - Livora',
-    user
+    user,
+    success_msg,
+    error_msg
   });
 });
 
-exports.getEditProfile = catchAsync(async (req, res, next) => {
+
+// exports.getEditProfile = catchAsync(async (req, res, next) => {
+//   const user = await userService.findById(req.session.userId);
+//   if (!user) {
+//     return res.redirect('/login');
+//   }
+//   const oldInput = req.session.oldInput;
+//   delete req.session.oldInput;
+
+//   const verifiedEmail = req.session.verifiedEmail || null;
+
+//   res.render('user/profile/edit', {
+//     title: 'Edit Profile - Livora',
+//     user,
+//     oldInput,
+//     verifiedEmail
+//   });
+// });
+
+
+// exports.getEditProfile = catchAsync(async (req, res, next) => {
+//   const user = await userService.findById(req.session.userId);
+
+//   if (!user) {
+//     return res.redirect('/login');
+//   }
+
+//   // const oldInput = req.session.oldInput || null;
+
+//   const oldInput = req.session.oldInput || {};
+//   delete req.session.oldInput;
+
+//   const verifiedEmail = req.session.verifiedEmail || null;
+
+//   const success_msg = req.session.success_msg || null;
+//   const error_msg = req.session.error_msg || null;
+
+//   delete req.session.success_msg;
+//   delete req.session.error_msg;
+
+//   res.render('user/profile/edit', {
+//     title: 'Edit Profile - Livora',
+//     user,
+//     oldInput,
+//     verifiedEmail,
+//     success_msg,
+//     error_msg
+//   });
+// });
+
+
+exports.getEditProfile = catchAsync(async (req, res) => {
   const user = await userService.findById(req.session.userId);
+
   if (!user) {
     return res.redirect('/login');
   }
-  const oldInput = req.session.oldInput;
+
+  const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
+
+  const errors = req.session.validationErrors || [];
+  delete req.session.validationErrors;
+
+  const success_msg = req.session.success_msg || null;
+  delete req.session.success_msg;
+
+  const error_msg = req.session.error_msg || null;
+  delete req.session.error_msg;
 
   const verifiedEmail = req.session.verifiedEmail || null;
 
@@ -32,30 +116,24 @@ exports.getEditProfile = catchAsync(async (req, res, next) => {
     title: 'Edit Profile - Livora',
     user,
     oldInput,
+    errors,
+    success_msg,
+    error_msg,
     verifiedEmail
   });
 });
 
+
 exports.postEditProfile = catchAsync(async (req, res, next) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    req.session.error_msg = errors.array()[0].msg;
-    req.session.oldInput = req.body;
-    return res.redirect('/profile/edit');
-  }
-
-  // const { name, phone, dob, gender } = req.body;
-  // const updateData = { name, phone, dob, gender };
-
   const { name, phone, dob, gender, removeImage } = req.body;
 
-const updateData = {
-  name,
-  phone,
-  dob,
-  gender,
-  removeImage
-};
+  const updateData = {
+    name,
+    phone,
+    dob,
+    gender,
+    removeImage
+  };
 
   if (req.session.verifiedEmail) {
     updateData.email = req.session.verifiedEmail;
@@ -82,51 +160,176 @@ const updateData = {
   }
 });
 
-exports.getChangePassword = catchAsync(async (req, res, next) => {
+// exports.getChangePassword = catchAsync(async (req, res, next) => {
+//   const user = await userService.findById(req.session.userId);
+//   if (!user) {
+//     return res.redirect('/login');
+//   }
+  
+//   const oldInput = req.session.oldInput;
+//   delete req.session.oldInput;
+
+//   res.render('user/profile/change-password', {
+//     title: (user.googleId && !user.password) ? 'Create Password - Livora' : 'Change Password - Livora',
+//     user,
+//     path: '/profile/change-password',
+//     oldInput
+//   });
+  
+//   req.session.error_msg = null;
+//   req.session.success_msg = null;
+// });
+
+// exports.getChangePassword = catchAsync(async (req, res) => {
+//   const user = await userService.findById(req.session.userId);
+
+//   if (!user) {
+//     return res.redirect('/login');
+//   }
+
+//   const oldInput = req.session.oldInput;
+//   delete req.session.oldInput;
+
+//   const errors = req.session.validationErrors || [];
+//   delete req.session.validationErrors;
+
+//   res.render('user/profile/change-password', {
+//     title: (user.googleId && !user.password)
+//       ? 'Create Password - Livora'
+//       : 'Change Password - Livora',
+//     user,
+//     path: '/profile/change-password',
+//     oldInput,
+//     errors
+//   });
+// });
+
+
+exports.getChangePassword = catchAsync(async (req, res) => {
   const user = await userService.findById(req.session.userId);
+
   if (!user) {
     return res.redirect('/login');
   }
-  
-  const oldInput = req.session.oldInput;
+
+  const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
 
+  const errors = req.session.validationErrors || [];
+  delete req.session.validationErrors;
+
+  const success_msg = req.session.success_msg || null;
+  delete req.session.success_msg;
+
+  const error_msg = req.session.error_msg || null;
+  delete req.session.error_msg;
+
   res.render('user/profile/change-password', {
-    title: (user.googleId && !user.password) ? 'Create Password - Livora' : 'Change Password - Livora',
+    title: (user.googleId && !user.password)
+      ? 'Create Password - Livora'
+      : 'Change Password - Livora',
     user,
     path: '/profile/change-password',
-    oldInput
+    oldInput,
+    errors,
+    success_msg,
+    error_msg
   });
-  
-  req.session.error_msg = null;
-  req.session.success_msg = null;
 });
 
-exports.postChangePassword = catchAsync(async (req, res, next) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    req.session.error_msg = errors.array()[0].msg;
-    req.session.oldInput = req.body;
-    return res.redirect('/profile/change-password');
-  }
 
+
+// exports.postChangePassword = catchAsync(async (req, res, next) => {
+//   const { currentPassword, newPassword } = req.body;
+
+//   try {
+//     const user = await userService.findById(req.session.userId);
+//     const isCreating = !user.password;
+    
+//     await profileService.changePassword(req.session.userId, currentPassword, newPassword);
+
+//     req.session.success_msg = isCreating ? 'Password created successfully.' : 'Password updated successfully.';
+//     res.redirect('/profile');
+//   } catch (error) {
+//     if (error.isOperational) {
+//       req.session.error_msg = error.message;
+//       req.session.oldInput = req.body;
+//       return res.redirect('/profile/change-password');
+//     }
+//     throw error;
+//   }
+// });
+
+
+// exports.postChangePassword = catchAsync(async (req, res, next) => {
+//   const { currentPassword, newPassword } = req.body;
+
+//   try {
+//     const user = await userService.findById(req.session.userId);
+//     const isCreating = !user.password;
+
+//     await profileService.changePassword(
+//       req.session.userId,
+//       currentPassword,
+//       newPassword
+//     );
+
+//     // Clear old validation data
+//     delete req.session.oldInput;
+//     delete req.session.validationErrors;
+//     delete req.session.error_msg;
+
+//     req.session.success_msg = isCreating
+//       ? 'Password created successfully.'
+//       : 'Password updated successfully.';
+
+//     return res.redirect('/profile');
+
+//   } catch (error) {
+//     if (error.isOperational) {
+//       req.session.error_msg = error.message;
+//       req.session.oldInput = req.body;
+//       return res.redirect('/profile/change-password');
+//     }
+
+//     throw error;
+//   }
+// });
+
+
+exports.postChangePassword = catchAsync(async (req, res, next) => {
   const { currentPassword, newPassword } = req.body;
 
   try {
     const user = await userService.findById(req.session.userId);
     const isCreating = !user.password;
-    
-    await profileService.changePassword(req.session.userId, currentPassword, newPassword);
 
-    req.session.success_msg = isCreating ? 'Password created successfully.' : 'Password updated successfully.';
-    res.redirect('/profile');
+    await profileService.changePassword(
+      req.session.userId,
+      currentPassword,
+      newPassword
+    );
+
+    // Clear old validation data
+    delete req.session.oldInput;
+    delete req.session.validationErrors;
+
+    req.session.success_msg = isCreating
+      ? 'Password created successfully.'
+      : 'Password updated successfully.';
+
+    return res.redirect('/profile');
+
   } catch (error) {
     if (error.isOperational) {
       req.session.error_msg = error.message;
       req.session.oldInput = req.body;
+      req.session.validationErrors = []; // Prevent old validation errors from showing again
+
       return res.redirect('/profile/change-password');
     }
-    throw error;
+
+    return next(error);
   }
 });
 
@@ -135,7 +338,7 @@ exports.getEditEmail = catchAsync(async (req, res, next) => {
   if (!user) return res.redirect('/login');
 
   
-  delete req.session.editEmail;
+  // delete req.session.editEmail;
 
   res.render('user/profile/edit-email', {
     title: 'Edit Email - Livora',
@@ -166,8 +369,7 @@ exports.sendCurrentEmailOtp = catchAsync(async (req, res, next) => {
   await emailService.sendEmailChangeOtp(user.email, otp);
 
   req.session.save(err => {
-    if (err) return sendJsonError(res, 'Session error.', 500);
-    return sendJsonSuccess(res, 'Verification code sent to your current email.');
+    return sendJsonSuccess(res, 'Verification code sent to your current email.', { otpExpiry });
   });
 });
 
@@ -195,7 +397,11 @@ exports.verifyCurrentEmailOtp = catchAsync(async (req, res, next) => {
 
   req.session.save(err => {
     if (err) return sendJsonError(res, 'Session error.', 500);
-    return sendJsonSuccess(res, 'Identity verified successfully.');
+    // return sendJsonSuccess(res, 'Identity verified successfully.');
+
+    return sendJsonSuccess(res, 'Identity verified successfully.', {
+    redirectUrl: '/profile/edit-email'
+});
   });
 });
 
@@ -263,8 +469,7 @@ exports.sendNewEmailOtp = catchAsync(async (req, res, next) => {
   await emailService.sendEmailChangeOtp(newEmail, otp);
 
   req.session.save(err => {
-    if (err) return sendJsonError(res, 'Session error.', 500);
-    return sendJsonSuccess(res, 'Verification code sent to your new email.');
+    return sendJsonSuccess(res, 'Verification code sent to your new email.', { otpExpiry });
   });
 });
 
@@ -336,7 +541,6 @@ exports.resendEditEmailOtp = catchAsync(async (req, res, next) => {
   }
 
   req.session.save(err => {
-    if (err) return sendJsonError(res, 'Session error.', 500);
-    return sendJsonSuccess(res, 'Verification code resent successfully.');
+    return sendJsonSuccess(res, 'Verification code resent successfully.', { otpExpiry });
   });
 });

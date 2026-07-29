@@ -9,8 +9,20 @@ const { validationResult } = require('express-validator');
  * @returns Express middleware function
  */
 const validateRequest = (redirectPath) => (req, res, next) => {
-  const errors = validationResult(req);
-  if (errors.isEmpty()) return next();
+  // const errors = validationResult(req);
+  // if (errors.isEmpty()) return next();
+
+
+const errors = validationResult(req);
+
+if (errors.isEmpty()) {
+  if (req.session) {
+    delete req.session.validationErrors;
+    delete req.session.oldInput;
+  }
+
+  return next();
+}
 
   const message = errors.array()[0].msg;
 
@@ -26,7 +38,15 @@ const validateRequest = (redirectPath) => (req, res, next) => {
 
   // Regular form submission
   if (req.session) {
-    req.session.error_msg = message;
+    // req.session.error_msg = message;
+    // req.session.validationErrors = errors.array();
+
+
+const allErrors = errors.array();
+
+req.session.validationErrors = allErrors;
+req.session.error_msg = 'Please check the highlighted errors and try again.';
+
     req.session.oldInput = req.body;
   }
 

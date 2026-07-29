@@ -1,4 +1,4 @@
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 
 exports.adminLoginValidation = [
   body('email')
@@ -46,4 +46,10 @@ exports.adminResetPasswordValidation = [
       }
       return true;
     })
+];
+
+exports.adminUserActionValidation = [
+  param('id')
+    .isMongoId()
+    .withMessage('Invalid User ID.')
 ];

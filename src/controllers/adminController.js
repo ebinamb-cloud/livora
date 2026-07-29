@@ -20,22 +20,6 @@ exports.getLogin = (req, res) => {
 
 exports.postLogin = catchAsync(async (req, res, next) => {
   const { email, password } = req.body;
-  const errors = validationResult(req);
-
-  const renderWithError = (errMsg) => {
-    return res.render('admin/login', {
-      title: 'Admin Login - Livora',
-      errors: errors.array(),
-      oldInput: { email },
-      error_msg: errMsg,
-      success_msg: null,
-      layout: false
-    });
-  };
-
-  if (!errors.isEmpty()) {
-    return renderWithError(null);
-  }
 
   try {
     const admin = await adminService.loginAdmin(email, password);
@@ -55,7 +39,9 @@ exports.postLogin = catchAsync(async (req, res, next) => {
     });
   } catch (error) {
     if (error.isOperational) {
-      return renderWithError(error.message);
+      req.session.error_msg = error.message;
+      req.session.oldInput = { email };
+      return res.redirect('/admin/login');
     }
     next(error);
   }
@@ -89,26 +75,12 @@ exports.getForgotPassword = (req, res) => {
 
 exports.postForgotPassword = catchAsync(async (req, res, next) => {
   const { email } = req.body;
-  const errors = validationResult(req);
-
-  const renderWithError = (errMsg) => {
-    return res.render('admin/forgot-password', {
-      title: 'Admin Forgot Password - Livora',
-      errors: errors.array(),
-      oldInput: { email },
-      error_msg: errMsg,
-      success_msg: null,
-      layout: false
-    });
-  };
-
-  if (!errors.isEmpty()) {
-    return renderWithError(null);
-  }
 
   const user = await adminService.findAdminByEmail(email);
   if (!user) {
-    return renderWithError('Invalid email address.');
+    req.session.error_msg = 'Invalid email address.';
+    req.session.oldInput = { email };
+    return res.redirect('/admin/forgot-password');
   }
 
   const otp = otpService.generateOtp();
@@ -121,7 +93,9 @@ exports.postForgotPassword = catchAsync(async (req, res, next) => {
     await emailService.sendResetPasswordOtpEmail(email, otp);
   } catch (mailError) {
     console.error('[Admin Auth] ForgotPassword OTP Email Send Error:', mailError);
-    return renderWithError('Unable to send OTP email. Please try again.');
+    req.session.error_msg = 'Unable to send OTP email. Please try again.';
+    req.session.oldInput = { email };
+    return res.redirect('/admin/forgot-password');
   }
 
   req.session.success_msg = 'OTP sent successfully.';
@@ -205,27 +179,11 @@ exports.getResetPassword = (req, res) => {
 };
 
 exports.postResetPassword = catchAsync(async (req, res, next) => {
-  const { password, confirmPassword } = req.body;
-  const errors = validationResult(req);
-
-  if (!errors.isEmpty()) {
-    return res.render('admin/reset-password', {
-      title: 'Admin Reset Password - Livora',
-      errors: errors.array(),
-      error_msg: null,
-      success_msg: null,
-      layout: false
-    });
-  }
+  const { password } = req.body;
 
   if (!req.session.adminResetToken || new Date() > new Date(req.session.adminResetTokenExpiry)) {
-    return res.render('admin/reset-password', {
-      title: 'Admin Reset Password - Livora',
-      errors: [],
-      error_msg: 'Reset session is invalid or has expired.',
-      success_msg: null,
-      layout: false
-    });
+    req.session.error_msg = 'Reset session is invalid or has expired.';
+    return res.redirect('/admin/forgot-password');
   }
 
   const email = req.session.adminOtpEmail;

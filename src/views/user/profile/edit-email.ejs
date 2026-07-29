@@ -503,17 +503,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ── Countdown Timer ──
-  function startCountdown(timerElId, resendBtnId, seconds) {
+  function startCountdown(timerElId, resendBtnId, expiryTimestamp) {
     const timerEl = document.getElementById(timerElId);
     const resendBtn = document.getElementById(resendBtnId);
-    let remaining = seconds;
-
+    
     resendBtn.classList.add('hidden');
-    timerEl.textContent = formatTime(remaining);
     timerEl.classList.remove('timer-warning');
 
-    const interval = setInterval(() => {
-      remaining--;
+    const updateDisplay = () => {
+      const remaining = Math.max(0, Math.floor((expiryTimestamp - Date.now()) / 1000));
       timerEl.textContent = formatTime(remaining);
 
       if (remaining <= 10) timerEl.classList.add('timer-warning');
@@ -524,7 +522,10 @@ document.addEventListener('DOMContentLoaded', () => {
         timerEl.classList.remove('timer-warning');
         resendBtn.classList.remove('hidden');
       }
-    }, 1000);
+    };
+
+    updateDisplay();
+    const interval = setInterval(updateDisplay, 1000);
 
     return interval;
   }
@@ -584,7 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('.otp-box').focus();
 
         if (currentTimerInterval) clearInterval(currentTimerInterval);
-        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 120);
+        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', data.otpExpiry);
       } else {
         showFlashMessage('error', data.message || 'Failed to send OTP.');
       }
@@ -661,7 +662,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.success) {
         showSuccess(sucEl, 'New code sent successfully.');
         if (currentTimerInterval) clearInterval(currentTimerInterval);
-        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', 120);
+        currentTimerInterval = startCountdown('current-timer', 'resend-current-btn', data.otpExpiry);
       } else {
         showError(errEl, data.message || 'Failed to resend code.');
         btn.classList.remove('hidden');
@@ -703,82 +704,189 @@ document.addEventListener('DOMContentLoaded', () => {
     return true;
   }
 
-  function validateConfirmField() {
+
+function validateConfirmField() {
+
     const errEl = document.getElementById('confirm-email-error');
+
     const newVal = newEmailInput.value.trim();
     const confVal = confirmEmailInput.value.trim();
+
     hideError(errEl);
 
-    if (!confVal) return false;
-    if (newVal.toLowerCase() !== confVal.toLowerCase()) {
-      showError(errEl, 'Email addresses do not match.');
-      return false;
+    if (!confVal) {
+        showError(errEl, 'Please confirm your new email.');
+        return false;
     }
-    return true;
-  }
 
-  window.validateAndContinue = async function() {
+    if (newVal.toLowerCase() !== confVal.toLowerCase()) {
+        showError(errEl, 'Email addresses do not match.');
+        return false;
+    }
+
+    return true;
+}
+
+
+
+  // function validateConfirmField() {
+  //   const errEl = document.getElementById('confirm-email-error');
+  //   const newVal = newEmailInput.value.trim();
+  //   const confVal = confirmEmailInput.value.trim();
+  //   hideError(errEl);
+
+  //   if (!confVal) return false;
+  //   if (newVal.toLowerCase() !== confVal.toLowerCase()) {
+  //     showError(errEl, 'Email addresses do not match.');
+  //     return false;
+  //   }
+  //   return true;
+  // }
+
+
+
+  // window.validateAndContinue = async function() {
+  //   const newErrEl = document.getElementById('new-email-error');
+  //   const confErrEl = document.getElementById('confirm-email-error');
+  //   const genErrEl = document.getElementById('step2-general-error');
+  //   const btn = document.getElementById('step2-continue-btn');
+  //   const newVal = newEmailInput.value.trim();
+  //   const confVal = confirmEmailInput.value.trim();
+
+  //   hideError(newErrEl);
+  //   hideError(confErrEl);
+  //   hideError(genErrEl);
+
+  //   setLoading(btn, true);
+
+  //   try {
+  //     // Check availability
+  //     const checkRes = await fetch('/profile/edit-email/check-availability', {
+  //       method: 'POST',
+  //       headers: { 'Content-Type': 'application/json' },
+  //       body: JSON.stringify({ email: newVal })
+  //     });
+  //     const checkData = await checkRes.json();
+
+  //     if (!checkData.success) {
+  //       showError(newErrEl, checkData.message || 'This email is not available.');
+  //       setLoading(btn, false);
+  //       return;
+  //     }
+
+  //     // Send OTP to new email
+  //     const sendRes = await fetch('/profile/edit-email/send-new-otp', {
+  //       method: 'POST',
+  //       headers: { 'Content-Type': 'application/json' },
+  //       body: JSON.stringify({ newEmail: newVal })
+  //     });
+  //     const sendData = await sendRes.json();
+
+  //     if (sendData.success) {
+  //       // Display masked email
+  //       document.getElementById('new-email-masked').textContent = maskEmail(newVal);
+
+  //       goToStep(3);
+  //       document.querySelector('.otp-box-new').focus();
+
+  //       if (newTimerInterval) clearInterval(newTimerInterval);
+  //       newTimerInterval = startCountdown('new-timer', 'resend-new-btn', sendData.otpExpiry);
+  //     } else {
+  //       showError(genErrEl, sendData.message || 'Failed to send verification code.');
+  //     }
+  //   } catch {
+  //     showError(genErrEl, 'Network error. Please try again.');
+  //   } finally {
+  //     setLoading(btn, false);
+  //   }
+  // };
+
+window.validateAndContinue = async function () {
+
     const newErrEl = document.getElementById('new-email-error');
     const confErrEl = document.getElementById('confirm-email-error');
     const genErrEl = document.getElementById('step2-general-error');
     const btn = document.getElementById('step2-continue-btn');
-    const newVal = newEmailInput.value.trim();
-    const confVal = confirmEmailInput.value.trim();
 
     hideError(newErrEl);
     hideError(confErrEl);
     hideError(genErrEl);
 
-    // Validate fields
-    if (!newVal) { showError(newErrEl, 'Please enter your new email address.'); return; }
-    if (!/^\S+@\S+\.\S+$/.test(newVal)) { showError(newErrEl, 'Please enter a valid email address.'); return; }
-    if (newVal.toLowerCase() === currentEmail.toLowerCase()) { showError(newErrEl, 'New email cannot be the same as your current email.'); return; }
-    if (!confVal) { showError(confErrEl, 'Please confirm your new email address.'); return; }
-    if (newVal.toLowerCase() !== confVal.toLowerCase()) { showError(confErrEl, 'Email addresses do not match.'); return; }
+    // Validate fields before calling backend
+    const newValid = validateNewEmailField();
+    const confirmValid = validateConfirmField();
+
+    if (!newValid || !confirmValid) {
+        return;
+    }
+
+    const newVal = newEmailInput.value.trim();
 
     setLoading(btn, true);
 
     try {
-      // Check availability
-      const checkRes = await fetch('/profile/edit-email/check-availability', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: newVal })
-      });
-      const checkData = await checkRes.json();
 
-      if (!checkData.success) {
-        showError(newErrEl, checkData.message || 'This email is not available.');
-        setLoading(btn, false);
-        return;
-      }
+        // Check email availability
+        const checkRes = await fetch('/profile/edit-email/check-availability', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email: newVal
+            })
+        });
 
-      // Send OTP to new email
-      const sendRes = await fetch('/profile/edit-email/send-new-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ newEmail: newVal })
-      });
-      const sendData = await sendRes.json();
+        const checkData = await checkRes.json();
 
-      if (sendData.success) {
-        // Display masked email
-        document.getElementById('new-email-masked').textContent = maskEmail(newVal);
+        if (!checkData.success) {
+            showError(newErrEl, checkData.message || 'This email is not available.');
+            return;
+        }
 
-        goToStep(3);
-        document.querySelector('.otp-box-new').focus();
+        // Send OTP
+        const sendRes = await fetch('/profile/edit-email/send-new-otp', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                newEmail: newVal
+            })
+        });
 
-        if (newTimerInterval) clearInterval(newTimerInterval);
-        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 120);
-      } else {
-        showError(genErrEl, sendData.message || 'Failed to send verification code.');
-      }
-    } catch {
-      showError(genErrEl, 'Network error. Please try again.');
+        const sendData = await sendRes.json();
+
+        if (sendData.success) {
+
+            document.getElementById('new-email-masked').textContent = maskEmail(newVal);
+
+            goToStep(3);
+
+            document.querySelector('.otp-box-new').focus();
+
+            if (newTimerInterval) clearInterval(newTimerInterval);
+
+            newTimerInterval = startCountdown(
+                'new-timer',
+                'resend-new-btn',
+                sendData.otpExpiry
+            );
+
+        } else {
+            showError(genErrEl, sendData.message || 'Failed to send verification code.');
+        }
+
+    } catch (err) {
+
+        showError(genErrEl, 'Network error. Please try again.');
+
     } finally {
-      setLoading(btn, false);
+
+        setLoading(btn, false);
+
     }
-  };
+};
 
   // ═══════════════════════════════════════
   // STEP 3 LOGIC
@@ -846,7 +954,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.success) {
         showSuccess(sucEl, 'New code sent successfully.');
         if (newTimerInterval) clearInterval(newTimerInterval);
-        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', 120);
+        newTimerInterval = startCountdown('new-timer', 'resend-new-btn', data.otpExpiry);
       } else {
         showError(errEl, data.message || 'Failed to resend code.');
         btn.classList.remove('hidden');

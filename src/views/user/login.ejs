@@ -35,13 +35,23 @@
 
     <!-- Login Form -->
     <form id="login-form" method="POST" action="/login" class="space-y-6" novalidate>
+<%
+const getError = (field) => {
+  return typeof errors !== 'undefined' && errors ? errors.find(err => err.path === field) : null;
+};
+%>
+
       <!-- Email Address -->
       <div class="space-y-2">
         <label for="email" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Email Address</label>
         <input type="email" id="email" name="email" placeholder="name@example.com"
                value="<%= typeof oldInput !== 'undefined' && oldInput.email ? oldInput.email : '' %>"
                class="w-full px-5 py-4 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200">
-        <div id="email-error" class="text-xs text-rose-500 font-medium hidden"></div>
+<% if(getError('email')) { %>
+<p id="email-error" class="text-xs text-rose-500 font-medium">
+    <%= getError('email').msg %>
+</p>
+<% } %>
       </div>
 
       <!-- Password -->
@@ -60,7 +70,11 @@
             </svg>
           </button>
         </div>
-        <div id="password-error" class="text-xs text-rose-500 font-medium hidden"></div>
+<% if(getError('password')) { %>
+<p id="password-error" class="text-xs text-rose-500 font-medium">
+    <%= getError('password').msg %>
+</p>
+<% } %>
       </div>
 
       <!-- Remember Me -->
@@ -69,16 +83,7 @@
         <label for="rememberMe" class="text-xs text-slate-500 font-light cursor-pointer">Remember Me</label>
       </div>
 
-      <!-- Backend Validation Errors -->
-      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
-        <div class="p-4 bg-rose-50 rounded-2xl border border-rose-100">
-          <ul class="list-disc pl-4 text-xs text-rose-800 space-y-1">
-            <% errors.forEach(function(err) { %>
-              <li><%= err.msg %></li>
-            <% }) %>
-          </ul>
-        </div>
-      <% } %>
+
 
       <!-- Submit Button -->
       <button type="submit" id="login-submit-btn" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition duration-300">

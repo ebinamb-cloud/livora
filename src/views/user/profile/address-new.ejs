@@ -33,6 +33,12 @@
 
       <form action="/address/add" method="POST" id="add-address-form" novalidate>
 
+<%
+const getError = (field) => {
+  return typeof errors !== 'undefined' && errors ? errors.find(err => err.path === field) : null;
+};
+%>
+
         <div class="px-8 pt-8 pb-7 border-b border-slate-100">
           <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-6">Contact Details</p>
 
@@ -45,8 +51,12 @@
               </label>
               <input type="text" name="fullName" id="fullName" placeholder="e.g. Ananya Krishnan" autocomplete="name"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.fullName ? oldInput.fullName : '' %>"
-                class="input-field">
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+                class="input-field <%= getError('fullName') ? 'error' : '' %>">
+              <% if(getError('fullName')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('fullName').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# Phone %>
@@ -56,8 +66,12 @@
               </label>
               <input type="text" name="phone" id="phone" placeholder="10-digit number" autocomplete="tel"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.phone ? oldInput.phone : '' %>"
-                maxlength="10" class="input-field">
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+                maxlength="10" class="input-field <%= getError('phone') ? 'error' : '' %>">
+              <% if(getError('phone')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('phone').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# Alternate Phone %>
@@ -67,7 +81,10 @@
               </label>
               <input type="text" name="alternatePhone" id="alternatePhone" placeholder="Alternate number"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.alternatePhone ? oldInput.alternatePhone : '' %>"
-                maxlength="10" class="input-field">
+                maxlength="10" class="input-field <%= getError('alternatePhone') ? 'error' : '' %>">
+              <% if(getError('alternatePhone')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('alternatePhone').msg %></p>
+              <% } %>
             </div>
 
             <%# PIN Code %>
@@ -78,10 +95,14 @@
               <div class="relative">
                 <input type="text" name="pincode" id="pincode" placeholder="6-digit PIN" maxlength="6"
                   value="<%= typeof oldInput !== 'undefined' && oldInput.pincode ? oldInput.pincode : '' %>"
-                  class="input-field" autocomplete="postal-code">
+                  class="input-field <%= getError('pincode') ? 'error' : '' %>" autocomplete="postal-code">
                 <span id="pincodeStatus" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hidden"></span>
               </div>
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% if(getError('pincode')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('pincode').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
               <p id="pincodeMsg" class="text-xs mt-1 hidden"></p>
             </div>
 
@@ -100,8 +121,12 @@
               </label>
               <input type="text" name="house" id="house" placeholder="House no., Building, Apartment" maxlength="50"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.house ? oldInput.house : '' %>"
-                class="input-field">
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+                class="input-field <%= getError('house') ? 'error' : '' %>">
+              <% if(getError('house')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('house').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# Street %>
@@ -111,8 +136,12 @@
               </label>
               <input type="text" name="street" id="street" placeholder="Road name, locality, colony" maxlength="50"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.street ? oldInput.street : '' %>"
-                class="input-field">
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+                class="input-field <%= getError('street') ? 'error' : '' %>">
+              <% if(getError('street')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('street').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# Landmark %>
@@ -122,8 +151,12 @@
               </label>
               <input type="text" name="landmark" id="landmark" placeholder="Near school, temple, etc." maxlength="50"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.landmark ? oldInput.landmark : '' %>"
-                class="input-field">
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+                class="input-field <%= getError('landmark') ? 'error' : '' %>">
+              <% if(getError('landmark')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('landmark').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# City %>
@@ -133,8 +166,12 @@
               </label>
               <input type="text" name="city" id="city" placeholder="City name" maxlength="50"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.city ? oldInput.city : '' %>"
-                class="input-field">
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+                class="input-field <%= getError('city') ? 'error' : '' %>">
+              <% if(getError('city')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('city').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# District — auto-filled via pincode %>
@@ -145,8 +182,12 @@
               </label>
               <input type="text" name="district" id="district" placeholder="Auto-filled from PIN code"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.district ? oldInput.district : '' %>"
-                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed" readonly>
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed <%= getError('district') ? 'error' : '' %>" readonly>
+              <% if(getError('district')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('district').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# State — auto-filled via pincode %>
@@ -158,10 +199,14 @@
               <%# Readonly display input %>
               <input type="text" id="stateDisplay" placeholder="Auto-filled from PIN code"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.state ? oldInput.state : '' %>"
-                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed" readonly>
+                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed <%= getError('state') ? 'error' : '' %>" readonly>
               <%# Hidden input carries the value for form submission %>
               <input type="hidden" name="state" id="state" value="<%= typeof oldInput !== 'undefined' && oldInput.state ? oldInput.state : '' %>">
-              <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% if(getError('state')) { %>
+                <p class="field-error text-xs text-rose-500 mt-1"><%= getError('state').msg %></p>
+              <% } else { %>
+                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
+              <% } %>
             </div>
 
             <%# Country %>

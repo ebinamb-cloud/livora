@@ -3,8 +3,6 @@ const router = express.Router();
 const passport = require('passport');
 
 const authController = require('../controllers/authController');
-const profileController = require('../controllers/profileController');
-const addressController = require('../controllers/addressController');
 
 const {
   signupValidation,
@@ -19,6 +17,7 @@ const {
   isGuest
 } = require('../middleware/auth/authMiddleware');
 const nocache = require('../middleware/security/nocache');
+const validateRequest = require('../middleware/validation/validateRequest');
 
 
 router.get('/', (req, res) => {
@@ -34,19 +33,20 @@ router.get('/home', (req, res) => {
 
 
 router.get('/signup', isGuest, authController.getSignup);
-router.post('/signup', isGuest, signupValidation, authController.postSignup);
+router.post('/signup', isGuest, signupValidation, validateRequest('/signup'), authController.postSignup);
 
 router.get('/verify-otp', isGuest, authController.getVerifyOtp);
-router.post('/verify-otp', isGuest, verifyOtpValidation, authController.postVerifyOtp);
+router.post('/verify-otp', isGuest, verifyOtpValidation, validateRequest(), authController.postVerifyOtp);
 router.post('/resend-otp', isGuest, authController.postResendOtp);
+
 router.get('/login', isGuest, authController.getLogin);
-router.post('/login', isGuest, loginValidation, authController.postLogin);
+router.post('/login', isGuest, loginValidation, validateRequest('/login'), authController.postLogin);
 
 router.get('/forgot-password', isGuest, authController.getForgotPassword);
-router.post('/forgot-password', isGuest, forgotPasswordValidation, authController.postForgotPassword);
+router.post('/forgot-password', isGuest, forgotPasswordValidation, validateRequest('/forgot-password'), authController.postForgotPassword);
 
 router.get('/reset-password/:token', isGuest, authController.getResetPassword);
-router.post('/reset-password', isGuest, resetPasswordValidation, authController.postResetPassword);
+router.post('/reset-password', isGuest, resetPasswordValidation, validateRequest(), authController.postResetPassword);
 
 router.post('/logout', authController.logout);
 

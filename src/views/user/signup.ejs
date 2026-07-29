@@ -35,13 +35,30 @@
 
     <!-- Signup Form -->
     <form id="signup-form" method="POST" action="/signup" class="space-y-6" novalidate>
+
+<%
+const getError = (field) => {
+  return errors && errors.find(err => err.path === field);
+};
+%>
+
+
+
       <!-- Full Name -->
       <div class="space-y-2">
         <label for="name" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Full Name</label>
         <input type="text" id="name" name="name" placeholder="Enter your full name" 
                value="<%= typeof oldInput !== 'undefined' && oldInput.name ? oldInput.name : '' %>"
                class="w-full px-5 py-4 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200">
-        <div id="name-error" class="text-xs text-rose-500 font-medium hidden"></div>
+        <!-- <div id="name-error" class="text-xs text-rose-500 font-medium hidden"></div> -->
+
+<% if(getError('name')) { %>
+<p id="name-error" class="text-xs text-rose-500 font-medium">
+  <%= getError('name').msg %>
+</p>
+<% } %>
+
+
       </div>
 
       <!-- Email Address -->
@@ -50,7 +67,14 @@
         <input type="email" id="email" name="email" placeholder="name@example.com"
                value="<%= typeof oldInput !== 'undefined' && oldInput.email ? oldInput.email : '' %>"
                class="w-full px-5 py-4 rounded-xl bg-[#F6F3FF] border-0 focus:ring-2 focus:ring-[#7C6AD8]/40 focus:bg-white text-slate-800 placeholder-slate-400 text-sm transition duration-200">
-        <div id="email-error" class="text-xs text-rose-500 font-medium hidden"></div>
+        <!-- <div id="email-error" class="text-xs text-rose-500 font-medium hidden"></div> -->
+
+<% if(getError('email')) { %>
+<p id="email-error" class="text-xs text-rose-500 font-medium">
+    <%= getError('email').msg %>
+</p>
+<% } %>
+
       </div>
 
       <!-- Password -->
@@ -71,7 +95,14 @@
           <span>Password Strength:</span>
           <span id="password-strength-label" class="text-rose-500">None</span>
         </div>
-        <div id="password-error" class="text-xs text-rose-500 font-medium hidden"></div>
+        <!-- <div id="password-error" class="text-xs text-rose-500 font-medium hidden"></div> -->
+
+<% if(getError('password')) { %>
+<p id="password-error" class="text-xs text-rose-500 font-medium">
+    <%= getError('password').msg %>
+</p>
+<% } %>
+
       </div>
 
       <!-- Confirm Password -->
@@ -86,7 +117,15 @@
             </svg>
           </button>
         </div>
-        <div id="confirmPassword-error" class="text-xs text-rose-500 font-medium hidden"></div>
+        <!-- <div id="confirmPassword-error" class="text-xs text-rose-500 font-medium hidden"></div> -->
+
+
+<% if(getError('confirmPassword')) { %>
+<p id="confirmPassword-error" class="text-xs text-rose-500 font-medium">
+    <%= getError('confirmPassword').msg %>
+</p>
+<% } %>
+
       </div>
 
       <!-- Referral Code (Optional) -->
@@ -109,19 +148,17 @@
             By creating an account, I agree to the <a href="#" class="font-medium text-slate-800 underline hover:text-[#7C6AD8]">Terms of Service</a> and acknowledge the <a href="#" class="font-medium text-slate-800 underline hover:text-[#7C6AD8]">Privacy Policy</a>.
           </label>
         </div>
-        <div id="terms-error" class="text-xs text-rose-500 font-medium hidden"></div>
+        <!-- <div id="terms-error" class="text-xs text-rose-500 font-medium hidden"></div> -->
+
+<% if(getError('terms')) { %>
+<p id="terms-error" class="text-xs text-rose-500 font-medium">
+    <%= getError('terms').msg %>
+</p>
+<% } %>
+
       </div>
 
-      <!-- Backend-rendered validator errors list (if any) -->
-      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
-        <div class="p-4 bg-rose-50 rounded-2xl border border-rose-100">
-          <ul class="list-disc pl-4 text-xs text-rose-800 space-y-1">
-            <% errors.forEach(function(err) { %>
-              <li><%= err.msg %></li>
-            <% }) %>
-          </ul>
-        </div>
-      <% } %>
+
 
       <!-- Create Account Button -->
       <button type="submit" id="signup-submit-btn" class="w-full py-4 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold tracking-wide shadow-lg shadow-[#7C6AD8]/20 transition duration-300">
@@ -153,4 +190,58 @@
       <a href="/login" class="font-semibold text-slate-700 hover:text-[#7C6AD8] underline transition ml-1">Sign In</a>
     </div>
   </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    function hideError(inputId, errorId, validator) {
+        const input = document.getElementById(inputId);
+
+        if (!input) return;
+
+        input.addEventListener("input", () => {
+            const error = document.getElementById(errorId);
+
+            if (!error) return;
+
+            if (validator(input.value)) {
+                error.remove();
+            }
+        });
+    }
+
+    hideError("name", "name-error", value => value.trim().length >= 2);
+
+    hideError("email", "email-error", value =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+    );
+
+    hideError("password", "password-error", value =>
+        /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{8,}$/.test(value)
+    );
+
+    hideError("confirmPassword", "confirmPassword-error", value => {
+        return value === document.getElementById("password").value;
+    });
+
+    const terms = document.getElementById("terms");
+
+    if (terms) {
+        terms.addEventListener("change", () => {
+            const error = document.getElementById("terms-error");
+            if (terms.checked && error) {
+                error.remove();
+            }
+        });
+    }
+
+});
+</script>
+
+
+  
+
 </section>
+
+
+

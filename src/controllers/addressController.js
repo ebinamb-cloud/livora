@@ -4,23 +4,49 @@ const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 
 exports.getAddAddressPage = (req, res) => {
-  const oldInput = req.session.oldInput;
+  const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
+
+  const errors = req.session.validationErrors || [];
+  delete req.session.validationErrors;
+
+  const success_msg = req.session.success_msg || null;
+  delete req.session.success_msg;
+
+  const error_msg = req.session.error_msg || null;
+  delete req.session.error_msg;
+
   res.render('user/profile/address-new', {
     title: 'Add Address - Livora',
-    oldInput
+    oldInput,
+    errors,
+    success_msg,
+    error_msg
   });
 };
 
 exports.getEditAddressPage = catchAsync(async (req, res, next) => {
   const address = await addressService.getAddressById(req.params.id, req.session.userId);
   
-  const oldInput = req.session.oldInput;
+  const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
+
+  const errors = req.session.validationErrors || [];
+  delete req.session.validationErrors;
+
+  const success_msg = req.session.success_msg || null;
+  delete req.session.success_msg;
+
+  const error_msg = req.session.error_msg || null;
+  delete req.session.error_msg;
+
   res.render('user/profile/address-edit', {
     title: 'Edit Address - Livora',
     address,
-    oldInput
+    oldInput,
+    errors,
+    success_msg,
+    error_msg
   });
 });
 

@@ -107,10 +107,10 @@ exports.passUserToViews = async (req, res, next) => {
   res.locals.success_msg = req.session ? req.session.success_msg || null : null;
   res.locals.error_msg = req.session ? req.session.error_msg || null : null;
 
-  if (req.session) {
-    delete req.session.success_msg;
-    delete req.session.error_msg;
-  }
+  // if (req.session) {
+  //   delete req.session.success_msg;
+  //   delete req.session.error_msg;
+  // }
 
   next();
 };
