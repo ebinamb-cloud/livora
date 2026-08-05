@@ -107,6 +107,53 @@
             User Management
           </a>
 
+          <a
+            href="/admin/categories"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors <%= typeof path !== 'undefined' && path.startsWith('/admin/categories') ? 'bg-[#7C6AD8] text-white shadow-md shadow-[#7C6AD8]/20' : 'text-slate-600 hover:bg-[#F6F3FF] hover:text-[#7C6AD8]' %>"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="currentColor"
+              class="w-5 h-5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 6h.008v.008H6V6z"
+              />
+            </svg>
+            Category Management
+          </a>
+
+          <a
+            href="/admin/products"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors <%= typeof path !== 'undefined' && path.startsWith('/admin/products') ? 'bg-[#7C6AD8] text-white shadow-md shadow-[#7C6AD8]/20' : 'text-slate-600 hover:bg-[#F6F3FF] hover:text-[#7C6AD8]' %>"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="currentColor"
+              class="w-5 h-5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"
+              />
+            </svg>
+            Product Management
+          </a>
+
           <div class="pt-4 mt-4 border-t border-slate-100">
             <a
               href="/admin/logout"
@@ -261,119 +308,6 @@ class="flex-1 w-full overflow-y-auto overflow-x-hidden p-6 lg:p-8"
       </div>
     </div>
 
-    <!-- <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        const sidebar = document.getElementById("admin-sidebar");
-        const overlay = document.getElementById("sidebar-overlay");
-        const menuBtn = document.getElementById("mobile-menu-btn");
-        const mainWrapper = document.getElementById("admin-main-wrapper");
-
-        // On page load, initialize sidebar state based on screen size
-        if (window.innerWidth < 1024) {
-          sidebar.classList.add("-translate-x-full");
-          mainWrapper.classList.remove("lg:pl-64");
-        }
-
-        function toggleSidebar() {
-          const isCollapsed = sidebar.classList.contains("-translate-x-full");
-
-          if (isCollapsed) {
-            // Expand
-            sidebar.classList.remove("-translate-x-full");
-            if (window.innerWidth >= 1024) {
-              // lg screens
-              mainWrapper.classList.add("lg:pl-64");
-            } else {
-              overlay.classList.remove("opacity-0", "pointer-events-none");
-              document.body.classList.add("overflow-hidden");
-            }
-          } else {
-            // Collapse
-            sidebar.classList.add("-translate-x-full");
-            if (window.innerWidth >= 1024) {
-              // lg screens
-              mainWrapper.classList.remove("lg:pl-64");
-            } else {
-              overlay.classList.add("opacity-0", "pointer-events-none");
-              document.body.classList.remove("overflow-hidden");
-            }
-          }
-        }
-
-        menuBtn.addEventListener("click", toggleSidebar);
-        overlay.addEventListener("click", toggleSidebar);
-
-        // Handle window resize to keep consistent visual behavior
-        window.addEventListener("resize", () => {
-          if (window.innerWidth >= 1024) {
-            sidebar.classList.remove("-translate-x-full");
-            mainWrapper.classList.add("lg:pl-64");
-            overlay.classList.add("opacity-0", "pointer-events-none");
-            document.body.classList.remove("overflow-hidden");
-          } else {
-            sidebar.classList.add("-translate-x-full");
-            mainWrapper.classList.remove("lg:pl-64");
-            overlay.classList.add("opacity-0", "pointer-events-none");
-            document.body.classList.remove("overflow-hidden");
-          }
-        });
-      });
-    </script> -->
-
-
-
-    <!-- <script src="/js/utils/toast.js"></script>
-    <script src="/js/utils/confirm-modal.js"></script> -->
-
-<!-- <script>
-document.addEventListener("DOMContentLoaded", () => {
-
-    const sidebar = document.getElementById("admin-sidebar");
-    const overlay = document.getElementById("sidebar-overlay");
-    const menuBtn = document.getElementById("mobile-menu-btn");
-
-    function openSidebar() {
-        sidebar.classList.remove("-translate-x-full");
-        overlay.classList.remove("opacity-0", "pointer-events-none");
-        document.body.classList.add("overflow-hidden");
-    }
-
-    function closeSidebar() {
-        sidebar.classList.add("-translate-x-full");
-        overlay.classList.add("opacity-0", "pointer-events-none");
-        document.body.classList.remove("overflow-hidden");
-    }
-
-    if (window.innerWidth < 1024) {
-        closeSidebar();
-    } else {
-        sidebar.classList.remove("-translate-x-full");
-    }
-
-    menuBtn.addEventListener("click", () => {
-        if (window.innerWidth >= 1024) return;
-
-        if (sidebar.classList.contains("-translate-x-full")) {
-            openSidebar();
-        } else {
-            closeSidebar();
-        }
-    });
-
-    overlay.addEventListener("click", closeSidebar);
-
-    window.addEventListener("resize", () => {
-        if (window.innerWidth >= 1024) {
-            sidebar.classList.remove("-translate-x-full");
-            overlay.classList.add("opacity-0", "pointer-events-none");
-            document.body.classList.remove("overflow-hidden");
-        } else {
-            closeSidebar();
-        }
-    });
-
-});
-</script> -->
 
 
 <script>
@@ -383,22 +317,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const overlay = document.getElementById("sidebar-overlay");
     const menuBtn = document.getElementById("mobile-menu-btn");
     const wrapper = document.getElementById("admin-main-wrapper");
-
-    // function desktopLayout() {
-    //     sidebar.classList.remove("-translate-x-full");
-    //     wrapper.classList.add("lg:ml-64");
-    //     overlay.classList.add("opacity-0", "pointer-events-none");
-    //     document.body.classList.remove("overflow-hidden");
-    // }
-
-    // function mobileClose() {
-    //     sidebar.classList.add("-translate-x-full");
-    //     wrapper.classList.remove("lg:ml-64");
-    //     overlay.classList.add("opacity-0", "pointer-events-none");
-    //     document.body.classList.remove("overflow-hidden");
-    // }
-
-
 
     function desktopLayout() {
     sidebar.classList.remove("-translate-x-full");

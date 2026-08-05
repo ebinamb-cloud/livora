@@ -93,10 +93,14 @@ exports.passAdminToViews = async (req, res, next) => {
 
   res.locals.success_msg = req.session?.success_msg || null;
   res.locals.error_msg = req.session?.error_msg || null;
+  res.locals.validationErrors = req.session?.validationErrors || [];
+  res.locals.oldInput = req.session?.oldInput || {};
 
   if (req.session) {
     delete req.session.success_msg;
     delete req.session.error_msg;
+    delete req.session.validationErrors;
+    delete req.session.oldInput;
   }
 
   next();

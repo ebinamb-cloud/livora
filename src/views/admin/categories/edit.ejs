@@ -1,0 +1,340 @@
+<!-- Cropper.js Library -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
+<%
+  function getError(field) {
+    if (typeof validationErrors !== 'undefined' && Array.isArray(validationErrors)) {
+      const err = validationErrors.find(e => e.path === field || e.param === field);
+      return err ? err.msg : null;
+    }
+    return null;
+  }
+%>
+
+<div class="max-w-3xl mx-auto space-y-6">
+  <!-- Header -->
+  <div class="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+    <div class="flex items-center gap-3">
+      <a href="/admin/categories" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+      </a>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight font-serif">Edit Category</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Update details for "<%= category.name %>"</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Form -->
+  <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-100 shadow-sm">
+    <form
+      id="edit-category-form"
+      action="/admin/categories/edit/<%= category._id %>"
+      method="POST"
+      enctype="multipart/form-data"
+      class="space-y-6"
+    >
+      <!-- Category Name -->
+      <div>
+        <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+          Category Name <span class="text-rose-500">*</span>
+        </label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          value="<%= typeof oldInput !== 'undefined' && oldInput.name !== undefined ? oldInput.name : category.name %>"
+          placeholder="e.g. Bridal Lehengas"
+          class="w-full px-4 py-3 bg-slate-50 border <%= getError('name') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+        />
+        <p id="name-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+          <%= getError('name') || '' %>
+        </p>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label for="description" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+          Description <span class="text-rose-500">*</span>
+        </label>
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          placeholder="Describe what products belong to this category..."
+          class="w-full px-4 py-3 bg-slate-50 border <%= getError('description') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all resize-y"
+        ><%= typeof oldInput !== 'undefined' && oldInput.description !== undefined ? oldInput.description : category.description %></textarea>
+        <p id="description-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+          <%= getError('description') || '' %>
+        </p>
+      </div>
+
+      <!-- Status & Category Image Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <!-- Status -->
+        <div>
+          <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Status <span class="text-rose-500">*</span>
+          </label>
+          <%
+            const currentStatus = typeof oldInput !== 'undefined' && oldInput.status !== undefined
+              ? oldInput.status
+              : (category.isListed ? 'active' : 'inactive');
+          %>
+          <select
+            id="status"
+            name="status"
+            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8] focus:bg-white transition-all"
+          >
+            <option value="active" <%= currentStatus === 'active' ? 'selected' : '' %>>Active (Listed)</option>
+            <option value="inactive" <%= currentStatus === 'inactive' ? 'selected' : '' %>>Inactive (Unlisted)</option>
+          </select>
+          <p id="status-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('status') || '' %>
+          </p>
+        </div>
+
+        <!-- Image Upload -->
+        <div>
+          <label for="categoryImage" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Replace Image <span class="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <input
+            type="file"
+            id="categoryImage"
+            name="categoryImage"
+            accept="image/jpeg,image/png,image/webp,image/jpg"
+            onchange="previewImage(this)"
+            class="w-full text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#F6F3FF] file:text-[#7C6AD8] hover:file:bg-[#7C6AD8]/15 cursor-pointer"
+          />
+          <p id="image-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('categoryImage') || '' %>
+          </p>
+        </div>
+      </div>
+
+      <!-- Current & Replacement Image Preview Container -->
+      <div class="pt-2">
+        <span class="block text-xs font-semibold text-slate-500 mb-2">Image Preview:</span>
+        <div class="flex items-center gap-4">
+          <% if (category.image) { %>
+            <div class="space-y-1">
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Current Image</span>
+              <div class="w-32 h-32 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-50">
+                <img id="current-image" src="<%= category.image %>" alt="<%= category.name %>" class="w-full h-full object-cover" />
+              </div>
+            </div>
+          <% } %>
+
+          <div id="image-preview-wrapper" class="hidden space-y-1">
+            <span class="text-[10px] uppercase font-bold text-[#7C6AD8] block">New Image Preview</span>
+            <div class="w-32 h-32 rounded-2xl overflow-hidden border-2 border-[#7C6AD8] shadow-sm bg-slate-50">
+              <img id="image-preview" src="#" alt="New Preview" class="w-full h-full object-cover" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <a
+          href="/admin/categories"
+          class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-sm transition-colors"
+        >
+          Cancel
+        </a>
+        <button
+          type="submit"
+          id="submit-btn"
+          class="px-6 py-2.5 bg-[#7C6AD8] hover:bg-[#6b58ce] text-white rounded-xl font-medium text-sm transition-colors shadow-md shadow-[#7C6AD8]/20 focus:outline-none"
+        >
+          Update Category
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Cropper.js Modal -->
+<div id="cropper-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
+  <div class="bg-white rounded-2xl p-6 max-w-2xl w-full mx-4 shadow-2xl flex flex-col max-h-[90vh] space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+      <h3 class="font-bold text-slate-900 text-lg">Crop & Adjust Category Image</h3>
+      <button type="button" onclick="closeCropperModal()" class="text-slate-400 hover:text-slate-600">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Cropper Image Container -->
+    <div class="flex-1 min-h-0 overflow-hidden rounded-xl bg-slate-900 flex items-center justify-center">
+      <img id="cropper-image" src="#" alt="Crop target" class="max-w-full max-h-full" />
+    </div>
+
+    <!-- Cropper Tools (Zoom, Rotate) -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 pt-3 shrink-0">
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="cropper.zoom(0.1)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
+          <span>Zoom +</span>
+        </button>
+        <button type="button" onclick="cropper.zoom(-0.1)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
+          <span>Zoom -</span>
+        </button>
+        <button type="button" onclick="cropper.rotate(-90)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
+          <span>Rotate ↺</span>
+        </button>
+        <button type="button" onclick="cropper.rotate(90)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
+          <span>Rotate ↻</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="closeCropperModal()" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-200">
+          Cancel
+        </button>
+        <button type="button" onclick="saveCroppedImage()" class="px-5 py-2 bg-[#7C6AD8] text-white rounded-xl text-xs font-semibold hover:bg-[#6b58ce] shadow-sm">
+          Save Crop
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cropper = null;
+  let croppedBlob = null;
+
+  function previewImage(input) {
+    const wrapper = document.getElementById('image-preview-wrapper');
+    const preview = document.getElementById('image-preview');
+    const errEl = document.getElementById('image-error');
+
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+
+      if (!validTypes.includes(file.type)) {
+        errEl.textContent = 'Only JPG, JPEG, PNG and WEBP file types are allowed.';
+        input.value = '';
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        errEl.textContent = 'File size must not exceed 5MB.';
+        input.value = '';
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      errEl.textContent = '';
+      const imgEl = document.getElementById('cropper-image');
+      const modal = document.getElementById('cropper-modal');
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        imgEl.src = e.target.result;
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+
+        if (cropper) {
+          cropper.destroy();
+        }
+
+        cropper = new Cropper(imgEl, {
+          aspectRatio: 1,
+          viewMode: 1,
+          autoCropArea: 0.9,
+          background: false
+        });
+      };
+      reader.readAsDataURL(file);
+    } else {
+      wrapper.classList.add('hidden');
+    }
+  }
+
+  function saveCroppedImage() {
+    if (!cropper) return;
+
+    const canvas = cropper.getCroppedCanvas({
+      width: 800,
+      height: 800
+    });
+
+    canvas.toBlob(function(blob) {
+      croppedBlob = blob;
+      const preview = document.getElementById('image-preview');
+      const wrapper = document.getElementById('image-preview-wrapper');
+
+      const imgUrl = URL.createObjectURL(blob);
+      preview.src = imgUrl;
+      wrapper.classList.remove('hidden');
+
+      closeCropperModal();
+    }, 'image/jpeg', 0.9);
+  }
+
+  function closeCropperModal() {
+    const modal = document.getElementById('cropper-modal');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    if (cropper) {
+      cropper.destroy();
+      cropper = null;
+    }
+    if (!croppedBlob) {
+      document.getElementById('categoryImage').value = '';
+    }
+  }
+
+  document.getElementById('edit-category-form').addEventListener('submit', function(e) {
+    let isValid = true;
+
+    const nameInput = document.getElementById('name');
+    const nameErr = document.getElementById('name-error');
+    const nameVal = nameInput.value.trim();
+
+    if (!nameVal) {
+      nameErr.textContent = 'Category name is required.';
+      isValid = false;
+    } else if (nameVal.length < 2 || nameVal.length > 50) {
+      nameErr.textContent = 'Category name must be between 2 and 50 characters.';
+      isValid = false;
+    } else {
+      nameErr.textContent = '';
+    }
+
+    const descInput = document.getElementById('description');
+    const descErr = document.getElementById('description-error');
+    const descVal = descInput.value.trim();
+
+    if (!descVal) {
+      descErr.textContent = 'Description is required.';
+      isValid = false;
+    } else if (descVal.length < 5 || descVal.length > 500) {
+      descErr.textContent = 'Description must be between 5 and 500 characters.';
+      isValid = false;
+    } else {
+      descErr.textContent = '';
+    }
+
+    if (!isValid) {
+      e.preventDefault();
+      return false;
+    }
+
+    if (croppedBlob) {
+      const dt = new DataTransfer();
+      const croppedFile = new File([croppedBlob], 'category-image.jpg', { type: 'image/jpeg' });
+      dt.items.add(croppedFile);
+      document.getElementById('categoryImage').files = dt.files;
+    }
+
+    const submitBtn = document.getElementById('submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.innerText = 'Updating...';
+  });
+</script>
