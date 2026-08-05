@@ -20,7 +20,7 @@ const { sendJsonSuccess, sendJsonError } = require('../utils/httpHelpers');
 
 
 exports.getProfile = catchAsync(async (req, res, next) => {
-  const user = await userService.findById(req.session.userId);
+  const user = await userService.findById(req.user._id);
 
   if (!user) {
     return res.redirect('/login');
@@ -92,7 +92,7 @@ exports.getProfile = catchAsync(async (req, res, next) => {
 
 
 exports.getEditProfile = catchAsync(async (req, res) => {
-  const user = await userService.findById(req.session.userId);
+  const user = await userService.findById(req.user._id);
 
   if (!user) {
     return res.redirect('/login');
@@ -141,11 +141,7 @@ exports.postEditProfile = catchAsync(async (req, res, next) => {
   }
 
   try {
-    const user = await profileService.updateProfile(req.session.userId, updateData, req.file);
-    
-    if (updateData.email) {
-      req.session.userEmail = updateData.email;
-    }
+    await profileService.updateProfile(req.user._id, updateData, req.file);
 
     delete req.session.verifiedEmail;
     req.session.success_msg = 'Profile updated successfully.';
@@ -206,7 +202,7 @@ exports.postEditProfile = catchAsync(async (req, res, next) => {
 
 
 exports.getChangePassword = catchAsync(async (req, res) => {
-  const user = await userService.findById(req.session.userId);
+  const user = await userService.findById(req.user._id);
 
   if (!user) {
     return res.redirect('/login');
@@ -301,11 +297,11 @@ exports.postChangePassword = catchAsync(async (req, res, next) => {
   const { currentPassword, newPassword } = req.body;
 
   try {
-    const user = await userService.findById(req.session.userId);
+    const user = await userService.findById(req.user._id);
     const isCreating = !user.password;
 
     await profileService.changePassword(
-      req.session.userId,
+      req.user._id,
       currentPassword,
       newPassword
     );
@@ -318,13 +314,16 @@ exports.postChangePassword = catchAsync(async (req, res, next) => {
       ? 'Password created successfully.'
       : 'Password updated successfully.';
 
-    return res.redirect('/profile');
+    return req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect('/profile');
+    });
 
   } catch (error) {
     if (error.isOperational) {
       req.session.error_msg = error.message;
       req.session.oldInput = req.body;
-      req.session.validationErrors = []; // Prevent old validation errors from showing again
+      req.session.validationErrors = [];
 
       return res.redirect('/profile/change-password');
     }
@@ -334,11 +333,8 @@ exports.postChangePassword = catchAsync(async (req, res, next) => {
 });
 
 exports.getEditEmail = catchAsync(async (req, res, next) => {
-  const user = await userService.findById(req.session.userId);
+  const user = await userService.findById(req.user._id);
   if (!user) return res.redirect('/login');
-
-  
-  // delete req.session.editEmail;
 
   res.render('user/profile/edit-email', {
     title: 'Edit Email - Livora',
@@ -347,7 +343,7 @@ exports.getEditEmail = catchAsync(async (req, res, next) => {
 });
 
 exports.sendCurrentEmailOtp = catchAsync(async (req, res, next) => {
-  const user = await userService.findById(req.session.userId);
+  const user = await userService.findById(req.user._id);
   if (!user) return sendJsonError(res, 'User not found.', 404);
 
   // Prevent simultaneous OTP requests
@@ -417,7 +413,7 @@ exports.checkEmailAvailability = catchAsync(async (req, res, next) => {
     return sendJsonError(res, 'Invalid email format.', 400);
   }
 
-  const user = await userService.findById(req.session.userId);
+  const user = await userService.findById(req.user._id);
   if (email.toLowerCase() === user.email.toLowerCase()) {
     return sendJsonError(res, 'New email cannot be the same as your current email.', 400);
   }
@@ -447,7 +443,7 @@ exports.sendNewEmailOtp = catchAsync(async (req, res, next) => {
     return sendJsonError(res, 'Please wait before requesting another code.', 429);
   }
 
-  const user = await userService.findById(req.session.userId);
+  const user = await userService.findById(req.user._id);
   if (newEmail.toLowerCase() === user.email.toLowerCase()) {
     return sendJsonError(res, 'New email cannot be the same as your current email.', 400);
   }
@@ -525,7 +521,7 @@ exports.resendEditEmailOtp = catchAsync(async (req, res, next) => {
   const otpExpiry = otpService.generateOtpExpiry(2);
 
   if (step === 'current') {
-    const user = await userService.findById(req.session.userId);
+    const user = await userService.findById(req.user._id);
     flow.currentOtp = otp;
     flow.currentOtpExpiry = otpExpiry;
     await emailService.sendEmailChangeOtp(user.email, otp);

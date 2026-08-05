@@ -11,10 +11,6 @@ document.addEventListener('DOMContentLoaded', () => {
   
   const verifyUrl = form.getAttribute('data-verify-url') || '/verify-otp';
   const resendUrl = form.getAttribute('data-resend-url') || '/resend-otp';
-  const resendCountKey = 'otpResendCount';
-  
-  const DURATION = 120; // 2 minutes
-  const MAX_RESEND = 3;
 
   // Autofocus first box
   if (boxes.length > 0) boxes[0].focus();
@@ -55,16 +51,32 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Timer logic
-  let countdown;
+  let countdown = null;
+
+  function getExpiryTime() {
+    const raw = form.getAttribute('data-expiry');
+    if (!raw) return 0;
+    const num = Number(raw);
+    if (!isNaN(num) && num > 0) return num;
+    const dateNum = new Date(raw).getTime();
+    return isNaN(dateNum) ? 0 : dateNum;
+  }
 
   function startTimer() {
-    clearInterval(countdown);
-    let endTime = parseInt(form.getAttribute('data-expiry') || '0', 10);
+    if (countdown) {
+      clearInterval(countdown);
+      countdown = null;
+    }
 
+    const endTime = getExpiryTime();
     updateDisplay(endTime);
-    countdown = setInterval(() => {
-      updateDisplay(endTime);
-    }, 1000);
+
+    const now = Date.now();
+    if (endTime > now) {
+      countdown = setInterval(() => {
+        updateDisplay(endTime);
+      }, 1000);
+    }
   }
 
   function updateDisplay(endTime) {
@@ -72,22 +84,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const timeLeft = Math.max(0, Math.floor((endTime - now) / 1000));
     
     if (timeLeft <= 0) {
-      clearInterval(countdown);
+      if (countdown) {
+        clearInterval(countdown);
+        countdown = null;
+      }
       if (timerDisplay) timerDisplay.textContent = '00:00';
-      
-      let resendCount = parseInt(localStorage.getItem(resendCountKey) || '0');
-      if (resendCount < MAX_RESEND) {
-        if (resendBtn) {
-          resendBtn.disabled = false;
-          resendBtn.classList.remove('text-slate-300', 'cursor-not-allowed');
-          resendBtn.classList.add('text-[#7C6AD8]', 'hover:text-[#6853C3]', 'cursor-pointer');
-          resendBtn.textContent = 'Resend OTP';
-        }
-      } else {
-        if (resendBtn) {
-          resendBtn.disabled = true;
-          resendBtn.textContent = 'Max resend limit reached';
-        }
+      if (resendBtn) {
+        resendBtn.disabled = false;
+        resendBtn.classList.remove('text-slate-300', 'cursor-not-allowed');
+        resendBtn.classList.add('text-[#7C6AD8]', 'hover:text-[#6853C3]', 'cursor-pointer');
+        resendBtn.textContent = 'Resend OTP';
       }
     } else {
       const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
@@ -105,16 +111,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   startTimer();
 
+  // Permanently disables the resend button when the server-side limit is reached
+  function setResendLimitReached() {
+    if (!resendBtn) return;
+    resendBtn.disabled = true;
+    resendBtn.classList.add('text-slate-300', 'cursor-not-allowed');
+    resendBtn.classList.remove('text-[#7C6AD8]', 'hover:text-[#6853C3]', 'cursor-pointer');
+    resendBtn.textContent = 'Max resend limit reached';
+  }
+
   // Resend logic
   if (resendBtn) {
     resendBtn.addEventListener('click', async () => {
       if (resendBtn.disabled) return;
-      
-      let resendCount = parseInt(localStorage.getItem(resendCountKey) || '0');
-      if (resendCount >= MAX_RESEND) return;
 
       try {
         resendBtn.disabled = true;
+        resendBtn.classList.add('text-slate-300', 'cursor-not-allowed');
+        resendBtn.classList.remove('text-[#7C6AD8]', 'hover:text-[#6853C3]', 'cursor-pointer');
         resendBtn.textContent = 'Sending...';
 
         const res = await fetch(resendUrl, {
@@ -124,8 +138,6 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const data = await res.json();
         if (data.success) {
-          resendCount++;
-          localStorage.setItem(resendCountKey, resendCount.toString());
           if (data.otpExpiry) {
             form.setAttribute('data-expiry', data.otpExpiry.toString());
           }
@@ -136,13 +148,21 @@ document.addEventListener('DOMContentLoaded', () => {
             errorDiv.classList.remove('hidden');
           }
         } else {
+          if (data.resendLimitReached) {
+            // Permanent — do not re-enable the button
+            setResendLimitReached();
+          } else {
+            // Transient error — let user retry
+            resendBtn.disabled = false;
+            resendBtn.classList.remove('text-slate-300', 'cursor-not-allowed');
+            resendBtn.classList.add('text-[#7C6AD8]', 'hover:text-[#6853C3]', 'cursor-pointer');
+            resendBtn.textContent = 'Resend OTP';
+          }
           if (errorDiv) {
             errorDiv.textContent = data.message || 'Error requesting new OTP.';
             errorDiv.className = 'text-xs text-rose-500 font-medium text-center mt-2';
             errorDiv.classList.remove('hidden');
           }
-          resendBtn.disabled = false;
-          resendBtn.textContent = 'Resend OTP';
         }
       } catch (err) {
         if (errorDiv) {
@@ -151,6 +171,8 @@ document.addEventListener('DOMContentLoaded', () => {
           errorDiv.classList.remove('hidden');
         }
         resendBtn.disabled = false;
+        resendBtn.classList.remove('text-slate-300', 'cursor-not-allowed');
+        resendBtn.classList.add('text-[#7C6AD8]', 'hover:text-[#6853C3]', 'cursor-pointer');
         resendBtn.textContent = 'Resend OTP';
       }
     });
@@ -193,7 +215,6 @@ document.addEventListener('DOMContentLoaded', () => {
       
       if (data.success) {
         if (overlay) overlay.classList.remove('opacity-0', 'pointer-events-none');
-        localStorage.removeItem(resendCountKey);
         
         setTimeout(() => {
           window.location.href = data.redirectUrl || '/';
@@ -207,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
           verifyBtn.disabled = false;
           verifyBtn.innerHTML = 'VERIFY CODE';
         }
-        boxes[5].focus(); // keep focus on the last box or the first, let's say first or just don't clear. 
+        boxes[5].focus();
       }
     } catch (error) {
       if (errorDiv) {

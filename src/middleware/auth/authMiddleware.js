@@ -1,30 +1,56 @@
 const User = require('../../models/User');
 const { isAjaxRequest } = require('../../utils/httpHelpers');
 
-exports.isAuth = async (req, res, next) => {
-  if (req.path.startsWith('/admin')) {
-    return res.redirect('/admin/login'); 
-  }
+// ─── isAuthenticated (isAuth) ─────────────────────────────────────────────────
+// Verifies user session, loads user from DB, and blocks if account is blocked.
+// Sets req.user for downstream handlers.
 
-  if (req.session && req.session.isLoggedIn) {
+exports.isAuth = async (req, res, next) => {
+  if (req.session && req.session.isLoggedIn && req.session.userId) {
     try {
       const user = await User.findById(req.session.userId);
+
+      if (user && !user.isBlocked) {
+        req.user = user;
+        return next();
+      }
+
       if (user && user.isBlocked) {
         delete req.session.userId;
         delete req.session.userEmail;
         delete req.session.isLoggedIn;
-        return res.redirect('/login?blocked=true');
+        delete req.session.passport;
+
+        return req.session.save(() => {
+          if (isAjaxRequest(req)) {
+            return res.status(403).json({
+              success: false,
+              message: 'Your account has been blocked by the administrator.',
+              redirectUrl: '/login?blocked=true'
+            });
+          }
+          return res.redirect('/login?blocked=true');
+        });
       }
-      return next();
-    } catch(err) {
+
+      // User not found in DB — clear session
+      delete req.session.userId;
+      delete req.session.userEmail;
+      delete req.session.isLoggedIn;
+      delete req.session.passport;
+      await new Promise((resolve) => req.session.save(resolve));
+    } catch (err) {
       console.error('Error in isAuth:', err);
     }
   }
 
-  if (req.originalUrl && !req.originalUrl.includes('/login') && !req.originalUrl.includes('/signup')) {
-    if (req.session) {
-      req.session.returnTo = req.originalUrl;
-    }
+  // Not authenticated — save intended destination for post-login redirect
+  if (
+    req.originalUrl &&
+    !req.originalUrl.includes('/login') &&
+    !req.originalUrl.includes('/signup')
+  ) {
+    if (req.session) req.session.returnTo = req.originalUrl;
   }
 
   if (isAjaxRequest(req)) {
@@ -33,45 +59,45 @@ exports.isAuth = async (req, res, next) => {
 
   if (req.session) {
     req.session.error_msg = 'Please login to continue.';
+    return req.session.save(() => {
+      res.redirect('/login');
+    });
   }
-  res.redirect('/login');
+  return res.redirect('/login');
 };
 
 exports.isAuthenticated = exports.isAuth;
 
+// ─── isGuest ──────────────────────────────────────────────────────────────────
+// Blocks already-authenticated users from accessing guest-only pages (login, signup …)
+
 exports.isGuest = (req, res, next) => {
-  if (req.path.startsWith('/admin')) {
-    if (req.session && req.session.adminLoggedIn) {
-      return res.redirect('/admin/dashboard');
-    }
-  } else {
-    if (req.session && req.session.isLoggedIn) {
-      return res.redirect('/home');
-    }
+  if (req.session && req.session.isLoggedIn && req.session.userId) {
+    return res.redirect('/home');
   }
   next();
 };
 
+// ─── isNotBlocked ─────────────────────────────────────────────────────────────
 exports.isNotBlocked = async (req, res, next) => {
   next();
 };
 
-exports.passUserToViews = async (req, res, next) => {
-  if (req.originalUrl.startsWith('/admin')) {
-    return next();
-  }
+// ─── passUserToViews ─────────────────────────────────────────────────────────
+// Runs on every user-facing request.
+// Loads the full user document from the session into res.locals.user.
+// Also passes flash messages from session.
 
-  if (req.session && req.session.adminLoggedIn) {
-    res.locals.path = req.path;
-    res.locals.user = null;
-    res.locals.success_msg = null;
-    res.locals.error_msg   = null;
+exports.passUserToViews = async (req, res, next) => {
+  // Admin routes are handled by adminAuth middleware — skip here
+
+  if (req.originalUrl.startsWith('/admin')) {
     return next();
   }
 
   res.locals.path = req.path;
 
-  if (req.session && req.session.isLoggedIn) {
+  if (req.session && req.session.isLoggedIn && req.session.userId) {
     try {
       const user = await User.findById(req.session.userId);
 
@@ -79,23 +105,21 @@ exports.passUserToViews = async (req, res, next) => {
         delete req.session.userId;
         delete req.session.userEmail;
         delete req.session.isLoggedIn;
+        delete req.session.passport;
 
-        if (isAjaxRequest(req)) {
-          return res.status(403).json({
-            success: false,
-            message: 'Your account has been blocked by the administrator.',
-            redirectUrl: '/login?blocked=true'
-          });
-        }
-
-        return req.session.save((err) => {
-          if (err) console.error('Session save error (user blocked):', err);
-          res.redirect('/login?blocked=true');
+        return req.session.save(() => {
+          if (isAjaxRequest(req)) {
+            return res.status(403).json({
+              success: false,
+              message: 'Your account has been blocked by the administrator.',
+              redirectUrl: '/login?blocked=true'
+            });
+          }
+          return res.redirect('/login?blocked=true');
         });
       }
 
       res.locals.user = user || null;
-
     } catch (err) {
       console.error('Error in passUserToViews:', err);
       res.locals.user = null;
@@ -104,13 +128,21 @@ exports.passUserToViews = async (req, res, next) => {
     res.locals.user = null;
   }
 
-  res.locals.success_msg = req.session ? req.session.success_msg || null : null;
-  res.locals.error_msg = req.session ? req.session.error_msg || null : null;
+//   // Flash messages still live in session (temp state, not auth identity)
+//   res.locals.success_msg = req.session ? req.session.success_msg || null : null;
+//   res.locals.error_msg   = req.session ? req.session.error_msg   || null : null;
 
-  if (req.session) {
-    delete req.session.success_msg;
-    delete req.session.error_msg;
-  }
+//   if (req.session) {
+//     delete req.session.success_msg;
+//     delete req.session.error_msg;
+//   }
 
-  next();
+//   next();
+// };
+
+
+res.locals.success_msg = req.session?.success_msg || null;
+res.locals.error_msg = req.session?.error_msg || null;
+
+next();
 };

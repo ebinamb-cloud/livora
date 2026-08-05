@@ -1,8 +1,10 @@
 <%- include('../partials/header') %>
 
+<% if (typeof hideHeaderFooter === 'undefined' || !hideHeaderFooter) { %>
 <div class="max-w-7xl mx-auto px-4 pt-6" id="flash-container">
   <%- include('../partials/flash') %>
 </div>
+<% } %>
 
 <%- body %>
 

@@ -61,32 +61,22 @@ exports.sendOtpEmail = async (toEmail, otp) => {
   };
 
   try {
-    console.log(`[Signup Flow] Recipient email: ${toEmail}`);
-    console.log(`[Signup Flow] Generated OTP: ${otp}`);
-
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.log('==================================================');
-      console.log(`[DEVELOPMENT MODE] Nodemailer email credentials not set.`);
-      console.log(`To Verify: Use the code below on the OTP Page.`);
-      console.log(`Target Email: ${toEmail}`);
-      console.log(`Verification OTP Code: ${otp}`);
-      console.log('==================================================');
+      console.log(`Signup OTP: ${otp}`);
       return true;
     }
 
-    console.log(`[Signup Flow] Verifying SMTP transporter configuration...`);
-    try {
-      await transporter.verify();
-      console.log(`[Signup Flow] Transporter verification successful.`);
-    } catch (verifyError) {
-      console.error(`[Signup Flow] Transporter verification failed. Stack trace:`, verifyError.stack || verifyError);
-      throw new Error(`SMTP Transporter verification failed: ${verifyError.message}`);
-    }
+    await transporter.verify();
+    await transporter.sendMail(mailOptions);
 
-    console.log(`[Signup Flow] Sending OTP...`);
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[Signup Flow] Email sent successfully.`);
-    console.log(`[Signup Flow] Complete Nodemailer response:`, info);
+console.log("\n==============================");
+console.log("SIGNUP OTP");
+console.log(`From : ${process.env.EMAIL_USER}`);
+console.log(`To   : ${toEmail}`);
+console.log(`OTP  : ${otp}`);
+console.log("==============================\n");
+
+
     return true;
   } catch (err) {
     console.error(`[Signup Flow] Nodemailer error sending email to ${toEmail}:`, err.stack || err);
@@ -145,21 +135,23 @@ exports.sendResetPasswordOtpEmail = async (toEmail, otp) => {
   };
 
   try {
-    console.log(`[Reset Password Flow] Recipient email: ${toEmail}`);
-    console.log(`[Reset Password Flow] Generated OTP: ${otp}`);
-
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.log('==================================================');
-      console.log(`[DEVELOPMENT MODE] Nodemailer email credentials not set.`);
-      console.log(`Reset Password OTP for: ${toEmail}`);
-      console.log(`OTP Code: ${otp}`);
-      console.log('==================================================');
+      console.log(`Reset Password OTP: ${otp}`);
       return true;
     }
 
     await transporter.verify();
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[Reset Password Flow] Email sent successfully.`, info);
+    await transporter.sendMail(mailOptions);
+
+
+console.log("\n==============================");
+console.log("RESET PASSWORD OTP");
+console.log(`From : ${process.env.EMAIL_USER}`);
+console.log(`To   : ${toEmail}`);
+console.log(`OTP  : ${otp}`);
+console.log("==============================\n");
+
+
     return true;
   } catch (err) {
     console.error(`[Reset Password Flow] Nodemailer error sending email to ${toEmail}:`, err.stack || err);
@@ -217,21 +209,23 @@ exports.sendEmailChangeOtp = async (toEmail, otp) => {
   };
 
   try {
-    console.log(`[Email Change Flow] Recipient email: ${toEmail}`);
-    console.log(`[Email Change Flow] Generated OTP: ${otp}`);
-
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.log('==================================================');
-      console.log(`[DEVELOPMENT MODE] Nodemailer email credentials not set.`);
-      console.log(`Email Change OTP for: ${toEmail}`);
-      console.log(`OTP Code: ${otp}`);
-      console.log('==================================================');
+      console.log(`Email Change OTP: ${otp}`);
       return true;
     }
 
     await transporter.verify();
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[Email Change Flow] Email sent successfully.`, info);
+    await transporter.sendMail(mailOptions);
+    
+
+    console.log("\n==============================");
+console.log("EMAIL CHANGE OTP");
+console.log(`From : ${process.env.EMAIL_USER}`);
+console.log(`To   : ${toEmail}`);
+console.log(`OTP  : ${otp}`);
+console.log("==============================\n");
+
+
     return true;
   } catch (err) {
     console.error(`[Email Change Flow] Nodemailer error sending email to ${toEmail}:`, err.stack || err);

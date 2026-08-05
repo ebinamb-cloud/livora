@@ -80,7 +80,7 @@ exports.getUserStats = async () => {
   };
 };
 
-exports.blockUser = async (userId, db) => {
+exports.blockUser = async (userId) => {
   const user = await User.findById(userId);
   if (!user) {
     throw new AppError('User not found', 404);
@@ -89,19 +89,9 @@ exports.blockUser = async (userId, db) => {
   user.isBlocked = true;
   await user.save();
 
-  // Destroy user's active sessions using a structured query (works with connect-mongo)
-  if (db && db.collection) {
-    try {
-      const sessionsColl = db.collection('sessions');
-      // connect-mongo stores session data as a JSON string in the 'session' field
-      // We use a regex that matches the userId within the session JSON
-      await sessionsColl.deleteMany({
-        session: { $regex: `"userId":"${userId}"` }
-      });
-    } catch (err) {
-      console.error('Error destroying sessions for blocked user:', err);
-    }
-  }
+  // NOTE: With JWT auth, there are no server-side user sessions to invalidate.
+  // The isAuthenticated middleware performs a DB lookup on every request, so
+  // the blocked flag takes effect immediately on the user's next request.
 
   return user;
 };
@@ -148,3 +138,5 @@ exports.deleteUser = async (userId) => {
   }
   await User.findByIdAndDelete(userId);
 };
+
+

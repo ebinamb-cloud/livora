@@ -2,8 +2,7 @@ const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const User = require('../models/User');
 
-// Configure Google Strategy
-const clientID = process.env.GOOGLE_CLIENT_ID || 'DUMMY_CLIENT_ID';
+ const clientID = process.env.GOOGLE_CLIENT_ID || 'DUMMY_CLIENT_ID';
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET || 'DUMMY_CLIENT_SECRET';
 
 if (clientID === 'DUMMY_CLIENT_ID' || clientSecret === 'DUMMY_CLIENT_SECRET') {
@@ -49,8 +48,6 @@ passport.use(new GoogleStrategy({
         return done(null, user);
       }
 
-      // 3. Create a brand new user
-      // Retrieve referral if stored in session prior to Google Redirect
       const sessionReferral = req.session.referralCode;
       let referredBy = null;
 
@@ -75,7 +72,7 @@ passport.use(new GoogleStrategy({
 
       await newUser.save();
       
-      // Clear referral from session
+      
       delete req.session.referralCode;
 
       return done(null, newUser);

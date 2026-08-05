@@ -40,7 +40,6 @@ exports.processReferral = async (referralCode, newUserId) => {
     const newUser = await User.findById(newUserId);
     if (!newUser) return;
 
-    // Standard referral bonus logic
     const signupBonus = 50; 
     const referrerBonus = 100;
 

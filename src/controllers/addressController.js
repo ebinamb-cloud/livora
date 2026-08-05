@@ -26,7 +26,7 @@ exports.getAddAddressPage = (req, res) => {
 };
 
 exports.getEditAddressPage = catchAsync(async (req, res, next) => {
-  const address = await addressService.getAddressById(req.params.id, req.session.userId);
+  const address = await addressService.getAddressById(req.params.id, req.user._id);
   
   const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
@@ -51,7 +51,7 @@ exports.getEditAddressPage = catchAsync(async (req, res, next) => {
 });
 
 exports.getAddresses = catchAsync(async (req, res, next) => {
-  const addresses = await addressService.getAddresses(req.session.userId);
+  const addresses = await addressService.getAddresses(req.user._id);
   
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
@@ -76,7 +76,7 @@ exports.postAddAddress = catchAsync(async (req, res, next) => {
     return res.redirect('/address/new');
   }
 
-  await addressService.createAddress(req.session.userId, {
+  await addressService.createAddress(req.user._id, {
     fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault
   });
 
@@ -95,7 +95,7 @@ exports.postEditAddress = catchAsync(async (req, res, next) => {
     return res.redirect(`/address/edit/${addressId}`);
   }
 
-  await addressService.updateAddress(addressId, req.session.userId, {
+  await addressService.updateAddress(addressId, req.user._id, {
     fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault
   });
 
@@ -104,14 +104,14 @@ exports.postEditAddress = catchAsync(async (req, res, next) => {
 });
 
 exports.postDeleteAddress = catchAsync(async (req, res, next) => {
-  await addressService.deleteAddress(req.params.id, req.session.userId);
+  await addressService.deleteAddress(req.params.id, req.user._id);
   
   req.session.success_msg = 'Address deleted successfully.';
   res.redirect('/address');
 });
 
 exports.postSetDefaultAddress = catchAsync(async (req, res, next) => {
-  await addressService.setDefaultAddress(req.params.id, req.session.userId);
+  await addressService.setDefaultAddress(req.params.id, req.user._id);
 
   req.session.success_msg = 'Default address updated.';
   res.redirect('/address');
