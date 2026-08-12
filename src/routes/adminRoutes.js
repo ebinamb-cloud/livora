@@ -36,13 +36,10 @@ const {
 const nocache = require('../middleware/security/nocache');
 const validateRequest = require('../middleware/validation/validateRequest');
 
+// Apply common security & view-locals middleware
 router.use(nocache, passAdminToViews);
 
-// Auth & Dashboard
-router.get('/', isAdminAuth, (req, res) => {
-  res.redirect('/admin/dashboard');
-});
-
+// ─── Guest Routes (Unprotected) ─────────────────────────────────────────────
 router.get('/login', isAdminGuest, adminController.getLogin);
 router.post('/login', isAdminGuest, adminLoginValidation, validateRequest('/admin/login'), adminController.postLogin);
 
@@ -53,34 +50,46 @@ router.get('/verify-otp', isAdminGuest, adminController.getVerifyOtp);
 router.post('/verify-otp', isAdminGuest, adminVerifyOtpValidation, validateRequest(), adminController.verifyOtp);
 router.post('/resend-otp', isAdminGuest, adminController.resendOtp);
 
-router.get('/reset-password', isAdminGuest, adminController.getResetPassword);
+router.get('/reset-password', isAdminGuest, adminResetPasswordValidation, validateRequest('/admin/reset-password'), adminController.getResetPassword);
 router.post('/reset-password', isAdminGuest, adminResetPasswordValidation, validateRequest('/admin/reset-password'), adminController.postResetPassword);
 
-router.get('/logout', isAdminAuth, adminController.logout);
-router.get('/dashboard', isAdminAuth, adminController.getDashboard);
+
+// ─── Protected Routes (Router-Level Authentication Middleware) ─────────────
+router.use(isAdminAuth);
+
+// Root & Dashboard
+router.get('/', (req, res) => res.redirect('/admin/dashboard'));
+router.get('/logout', adminController.logout);
+router.get('/dashboard', adminController.getDashboard);
 
 // User Management
-router.get('/users', isAdminAuth, adminController.getUsers);
-router.patch('/users/:id/block', isAdminAuth, adminUserActionValidation, validateRequest(), adminController.blockUser);
-router.patch('/users/:id/unblock', isAdminAuth, adminUserActionValidation, validateRequest(), adminController.unblockUser);
+router.get('/users', adminController.getUsers);
+router.patch('/users/:id/block', adminUserActionValidation, validateRequest(), adminController.blockUser);
+router.patch('/users/:id/unblock', adminUserActionValidation, validateRequest(), adminController.unblockUser);
 
 // ─── Category Management ───────────────────────────────────────────────────
-router.get('/categories', isAdminAuth, categoryController.getCategories);
-router.get('/categories/add', isAdminAuth, categoryController.getAddCategory);
-router.post('/categories/add', isAdminAuth, uploadCategoryImage, addCategoryValidation, validateRequest('/admin/categories/add'), categoryController.postAddCategory);
-router.get('/categories/edit/:id', isAdminAuth, categoryController.getEditCategory);
-router.post('/categories/edit/:id', isAdminAuth, uploadCategoryImage, editCategoryValidation, validateRequest(), categoryController.postEditCategory);
-router.post('/categories/delete/:id', isAdminAuth, categoryController.softDeleteCategory);
-router.post('/categories/restore/:id', isAdminAuth, categoryController.restoreCategory);
+router.get('/categories', categoryController.getCategories);
+router.get('/categories/add', categoryController.getAddCategory);
+router.post('/categories/add', uploadCategoryImage, addCategoryValidation, validateRequest('/admin/categories/add'), categoryController.postAddCategory);
+router.get('/categories/edit/:id', categoryController.getEditCategory);
+router.post('/categories/edit/:id', uploadCategoryImage, editCategoryValidation, validateRequest(), categoryController.postEditCategory);
+router.patch('/categories/:id/delete', categoryController.softDeleteCategory);
+router.post('/categories/delete/:id', categoryController.softDeleteCategory); // POST fallback for form submit
+router.patch('/categories/:id/restore', categoryController.restoreCategory);
+router.post('/categories/restore/:id', categoryController.restoreCategory); // POST fallback for form submit
 
 // ─── Product Management ────────────────────────────────────────────────────
-router.get('/products', isAdminAuth, productController.getProducts);
-router.get('/products/add', isAdminAuth, productController.getAddProduct);
-router.post('/products/add', isAdminAuth, uploadProductImages, addProductValidation, validateRequest('/admin/products/add'), productController.postAddProduct);
-router.get('/products/edit/:id', isAdminAuth, productController.getEditProduct);
-router.post('/products/edit/:id', isAdminAuth, uploadProductImages, editProductValidation, validateRequest(), productController.postEditProduct);
-router.post('/products/delete/:id', isAdminAuth, productController.softDeleteProduct);
-router.post('/products/restore/:id', isAdminAuth, productController.restoreProduct);
+router.get('/products', productController.getProducts);
+router.get('/products/add', productController.getAddProduct);
+router.post('/products/add', uploadProductImages, addProductValidation, validateRequest('/admin/products/add'), productController.postAddProduct);
+router.get('/products/edit/:id', productController.getEditProduct);
+router.post('/products/edit/:id', uploadProductImages, editProductValidation, productController.postEditProduct);
+
+// Semantic HTTP methods (PATCH for soft delete & restore with POST fallback)
+router.patch('/products/:id/delete', productController.softDeleteProduct);
+router.post('/products/delete/:id', productController.softDeleteProduct); // POST fallback for legacy forms
+router.patch('/products/:id/restore', productController.restoreProduct);
+router.post('/products/restore/:id', productController.restoreProduct); // POST fallback for legacy forms
 
 // 404 Fallback for admin
 router.use((req, res) => {

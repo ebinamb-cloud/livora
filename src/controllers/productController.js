@@ -1,79 +1,104 @@
-const Product = require('../models/Product');
 const Category = require('../models/Category');
+const productService = require('../services/productService');
 const { isAjaxRequest } = require('../utils/httpHelpers');
-const path = require('path');
-const fs = require('fs');
+const { validationResult } = require('express-validator');
 
-const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-
-// ── Sort helper ─────────────────────────────────────────────
-function getSortObject(sortKey) {
-  switch (sortKey) {
-    case 'oldest':    return { createdAt: 1 };
-    case 'name_asc':  return { name: 1 };
-    case 'name_desc': return { name: -1 };
-    case 'listed':    return { isListed: -1, createdAt: -1 };
-    case 'unlisted':  return { isListed: 1, createdAt: -1 };
-    case 'newest':
-    default:          return { createdAt: -1 };
-  }
-}
-
-// ── Normalize array body fields ──
 function toArray(val) {
   if (!val) return [];
   return Array.isArray(val) ? val : [val];
 }
 
-// GET /admin/products
+/**
+ * Parse flat variantRows from form body.
+ */
+function parseVariantRows(body) {
+  const colors  = toArray(body['variantRowColor[]']  || body.variantRowColor);
+  const fabrics = toArray(body['variantRowFabric[]'] || body.variantRowFabric);
+  const sizes   = toArray(body['variantRowSize[]']   || body.variantRowSize);
+  const stocks  = toArray(body['variantRowStock[]']  || body.variantRowStock);
+
+  const variantRows = [];
+  const len = Math.min(colors.length, fabrics.length, sizes.length);
+
+  for (let i = 0; i < len; i++) {
+    const color  = (colors[i]  || '').trim();
+    const fabric = (fabrics[i] || '').trim();
+    const size   = (sizes[i]   || '').trim();
+    const stock  = Math.max(0, parseInt(stocks[i] || '0', 10) || 0);
+
+    if (!color || !fabric || !size) continue;
+
+    const status = stock > 0 ? 'Active' : 'Out of Stock';
+    variantRows.push({ color, fabric, size, stock, status });
+  }
+
+  return variantRows;
+}
+
+/**
+ * Parse colorImages from form body + uploaded files.
+ */
+function parseColorImages(body, files) {
+  const colorMap = {};
+
+  if (Array.isArray(files)) {
+    files.forEach(f => {
+      const match = f.fieldname.match(/^colorImages_(\d+)$/);
+      if (match) {
+        const cIdx = match[1];
+        const colorName = (body[`colorImageColor_${cIdx}`] || '').trim();
+        if (colorName) {
+          if (!colorMap[colorName]) colorMap[colorName] = [];
+          colorMap[colorName].push('/uploads/products/' + f.filename);
+        }
+      }
+    });
+  }
+
+  Object.keys(body).forEach(key => {
+    const matchColorKey = key.match(/^colorImageColor_(\d+)$/);
+    if (matchColorKey) {
+      const cIdx = matchColorKey[1];
+      const colorName = (body[key] || '').trim();
+      if (colorName) {
+        const existing = toArray(body[`existingColorImages_${cIdx}[]`] || body[`existingColorImages_${cIdx}`]);
+        if (!colorMap[colorName]) colorMap[colorName] = [];
+        colorMap[colorName].push(...existing);
+      }
+    }
+  });
+
+  const colorImages = [];
+  Object.keys(colorMap).forEach(color => {
+    const images = Array.from(new Set(colorMap[color]));
+    colorImages.push({ color, images });
+  });
+
+  return colorImages;
+}
+
+// ── GET /admin/products ──────────────────────────────────────
 exports.getProducts = async (req, res) => {
   try {
-    const page = parseInt(req.query.page, 10) || 1;
+    const page  = parseInt(req.query.page, 10) || 1;
     const limit = 5;
-    const skip = (page - 1) * limit;
-    const search = (req.query.search || '').trim();
-    const sort = req.query.sort || 'newest';
+    const search      = (req.query.search || '').trim();
+    const sort        = req.query.sort || 'newest';
     const showDeleted = req.query.showDeleted === 'true';
 
-    const query = { isDeleted: showDeleted };
-
-    if (search) {
-      const searchRegex = new RegExp(escapeRegex(search), 'i');
-
-      const matchingCategories = await Category.find({
-        name: searchRegex,
-        isDeleted: false
-      }).select('_id');
-
-      const categoryIds = matchingCategories.map((c) => c._id);
-
-      query.$or = [
-        { name: searchRegex },
-        { brand: searchRegex },
-        { category: { $in: categoryIds } }
-      ];
-    }
-
-    const totalProducts = await Product.countDocuments(query);
-    const totalPages = Math.ceil(totalProducts / limit) || 1;
-
-    const products = await Product.find(query)
-      .populate('category', 'name')
-      .sort(getSortObject(sort))
-      .skip(skip)
-      .limit(limit);
+    const data = await productService.getProducts({ search, sort, showDeleted, page, limit });
 
     res.render('admin/products/index', {
       title: 'Product Management - Livora Admin',
-      products,
-      currentPage: page,
-      totalPages,
-      totalProducts,
+      products: data.products,
+      currentPage: data.currentPage,
+      totalPages: data.totalPages,
+      totalProducts: data.totalProducts,
       search,
       sort,
       showDeleted,
-      limit,
-      startIndex: skip,
+      limit: data.limit,
+      startIndex: data.skip,
       layout: 'layouts/admin-layout'
     });
   } catch (err) {
@@ -83,7 +108,7 @@ exports.getProducts = async (req, res) => {
   }
 };
 
-// GET /admin/products/add
+// ── GET /admin/products/add ──────────────────────────────────
 exports.getAddProduct = async (req, res) => {
   try {
     const categories = await Category.find({ isDeleted: false, isListed: true }).sort({ name: 1 });
@@ -99,54 +124,70 @@ exports.getAddProduct = async (req, res) => {
   }
 };
 
-// POST /admin/products/add
+// ── POST /admin/products/add ─────────────────────────────────
 exports.postAddProduct = async (req, res) => {
   try {
-    const { name, category, description, brand, price, offerPrice, stock, status } = req.body;
+    const { name, category, description, brand, price, offerPrice, status, stock } = req.body;
 
-    let imagePaths = [];
-    if (req.files && Array.isArray(req.files)) {
-      imagePaths = req.files.map(file => '/uploads/products/' + file.filename);
-    }
-
-    if (imagePaths.length < 3) {
-      req.session.error_msg = 'Please upload at least 3 product images.';
-      req.session.oldInput = req.body;
+    const variantRows = parseVariantRows(req.body);
+    if (variantRows.length === 0) {
+      req.session.error_msg = 'Add at least one variant combination.';
+      req.session.oldInput  = req.body;
       return res.redirect('/admin/products/add');
     }
 
-    const newProduct = new Product({
-      name: name.trim(),
+    const colorImages = parseColorImages(req.body, req.files || []);
+
+    // Extract unique colors from variant rows
+    const colorsSet = new Set();
+    variantRows.forEach(r => { if (r.color) colorsSet.add(r.color.trim()); });
+    const uniqueColors = Array.from(colorsSet);
+
+    for (const color of uniqueColors) {
+      const cImgObj = colorImages.find(c => (c.color || '').toLowerCase() === color.toLowerCase());
+      const count = cImgObj ? (cImgObj.images || []).length : 0;
+      if (count < 2 || count > 5) {
+        req.session.error_msg = `Color "${color}" requires between 2 and 5 images. Currently: ${count}`;
+        req.session.oldInput  = req.body;
+        return res.redirect('/admin/products/add');
+      }
+    }
+
+    const mainImages = (colorImages.length > 0 && colorImages[0].images.length > 0)
+      ? colorImages[0].images
+      : [];
+
+    const newProduct = await productService.createProduct({
+      name:        name.trim(),
       category,
       description: description.trim(),
-      brand: brand ? brand.trim() : 'Livora',
-      price: parseFloat(price),
-      offerPrice: offerPrice ? parseFloat(offerPrice) : 0,
-      stock: parseInt(stock, 10),
-      images: imagePaths,
-      colors: toArray(req.body['colors[]']),
-      sizes: toArray(req.body['sizes[]']),
-      fabrics: toArray(req.body['fabrics[]']),
-      isListed: status === 'active',
-      isDeleted: false
+      brand:       brand ? brand.trim() : 'Livora',
+      price:       parseFloat(price),
+      offerPrice:  offerPrice ? parseFloat(offerPrice) : 0,
+      stock:       parseInt(stock, 10) || 0,
+      images:      mainImages,
+      variantRows,
+      colorImages,
+      isListed:    status === 'active',
+      isDeleted:   false
     });
-
-    await newProduct.save();
 
     req.session.success_msg = `Product "${newProduct.name}" added successfully!`;
     res.redirect('/admin/products');
   } catch (err) {
     console.error('Error adding product:', err);
     req.session.error_msg = 'An error occurred while creating the product.';
-    req.session.oldInput = req.body;
+    req.session.oldInput  = req.body;
     res.redirect('/admin/products/add');
   }
 };
 
-// GET /admin/products/edit/:id
+// ── GET /admin/products/edit/:id ─────────────────────────────
 exports.getEditProduct = async (req, res) => {
   try {
-    const product = await Product.findOne({ _id: req.params.id, isDeleted: false }).populate('category');
+    // Fetch product with all necessary data (including variants and color images)
+    const product = await productService.getProductById(req.params.id);
+    console.log('EDIT PRODUCT FROM DB:', JSON.stringify(product, null, 2));
     if (!product) {
       req.session.error_msg = 'Product not found.';
       return res.redirect('/admin/products');
@@ -154,10 +195,17 @@ exports.getEditProduct = async (req, res) => {
 
     const categories = await Category.find({ isDeleted: false, isListed: true }).sort({ name: 1 });
 
+    // Extract variantRows and colorImages for the edit view
+    const variantRows = product.variantRows || [];
+    const colorImages = product.colorImages || [];
+
+    // Render edit page without side‑effects
     res.render('admin/products/edit', {
       title: 'Edit Product - Livora Admin',
       product,
       categories,
+      variantRows,
+      colorImages,
       layout: 'layouts/admin-layout'
     });
   } catch (err) {
@@ -167,53 +215,106 @@ exports.getEditProduct = async (req, res) => {
   }
 };
 
-// POST /admin/products/edit/:id
+// ── POST /admin/products/edit/:id ────────────────────────────
 exports.postEditProduct = async (req, res) => {
   try {
-    const product = await Product.findOne({ _id: req.params.id, isDeleted: false });
+    const product = await productService.getProductById(req.params.id);
     if (!product) {
       req.session.error_msg = 'Product not found.';
       return res.redirect('/admin/products');
     }
 
-    const { name, category, description, brand, price, offerPrice, stock, status } = req.body;
+    const categories = await Category.find({ isDeleted: false, isListed: true }).sort({ name: 1 });
 
-    let retainedImages = [];
-    if (req.body.existingImages) {
-      retainedImages = Array.isArray(req.body.existingImages)
-        ? req.body.existingImages
-        : [req.body.existingImages];
+    const errors = validationResult(req);
+    const variantRows = parseVariantRows(req.body);
+    const colorImages = parseColorImages(req.body, req.files || []);
+
+    // DEBUG: Log request body and files
+    console.log('EDIT PRODUCT BODY:', JSON.stringify(req.body, null, 2));
+    console.log('EDIT PRODUCT FILES:', req.files);
+
+    if (!errors.isEmpty()) {
+      // Preserve form state on validation failure
+      const oldInput = { ...req.body };
+      return res.status(400).render('admin/products/edit', {
+        title: 'Edit Product - Livora Admin',
+        product,
+        categories,
+        validationErrors: errors.array(),
+        oldInput,
+        variantRows,
+        colorImages,
+        error_msg: 'Please check the highlighted errors and try again.',
+        layout: 'layouts/admin-layout'
+      });
     }
 
-    let newImagePaths = [];
-    if (req.files && Array.isArray(req.files)) {
-      newImagePaths = req.files.map((file) => '/uploads/products/' + file.filename);
+    // Duplicate variant detection
+    if (productService.hasDuplicateVariantRows(variantRows)) {
+      const oldInput = { ...req.body };
+      return res.status(400).render('admin/products/edit', {
+        title: 'Edit Product - Livora Admin',
+        product,
+        categories,
+        validationErrors: [{ path: 'variants', msg: 'This variant combination already exists.' }],
+        oldInput,
+        variantRows,
+        colorImages,
+        error_msg: 'This variant combination already exists.',
+        layout: 'layouts/admin-layout'
+      });
     }
 
-    const finalImages = [...retainedImages, ...newImagePaths];
+    const { name, category, description, brand, price, offerPrice, status, stock } = req.body;
 
-    if (finalImages.length < 3) {
-      req.session.error_msg = 'A product must have at least 3 images.';
-      req.session.oldInput = req.body;
-      return res.redirect(`/admin/products/edit/${req.params.id}`);
+    // Validate color image counts per color
+    const colorsSet = new Set();
+    variantRows.forEach(r => { if (r.color) colorsSet.add(r.color.trim()); });
+    const uniqueColors = Array.from(colorsSet);
+
+    for (const color of uniqueColors) {
+      const cImgObj = colorImages.find(c => (c.color || '').toLowerCase() === color.toLowerCase());
+      const count = cImgObj ? (cImgObj.images || []).length : 0;
+      if (count < 2 || count > 5) {
+        return res.status(400).render('admin/products/edit', {
+          title: 'Edit Product - Livora Admin',
+          product,
+          categories,
+          validationErrors: [{ path: 'colorImages', msg: `Color "${color}" requires between 2 and 5 images. Currently: ${count}` }],
+          oldInput: { ...req.body },
+          variantRows,
+          colorImages,
+          error_msg: `Color "${color}" requires between 2 and 5 images. Currently: ${count}`,
+          layout: 'layouts/admin-layout'
+        });
+      }
     }
 
-    product.name = name.trim();
-    product.category = category;
-    product.description = description.trim();
-    product.brand = brand ? brand.trim() : 'Livora';
-    product.price = parseFloat(price);
-    product.offerPrice = offerPrice ? parseFloat(offerPrice) : 0;
-    product.stock = parseInt(stock, 10);
-    product.images = finalImages;
-    product.colors = toArray(req.body['colors[]']);
-    product.sizes = toArray(req.body['sizes[]']);
-    product.fabrics = toArray(req.body['fabrics[]']);
-    product.isListed = status === 'active';
+    const mainImages = (colorImages.length > 0 && colorImages[0].images.length > 0)
+      ? colorImages[0].images
+      : product.images;
 
-    await product.save();
+    // Prepare final data (do not inject defaults for missing arrays)
+    const finalProductData = {
+      name:         name.trim(),
+      category,
+      description:  description.trim(),
+      brand:        brand ? brand.trim() : 'Livora',
+      price:        parseFloat(price),
+      offerPrice:   offerPrice ? parseFloat(offerPrice) : 0,
+      stock:        parseInt(stock, 10) || 0,
+      images:       mainImages,
+      variantRows,
+      colorImages,
+      isListed:     status === 'active'
+    };
 
-    req.session.success_msg = `Product "${product.name}" updated successfully!`;
+    console.log('FINAL PRODUCT DATA:', JSON.stringify(finalProductData, null, 2));
+
+    const updatedProduct = await productService.updateProduct(req.params.id, finalProductData);
+
+    req.session.success_msg = `Product "${updatedProduct.name}" updated successfully!`;
     res.redirect('/admin/products');
   } catch (err) {
     console.error('Error updating product:', err);
@@ -222,10 +323,10 @@ exports.postEditProduct = async (req, res) => {
   }
 };
 
-// POST /admin/products/delete/:id (Soft Delete)
+// ── PATCH / POST /admin/products/delete/:id (Soft Delete) ────
 exports.softDeleteProduct = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await productService.softDeleteProduct(req.params.id);
     if (!product) {
       if (isAjaxRequest(req)) {
         return res.status(404).json({ success: false, message: 'Product not found.' });
@@ -233,10 +334,6 @@ exports.softDeleteProduct = async (req, res) => {
       req.session.error_msg = 'Product not found.';
       return res.redirect('/admin/products');
     }
-
-    product.isDeleted = true;
-    product.isListed = false;
-    await product.save();
 
     if (isAjaxRequest(req)) {
       return res.json({ success: true, message: `Product "${product.name}" deleted successfully.` });
@@ -254,10 +351,10 @@ exports.softDeleteProduct = async (req, res) => {
   }
 };
 
-// POST /admin/products/restore/:id
+// ── PATCH / POST /admin/products/restore/:id ─────────────────
 exports.restoreProduct = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await productService.restoreProduct(req.params.id);
     if (!product) {
       if (isAjaxRequest(req)) {
         return res.status(404).json({ success: false, message: 'Product not found.' });
@@ -266,23 +363,18 @@ exports.restoreProduct = async (req, res) => {
       return res.redirect('/admin/products');
     }
 
-    product.isDeleted = false;
-    product.isListed = true;
-    await product.save();
-
     if (isAjaxRequest(req)) {
       return res.json({ success: true, message: `Product "${product.name}" restored successfully.` });
     }
 
     req.session.success_msg = `Product "${product.name}" restored successfully.`;
-    res.redirect('/admin/products?showDeleted=true');
+    res.redirect('/admin/products');
   } catch (err) {
     console.error('Error restoring product:', err);
     if (isAjaxRequest(req)) {
       return res.status(500).json({ success: false, message: 'Server error while restoring product.' });
     }
     req.session.error_msg = 'Failed to restore product.';
-    res.redirect('/admin/products?showDeleted=true');
+    res.redirect('/admin/products');
   }
 };
-

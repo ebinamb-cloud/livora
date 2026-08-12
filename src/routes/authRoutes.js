@@ -3,7 +3,9 @@ const router   = express.Router();
 const passport = require('passport');
 
 const authController = require('../controllers/authController');
-
+const Product = require('../models/Product');
+const Wishlist = require('../models/Wishlist');
+const Category = require('../models/Category');
 const {
   signupValidation,
   loginValidation,
@@ -26,11 +28,42 @@ router.get('/', (req, res) => {
   res.redirect('/home');
 });
 
-router.get('/home', (req, res) => {
-  res.render('user/home', {
-    title: 'Livora - Luxury Bridal E-Commerce',
-    user: res.locals.user || null
-  });
+router.get('/home', async (req, res, next) => {
+  try {
+    // Fetch 3 latest listed and un-deleted products
+    const featuredProducts = await Product.find({ isDeleted: false, isListed: true })
+      .populate('category')
+      .sort({ createdAt: -1 })
+      .limit(3);
+
+    // Fetch active and listed categories for home page
+    const categories = await Category.find({ isDeleted: false, isListed: true }).lean();
+
+    // Self-healing check: populate variantStocks if empty
+    for (const prod of featuredProducts) {
+      if (!prod.variantStocks || prod.variantStocks.length === 0) {
+        await prod.save(); // pre-save hook will populate variantStocks
+      }
+    }
+
+    let wishlistProductIds = [];
+    if (res.locals.user) {
+      const wishlist = await Wishlist.findOne({ user: res.locals.user._id });
+      if (wishlist) {
+        wishlistProductIds = wishlist.products.map(pId => pId.toString());
+      }
+    }
+
+    res.render('user/home', {
+      title: 'Livora - Luxury Bridal E-Commerce',
+      featuredProducts,
+      categories,
+      wishlistProductIds,
+      user: res.locals.user || null
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 

@@ -77,7 +77,7 @@ exports.isAdminGuest = (req, res, next) => {
 };
 
 exports.passAdminToViews = async (req, res, next) => {
-  res.locals.path = req.path;
+  res.locals.path = req.originalUrl.split('?')[0];
   res.locals.admin = null;
 
   if (isAdminSessionActive(req)) {

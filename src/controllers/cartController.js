@@ -1,0 +1,422 @@
+const Cart = require('../models/Cart');
+const Product = require('../models/Product');
+const Wishlist = require('../models/Wishlist');
+const mongoose = require('mongoose');
+
+// Helper to calculate totals
+function calculateCartTotals(items) {
+  let subtotal = 0;
+  let productDiscount = 0;
+  let hasUnavailable = false;
+  let hasOutOfStock = false;
+  let validItemsCount = 0;
+
+  items.forEach((item) => {
+    const product = item.product;
+    if (
+      !product ||
+      product.isDeleted ||
+      !product.isListed ||
+      !product.category ||
+      product.category.isDeleted ||
+      !product.category.isListed
+    ) {
+      hasUnavailable = true;
+      return;
+    }
+
+    if (product.stock <= 0) {
+      hasOutOfStock = true;
+    }
+
+    validItemsCount += item.quantity;
+    const price = product.price || 0;
+    const offerPrice = product.offerPrice && product.offerPrice > 0 ? product.offerPrice : price;
+
+    subtotal += price * item.quantity;
+    if (price > offerPrice) {
+      productDiscount += (price - offerPrice) * item.quantity;
+    }
+  });
+
+  const effectiveSubtotal = subtotal - productDiscount;
+  const shipping = effectiveSubtotal > 0 && effectiveSubtotal < 5000 ? 150 : 0;
+  const grandTotal = Math.max(0, effectiveSubtotal + shipping);
+
+  return {
+    subtotal,
+    productDiscount,
+    effectiveSubtotal,
+    shipping,
+    grandTotal,
+    hasUnavailable,
+    hasOutOfStock,
+    canCheckout: !hasUnavailable && !hasOutOfStock && validItemsCount > 0
+  };
+}
+
+// Helper to get total cart item count
+function getCartCount(cart) {
+  if (!cart || !cart.items) return 0;
+  return cart.items.reduce((sum, item) => sum + item.quantity, 0);
+}
+
+// GET /cart
+exports.getCart = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    let cart = await Cart.findOne({ user: userId }).populate({
+      path: 'items.product',
+      populate: { path: 'category' }
+    });
+
+    if (!cart) {
+      cart = new Cart({ user: userId, items: [] });
+      await cart.save();
+    }
+
+    const totals = calculateCartTotals(cart.items);
+
+    res.render('user/cart', {
+      title: 'Shopping Cart - Livora',
+      cart,
+      totals,
+      user: res.locals.user
+    });
+  } catch (err) {
+    console.error('Error loading cart:', err);
+    req.session.error_msg = 'Failed to load shopping cart.';
+    res.redirect('/home');
+  }
+};
+
+// POST /cart/add
+exports.addToCart = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { productId, color, size, fabric } = req.body;
+    const requestedQuantity = parseInt(req.body.quantity, 10) || 1;
+
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: 'Invalid product.' });
+      }
+      req.session.error_msg = 'Invalid product selected.';
+      return res.redirect('/shop');
+    }
+
+    const product = await Product.findById(productId).populate('category');
+
+    // Cart Validation: Do not allow deleted/unlisted products or categories
+    if (
+      !product ||
+      product.isDeleted ||
+      !product.isListed ||
+      !product.category ||
+      product.category.isDeleted ||
+      !product.category.isListed
+    ) {
+      const msg = 'This product is currently unavailable.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg });
+      }
+      req.session.error_msg = msg;
+      return res.redirect('/shop');
+    }
+
+    // Validate variant selection if product has variants (using derived values)
+    const derivedColors = (product.colors && product.colors.length > 0) ? product.colors : [...new Set((product.variantStocks || []).map(v => v.color).filter(Boolean))];
+    const derivedSizes = (product.sizes && product.sizes.length > 0) ? product.sizes : [...new Set((product.variantStocks || []).map(v => v.size).filter(Boolean))];
+    const derivedFabrics = (product.fabrics && product.fabrics.length > 0) ? product.fabrics : [...new Set((product.variantStocks || []).map(v => v.fabric).filter(Boolean))];
+
+    const hasColors = derivedColors.length > 0;
+    const hasSizes = derivedSizes.length > 0;
+    const hasFabrics = derivedFabrics.length > 0;
+
+    if (hasColors && !color) {
+      const msg = 'Please select a color.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg, field: 'color' });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    if (hasSizes && !size) {
+      const msg = 'Please select a size.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg, field: 'size' });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    if (hasFabrics && !fabric) {
+      const msg = 'Please select a fabric.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg, field: 'fabric' });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    // Match by (productId, color, size, fabric) tuple
+    const variantColor = color || '';
+    const variantSize = size || '';
+    const variantFabric = fabric || '';
+
+    // Variant-wise stock check
+    let finalStock = product.stock;
+    if (product.variantStocks && product.variantStocks.length > 0) {
+      const match = product.variantStocks.find(
+        (v) =>
+          (v.color || '') === variantColor &&
+          (v.size || '') === variantSize &&
+          (v.fabric || '') === variantFabric
+      );
+      if (match) {
+        finalStock = match.stock;
+      } else {
+        finalStock = 0;
+      }
+    }
+
+    if (finalStock <= 0) {
+      const msg = 'Selected variant combination is out of stock.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    let cart = await Cart.findOne({ user: userId });
+    if (!cart) {
+      cart = new Cart({ user: userId, items: [] });
+    }
+
+    const existingIndex = cart.items.findIndex(
+      (item) =>
+        item.product.toString() === productId &&
+        (item.color || '') === variantColor &&
+        (item.size || '') === variantSize &&
+        (item.fabric || '') === variantFabric
+    );
+
+    const maxLimit = Math.min(5, finalStock);
+
+    if (existingIndex > -1) {
+      const currentQty = cart.items[existingIndex].quantity;
+      if (currentQty >= maxLimit) {
+        const msg = `Maximum available quantity (${maxLimit}) reached for this product.`;
+        if (req.xhr || req.headers.accept?.includes('application/json')) {
+          return res.status(400).json({ success: false, message: msg });
+        }
+        req.session.error_msg = msg;
+        return res.redirect('/cart');
+      }
+
+      const updatedQty = Math.min(currentQty + requestedQuantity, maxLimit);
+      cart.items[existingIndex].quantity = updatedQty;
+    } else {
+      const initialQty = Math.min(requestedQuantity, maxLimit);
+      cart.items.push({
+        product: productId,
+        quantity: initialQty,
+        color: variantColor || undefined,
+        size: variantSize || undefined,
+        fabric: variantFabric || undefined
+      });
+    }
+
+    await cart.save();
+
+    // Wishlist Integration: Automatically remove from wishlist after adding to cart
+    await Wishlist.updateOne(
+      { user: userId },
+      { $pull: { products: productId } }
+    );
+
+    const cartCount = getCartCount(cart);
+
+    if (req.xhr || req.headers.accept?.includes('application/json')) {
+      return res.json({
+        success: true,
+        message: 'Product added to your cart!',
+        cartCount
+      });
+    }
+
+    req.session.success_msg = 'Product added to your cart successfully!';
+    res.redirect('/cart');
+  } catch (err) {
+    console.error('Error adding to cart:', err);
+    if (req.xhr || req.headers.accept?.includes('application/json')) {
+      return res.status(500).json({ success: false, message: 'Server error while adding to cart.' });
+    }
+    req.session.error_msg = 'Failed to add product to cart.';
+    res.redirect('/shop');
+  }
+};
+
+// POST /cart/update
+exports.updateQuantity = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { productId, action, quantity: setQty, itemId } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({ success: false, message: 'Invalid product.' });
+    }
+
+    const product = await Product.findById(productId).populate('category');
+    if (!product || product.isDeleted || !product.isListed) {
+      return res.status(400).json({ success: false, message: 'Product is unavailable.' });
+    }
+
+    const cart = await Cart.findOne({ user: userId }).populate({
+      path: 'items.product',
+      populate: { path: 'category' }
+    });
+
+    if (!cart) {
+      return res.status(404).json({ success: false, message: 'Cart not found.' });
+    }
+
+    // Find item by _id if available (variant-aware), otherwise fall back to productId
+    let itemIndex = -1;
+    if (itemId) {
+      itemIndex = cart.items.findIndex(
+        (item) => item._id.toString() === itemId
+      );
+    } else {
+      itemIndex = cart.items.findIndex(
+        (item) => item.product._id.toString() === productId
+      );
+    }
+
+    if (itemIndex === -1) {
+      return res.status(404).json({ success: false, message: 'Item not found in cart.' });
+    }
+
+    let newQuantity = cart.items[itemIndex].quantity;
+    const maxLimit = Math.min(5, product.stock);
+
+    if (action === 'increment') {
+      if (newQuantity >= maxLimit) {
+        return res.status(400).json({
+          success: false,
+          message: `Maximum available quantity reached (${maxLimit}).`,
+          maxReached: true,
+          newQuantity,
+          maxLimit
+        });
+      }
+      newQuantity += 1;
+    } else if (action === 'decrement') {
+      if (newQuantity <= 1) {
+        return res.status(400).json({
+          success: false,
+          message: 'Quantity cannot be less than 1.'
+        });
+      }
+      newQuantity -= 1;
+    } else if (action === 'set' && setQty) {
+      const parsedQty = parseInt(setQty, 10);
+      if (isNaN(parsedQty) || parsedQty < 1) {
+        return res.status(400).json({ success: false, message: 'Invalid quantity.' });
+      }
+      if (parsedQty > maxLimit) {
+        return res.status(400).json({
+          success: false,
+          message: `Maximum available quantity is ${maxLimit}.`,
+          maxReached: true,
+          newQuantity: maxLimit,
+          maxLimit
+        });
+      }
+      newQuantity = parsedQty;
+    }
+
+    cart.items[itemIndex].quantity = newQuantity;
+    await cart.save();
+
+    const totals = calculateCartTotals(cart.items);
+    const itemPrice = product.offerPrice && product.offerPrice > 0 ? product.offerPrice : product.price;
+    const itemTotal = itemPrice * newQuantity;
+    const cartCount = getCartCount(cart);
+
+    return res.json({
+      success: true,
+      message: 'Cart updated.',
+      newQuantity,
+      itemTotal,
+      maxLimit,
+      isMaxLimit: newQuantity >= maxLimit,
+      isMinLimit: newQuantity <= 1,
+      cartCount,
+      totals
+    });
+  } catch (err) {
+    console.error('Error updating cart quantity:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update cart.' });
+  }
+};
+
+// POST /cart/remove
+exports.removeFromCart = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { productId, itemId } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: 'Invalid product.' });
+      }
+      req.session.error_msg = 'Invalid product.';
+      return res.redirect('/cart');
+    }
+
+    const cart = await Cart.findOne({ user: userId });
+    if (cart) {
+      // Remove by item _id if available (variant-aware), otherwise fall back to productId
+      if (itemId) {
+        cart.items = cart.items.filter(
+          (item) => item._id.toString() !== itemId
+        );
+      } else {
+        cart.items = cart.items.filter(
+          (item) => item.product.toString() !== productId
+        );
+      }
+      await cart.save();
+    }
+
+    if (req.xhr || req.headers.accept?.includes('application/json')) {
+      const updatedCart = await Cart.findOne({ user: userId }).populate({
+        path: 'items.product',
+        populate: { path: 'category' }
+      });
+      const totals = calculateCartTotals(updatedCart ? updatedCart.items : []);
+      const cartCount = getCartCount(updatedCart);
+
+      return res.json({
+        success: true,
+        message: 'Item removed from cart.',
+        totals,
+        cartCount
+      });
+    }
+
+    req.session.success_msg = 'Item removed from cart.';
+    res.redirect('/cart');
+  } catch (err) {
+    console.error('Error removing item from cart:', err);
+    if (req.xhr || req.headers.accept?.includes('application/json')) {
+      return res.status(500).json({ success: false, message: 'Failed to remove item.' });
+    }
+    req.session.error_msg = 'Failed to remove item from cart.';
+    res.redirect('/cart');
+  }
+};

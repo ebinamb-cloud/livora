@@ -1,0 +1,94 @@
+const { body, param, query } = require('express-validator');
+const mongoose = require('mongoose');
+
+exports.addToCartValidation = [
+  body('productId')
+    .notEmpty()
+    .withMessage('Product ID is required')
+    .bail()
+    .custom((value) => {
+      if (!mongoose.Types.ObjectId.isValid(value)) {
+        throw new Error('Invalid product ID format');
+      }
+      return true;
+    }),
+
+  body('quantity')
+    .optional()
+    .isInt({ min: 1, max: 5 })
+    .withMessage('Quantity must be an integer between 1 and 5'),
+
+  body('color')
+    .optional()
+    .trim()
+    .isString()
+    .withMessage('Color must be a string'),
+
+  body('size')
+    .optional()
+    .trim()
+    .isString()
+    .withMessage('Size must be a string'),
+
+  body('fabric')
+    .optional()
+    .trim()
+    .isString()
+    .withMessage('Fabric must be a string')
+];
+
+exports.updateCartValidation = [
+  body('productId')
+    .notEmpty()
+    .withMessage('Product ID is required')
+    .bail()
+    .custom((value) => {
+      if (!mongoose.Types.ObjectId.isValid(value)) {
+        throw new Error('Invalid product ID format');
+      }
+      return true;
+    }),
+
+  body('action')
+    .notEmpty()
+    .withMessage('Action is required')
+    .bail()
+    .isIn(['increment', 'decrement', 'set'])
+    .withMessage('Invalid quantity action'),
+
+  body('quantity')
+    .optional()
+    .isInt({ min: 1, max: 5 })
+    .withMessage('Quantity must be an integer between 1 and 5'),
+
+  body('itemId')
+    .optional()
+    .custom((value) => {
+      if (value && !mongoose.Types.ObjectId.isValid(value)) {
+        throw new Error('Invalid item ID format');
+      }
+      return true;
+    })
+];
+
+exports.removeFromCartValidation = [
+  body('productId')
+    .notEmpty()
+    .withMessage('Product ID is required')
+    .bail()
+    .custom((value) => {
+      if (!mongoose.Types.ObjectId.isValid(value)) {
+        throw new Error('Invalid product ID format');
+      }
+      return true;
+    }),
+
+  body('itemId')
+    .optional()
+    .custom((value) => {
+      if (value && !mongoose.Types.ObjectId.isValid(value)) {
+        throw new Error('Invalid item ID format');
+      }
+      return true;
+    })
+];

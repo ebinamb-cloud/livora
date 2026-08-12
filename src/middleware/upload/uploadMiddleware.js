@@ -78,8 +78,10 @@ exports.uploadCategoryImage = (req, res, next) => {
 };
 
 exports.uploadProductImages = (req, res, next) => {
-  const uploadArray = productUpload.array('productImages', 10);
-  uploadArray(req, res, function (err) {
+  // Use .any() so both 'productImages' and 'variantImages_N' fields
+  // (one per color-group index) are captured in a single multipart upload.
+  const uploadAny = productUpload.any();
+  uploadAny(req, res, function (err) {
     if (err instanceof multer.MulterError) {
       req.session.error_msg = 'Product images upload error: ' + err.message;
       const redirectPath = req.get('Referrer') || '/admin/products';

@@ -1,0 +1,178 @@
+<div class="bg-[#F6F3FF] min-h-screen py-8 sm:py-12">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="font-['Playfair_Display'] text-3xl sm:text-4xl font-normal text-slate-900">
+          My Wishlist
+        </h1>
+        <p class="text-slate-500 text-sm mt-1">Your saved luxury bridal pieces and accessories.</p>
+      </div>
+      <a href="/shop" class="text-sm font-semibold text-[#7C6AD8] hover:underline">
+        ‹ Back to Shop
+      </a>
+    </div>
+
+    <!-- Products Grid / Empty State -->
+    <% if (products && products.length > 0) { %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <% products.forEach(product => { %>
+          <% 
+            const hasOffer = product.offerPrice > 0 && product.offerPrice < product.price;
+            const displayPrice = hasOffer ? product.offerPrice : product.price;
+          %>
+          <div class="group bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl transition duration-300 flex flex-col justify-between" id="wishlist-item-<%= product._id %>">
+            <div>
+              <!-- Image Container -->
+              <div class="relative h-72 bg-slate-50 overflow-hidden">
+                <% if (product.images && product.images.length > 0) { %>
+                  <img src="<%= product.images[0] %>" alt="<%= product.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                <% } else { %>
+                  <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-6xl">L</div>
+                <% } %>
+
+                <!-- Remove Button -->
+                <button 
+                  onclick="removeFromWishlist('<%= product._id %>')" 
+                  class="absolute top-3 right-3 p-2 rounded-full bg-white/90 hover:bg-rose-50 text-slate-400 hover:text-rose-600 shadow-md backdrop-blur-sm transition"
+                  title="Remove from Wishlist"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Product Info -->
+              <div class="p-5 space-y-2">
+                <span class="text-[10px] uppercase font-bold tracking-wider text-[#7C6AD8]"><%= product.brand || 'Livora' %></span>
+                <a href="/shop/product/<%= product._id %>" class="block hover:text-[#7C6AD8] transition">
+                  <h3 class="text-slate-900 font-semibold text-sm line-clamp-1"><%= product.name %></h3>
+                </a>
+                <div class="flex items-center gap-2 pt-1">
+                  <span class="text-base font-bold text-slate-900">₹<%= displayPrice.toLocaleString('en-IN') %></span>
+                  <% if (hasOffer) { %>
+                    <span class="text-xs text-slate-400 line-through">₹<%= product.price.toLocaleString('en-IN') %></span>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="p-5 pt-0">
+              <% if (product.stock > 0) { %>
+                <button 
+                  onclick="addWishlistToCart('<%= product._id %>')"
+                  class="w-full bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-2.5 rounded-full text-xs font-semibold shadow-md shadow-[#7C6AD8]/20 transition flex items-center justify-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                  </svg>
+                  Add to Cart
+                </button>
+              <% } else { %>
+                <button 
+                  disabled 
+                  class="w-full bg-slate-100 text-slate-400 py-2.5 rounded-full text-xs font-semibold cursor-not-allowed text-center"
+                >
+                  Out of Stock
+                </button>
+              <% } %>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <!-- Empty Wishlist -->
+      <div class="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-100 max-w-xl mx-auto space-y-5">
+        <div class="w-20 h-20 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-10 h-10">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+          </svg>
+        </div>
+        <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900">
+          Your Wishlist is empty.
+        </h2>
+        <p class="text-slate-500 text-sm">
+          Save your favorite bridal items here to easily review and add to cart later.
+        </p>
+        <div class="pt-2">
+          <a href="/shop" class="inline-block bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-8 py-3.5 rounded-full text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 transition">
+            Explore Shop
+          </a>
+        </div>
+      </div>
+    <% } %>
+
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+  async function removeFromWishlist(productId) {
+    try {
+      const response = await fetch('/wishlist/remove', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ productId })
+      });
+
+      const data = await response.json();
+      if (response.ok && data.success) {
+        const itemCard = document.getElementById(`wishlist-item-${productId}`);
+        if (itemCard) itemCard.remove();
+        showToast(data.message || 'Removed from wishlist.', 'success');
+        setTimeout(() => window.location.reload(), 500);
+      } else {
+        showToast(data.message || 'Could not remove item.', 'error');
+      }
+    } catch (err) {
+      showToast('Error removing item.', 'error');
+    }
+  }
+
+  async function addWishlistToCart(productId) {
+    try {
+      const response = await fetch('/cart/add', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ productId, quantity: 1 })
+      });
+
+      const data = await response.json();
+      if (response.ok && data.success) {
+        showToast('Product added to cart!', 'success');
+        setTimeout(() => window.location.reload(), 500);
+      } else {
+        showToast(data.message || 'Failed to add item to cart.', 'error');
+      }
+    } catch (err) {
+      showToast('Error adding to cart.', 'error');
+    }
+  }
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    const bgClass = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+    
+    toast.className = `${bgClass} px-5 py-3.5 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-3 transition-all transform translate-y-2 opacity-0 pointer-events-auto max-w-sm`;
+    toast.innerHTML = `<span>${message}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+    setTimeout(() => {
+      toast.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+</script>

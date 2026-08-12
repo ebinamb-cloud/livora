@@ -1,4 +1,5 @@
 const User = require('../../models/User');
+const Cart = require('../../models/Cart');
 const { isAjaxRequest } = require('../../utils/httpHelpers');
 
 // ─── isAuthenticated (isAuth) ─────────────────────────────────────────────────
@@ -95,7 +96,7 @@ exports.passUserToViews = async (req, res, next) => {
     return next();
   }
 
-  res.locals.path = req.path;
+  res.locals.path = req.originalUrl.split('?')[0];
 
   if (req.session && req.session.isLoggedIn && req.session.userId) {
     try {
@@ -120,12 +121,20 @@ exports.passUserToViews = async (req, res, next) => {
       }
 
       res.locals.user = user || null;
+      if (user) {
+        const cart = await Cart.findOne({ user: user._id });
+        res.locals.cartCount = cart && cart.items ? cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0) : 0;
+      } else {
+        res.locals.cartCount = 0;
+      }
     } catch (err) {
       console.error('Error in passUserToViews:', err);
       res.locals.user = null;
+      res.locals.cartCount = 0;
     }
   } else {
     res.locals.user = null;
+    res.locals.cartCount = 0;
   }
 
 //   // Flash messages still live in session (temp state, not auth identity)
@@ -141,8 +150,13 @@ exports.passUserToViews = async (req, res, next) => {
 // };
 
 
-res.locals.success_msg = req.session?.success_msg || null;
-res.locals.error_msg = req.session?.error_msg || null;
+  res.locals.success_msg = req.session?.success_msg || null;
+  res.locals.error_msg = req.session?.error_msg || null;
 
-next();
+  if (req.session) {
+    delete req.session.success_msg;
+    delete req.session.error_msg;
+  }
+
+  next();
 };

@@ -1,0 +1,1037 @@
+<div class="bg-[#F6F3FF] min-h-screen py-8 sm:py-12">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+
+    <!-- Breadcrumb Navigation -->
+    <nav class="flex items-center text-xs font-semibold text-slate-500 gap-2">
+      <a href="/home" class="hover:text-[#7C6AD8] transition">Home</a>
+      <span>/</span>
+      <a href="/shop" class="hover:text-[#7C6AD8] transition">Shop</a>
+      <span>/</span>
+      <% if (product.category) { %>
+        <a href="/shop?categories=<%= product.category._id %>" class="hover:text-[#7C6AD8] transition"><%= product.category.name %></a>
+        <span>/</span>
+      <% } %>
+      <span class="text-slate-900 truncate max-w-[200px] sm:max-w-none"><%= product.name %></span>
+    </nav>
+
+    <!-- Product Details Main Section -->
+    <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-100 grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+      <!-- Left Column: Image Gallery -->
+<%
+  const activeVariantStocks = (product.variantStocks || []).filter(v => v.status !== 'Disabled');
+  const derivedColors = (product.colors && product.colors.length > 0) ? product.colors.filter(col => activeVariantStocks.length === 0 || activeVariantStocks.some(v => (v.color || '') === col)) : [...new Set(activeVariantStocks.map(v => v.color).filter(Boolean))];
+  const derivedSizes = (product.sizes && product.sizes.length > 0) ? product.sizes.filter(sz => activeVariantStocks.length === 0 || activeVariantStocks.some(v => (v.size || '') === sz)) : [...new Set(activeVariantStocks.map(v => v.size).filter(Boolean))];
+  const derivedFabrics = (product.fabrics && product.fabrics.length > 0) ? product.fabrics.filter(fab => activeVariantStocks.length === 0 || activeVariantStocks.some(v => (v.fabric || '') === fab)) : [...new Set(activeVariantStocks.map(v => v.fabric).filter(Boolean))];
+  const hasColors = derivedColors.length > 0;
+  const hasSizes = derivedSizes.length > 0;
+  const hasFabrics = derivedFabrics.length > 0;
+%>
+      <div 
+        class="space-y-4" 
+        id="gallery-container"
+        data-stock="<%= product.stock %>"
+        data-images="<%= JSON.stringify(product.images || []) %>"
+        data-color-images="<%= JSON.stringify(product.colorImages || []) %>"
+        data-color-variants="<%= JSON.stringify(product.colorVariants || []) %>"
+        data-variant-stocks="<%= JSON.stringify(product.variantStocks || []) %>"
+        data-has-colors="<%= hasColors ? 'true' : 'false' %>"
+        data-has-sizes="<%= hasSizes ? 'true' : 'false' %>"
+        data-has-fabrics="<%= hasFabrics ? 'true' : 'false' %>"
+      >
+        <!-- Main Preview Box with Zoom & Touch Swipe -->
+        <div 
+          class="relative h-[400px] sm:h-[500px] rounded-3xl overflow-hidden bg-slate-50 border border-slate-100 group cursor-zoom-in"
+          id="main-image-box"
+        >
+          <img 
+            id="main-preview-img" 
+            src="<%= (product.images && product.images.length > 0) ? product.images[0] : '' %>" 
+            alt="<%= product.name %>"
+            class="w-full h-full object-cover transition-all duration-300 transform origin-center"
+          >
+          
+          <!-- Zoom Lens Overlay (Desktop Only) -->
+          <div id="zoom-lens" class="absolute border border-slate-300/30 bg-white/20 backdrop-blur-[1px] rounded-full pointer-events-none hidden" style="width: 150px; height: 150px; box-shadow: 0 0 10px rgba(0,0,0,0.15); transform: translate(-50%, -50%);"></div>
+ 
+          <!-- Offer Badge -->
+          <% if (discountPercentage > 0) { %>
+            <span class="absolute top-4 left-4 bg-rose-500 text-white text-xs uppercase font-bold tracking-wider px-3 py-1 rounded-full shadow-md z-10">
+              <%= discountPercentage %>% OFF
+            </span>
+          <% } %>
+ 
+          <!-- Wishlist Toggle -->
+          <button 
+            onclick="toggleWishlist('<%= product._id %>', this)"
+            class="absolute top-4 right-4 p-3 rounded-full bg-white/90 hover:bg-white text-slate-600 shadow-md backdrop-blur-sm transition z-10 cursor-pointer"
+            title="<%= isInWishlist ? 'Remove from Wishlist' : 'Add to Wishlist' %>"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="<%= isInWishlist ? '#EF4444' : 'none' %>" viewBox="0 0 24 24" stroke-width="2" stroke="<%= isInWishlist ? '#EF4444' : 'currentColor' %>" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+            </svg>
+          </button>
+        </div>
+ 
+        <!-- Thumbnails Gallery -->
+        <div id="thumbnails-container" class="flex items-center gap-3 overflow-x-auto pb-2 <%= (!product.images || product.images.length <= 1) ? 'hidden' : '' %>">
+          <% if (product.images && product.images.length > 1) { %>
+            <% product.images.forEach((imgUrl, index) => { %>
+              <button 
+                type="button" 
+                onclick="switchMainImage('<%= imgUrl %>', this)"
+                class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all flex-shrink-0 cursor-pointer <%= index === 0 ? 'border-[#7C6AD8] ring-2 ring-[#7C6AD8]/20' : 'border-slate-200 hover:border-slate-400' %>"
+              >
+                <img src="<%= imgUrl %>" alt="Thumbnail" class="w-full h-full object-cover">
+              </button>
+            <% }); %>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Right Column: Product Info & Actions -->
+      <div class="space-y-6 flex flex-col justify-between">
+        <div class="space-y-4">
+          <!-- Brand & Category -->
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase font-bold tracking-widest text-[#7C6AD8] bg-[#7C6AD8]/10 px-3 py-1 rounded-full">
+              <%= product.brand || 'Livora' %>
+            </span>
+            <span class="text-xs text-slate-400 font-medium">SKU: LIV-<%= product._id.toString().slice(-6).toUpperCase() %></span>
+          </div>
+
+          <!-- Title -->
+          <h1 class="font-['Playfair_Display'] text-3xl sm:text-4xl font-normal text-slate-900 leading-tight">
+            <%= product.name %>
+          </h1>
+
+          <!-- Ratings Mockup / Display -->
+          <div class="flex items-center gap-3">
+            <div class="flex text-amber-400 text-sm">
+              ★ ★ ★ ★ ★
+            </div>
+            <span class="text-xs font-semibold text-slate-700">4.9 / 5.0</span>
+            <span class="text-xs text-slate-400">(48 Reviews)</span>
+          </div>
+
+          <!-- Price & Stock Status -->
+          <div class="pt-2 flex items-baseline gap-4">
+            <% const hasOffer = product.offerPrice > 0 && product.offerPrice < product.price; %>
+            <span class="text-3xl font-bold text-slate-900">
+              ₹<%= (hasOffer ? product.offerPrice : product.price).toLocaleString('en-IN') %>
+            </span>
+            <% if (hasOffer) { %>
+              <span class="text-lg text-slate-400 line-through">₹<%= product.price.toLocaleString('en-IN') %></span>
+            <% } %>
+
+            <!-- Stock Pill -->
+            <div class="ml-auto">
+              <% if (product.stock > 5) { %>
+                <span class="bg-emerald-50 text-emerald-600 border border-emerald-200 px-3 py-1 rounded-full text-xs font-semibold">
+                  In Stock
+                </span>
+              <% } else if (product.stock > 0) { %>
+                <span class="bg-amber-50 text-amber-600 border border-amber-200 px-3 py-1 rounded-full text-xs font-semibold">
+                  Only <%= product.stock %> Left
+                </span>
+              <% } else { %>
+                <span class="bg-rose-50 text-rose-600 border border-rose-200 px-3 py-1 rounded-full text-xs font-semibold">
+                  Out of Stock
+                </span>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <p class="text-slate-600 text-sm leading-relaxed border-t border-b border-slate-100 py-4">
+            <%= product.description %>
+          </p>
+
+          <!-- Interactive Variants Selection Chips -->
+          <div class="space-y-4 pt-2">
+            <% if (hasColors) { %>
+              <div>
+                <span class="text-xs uppercase font-bold tracking-wider text-slate-400 block mb-2">Select Color</span>
+                <div class="flex flex-wrap gap-2" id="color-chips-container">
+                  <% derivedColors.forEach(color => { %>
+                    <button 
+                      type="button" 
+                      data-value="<%= color %>"
+                      onclick="selectVariantChip('color', '<%= color %>', this)"
+                      class="px-4 py-2 rounded-xl bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 hover:bg-slate-100 transition cursor-pointer animate-all"
+                    >
+                      <%= color %>
+                    </button>
+                  <% }); %>
+                </div>
+                <p id="color-validation-msg" class="text-rose-500 text-xs font-semibold mt-1 hidden">Please select a color.</p>
+              </div>
+            <% } %>
+
+            <% if (hasSizes) { %>
+              <div>
+                <span class="text-xs uppercase font-bold tracking-wider text-slate-400 block mb-2">Select Size</span>
+                <div class="flex flex-wrap gap-2" id="size-chips-container">
+                  <% derivedSizes.forEach(size => { %>
+                    <button 
+                      type="button" 
+                      data-value="<%= size %>"
+                      onclick="selectVariantChip('size', '<%= size %>', this)"
+                      class="px-4 py-2 rounded-xl bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 hover:bg-slate-100 transition cursor-pointer animate-all"
+                    >
+                      <%= size %>
+                    </button>
+                  <% }); %>
+                </div>
+                <p id="size-validation-msg" class="text-rose-500 text-xs font-semibold mt-1 hidden">Please select a size.</p>
+              </div>
+            <% } %>
+
+            <% if (hasFabrics) { %>
+              <div>
+                <span class="text-xs uppercase font-bold tracking-wider text-slate-400 block mb-2">Select Fabric</span>
+                <div class="flex flex-wrap gap-2" id="fabric-chips-container">
+                  <% derivedFabrics.forEach(fabric => { %>
+                    <button 
+                      type="button" 
+                      data-value="<%= fabric %>"
+                      onclick="selectVariantChip('fabric', '<%= fabric %>', this)"
+                      class="px-4 py-2 rounded-xl bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 hover:bg-slate-100 transition cursor-pointer animate-all"
+                    >
+                      <%= fabric %>
+                    </button>
+                  <% }); %>
+                </div>
+                <p id="fabric-validation-msg" class="text-rose-500 text-xs font-semibold mt-1 hidden">Please select a fabric.</p>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Coupons Promo Box -->
+          <% if (coupons && coupons.length > 0) { %>
+            <div class="bg-[#F6F3FF] border border-[#7C6AD8]/20 rounded-2xl p-4 flex items-center justify-between gap-4">
+              <div class="space-y-0.5">
+                <span class="text-xs font-bold text-[#7C6AD8] uppercase tracking-wider block">Special Offer</span>
+                <p class="text-xs text-slate-700 font-medium"><%= coupons[0].description %></p>
+              </div>
+              <div class="bg-white border border-[#7C6AD8]/30 px-3 py-1.5 rounded-xl text-center flex-shrink-0">
+                <span class="text-[10px] text-slate-400 block uppercase">Use Code</span>
+                <span class="text-xs font-bold text-[#7C6AD8] tracking-widest"><%= coupons[0].code %></span>
+              </div>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Add to Cart Action Bar -->
+        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-4">
+          <% if (product.stock > 0) { %>
+            <!-- Quantity Selector -->
+            <div class="flex items-center border border-slate-200 rounded-full bg-slate-50 p-1">
+              <button 
+                type="button" 
+                id="qty-minus-btn"
+                disabled
+                onclick="adjustQty(-1)" 
+                class="w-8 h-8 rounded-full bg-white text-slate-700 flex items-center justify-center text-base font-bold shadow-sm transition opacity-50 cursor-not-allowed"
+              >-</button>
+              <span id="qty-display" class="w-12 text-center text-sm font-bold text-slate-800 opacity-50">1</span>
+              <button 
+                type="button" 
+                id="qty-plus-btn"
+                disabled
+                onclick="adjustQty(1)" 
+                class="w-8 h-8 rounded-full bg-white text-slate-700 flex items-center justify-center text-base font-bold shadow-sm transition opacity-50 cursor-not-allowed"
+              >+</button>
+            </div>
+
+            <!-- Add to Cart CTA -->
+            <button 
+              type="button" 
+              id="add-to-cart-btn"
+              onclick="addCurrentToCart('<%= product._id %>')"
+              class="w-full sm:w-auto flex-1 bg-slate-200 text-slate-400 py-4 px-8 rounded-full font-semibold cursor-not-allowed transition flex items-center justify-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+              </svg>
+              Add to Cart
+            </button>
+          <% } else { %>
+            <button 
+              type="button" 
+              disabled 
+              class="w-full bg-slate-200 text-slate-400 py-4 px-8 rounded-full font-semibold cursor-not-allowed text-center"
+            >
+              Out of Stock
+            </button>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Highlights Feature Card -->
+    <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 space-y-6">
+      <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900 border-b border-slate-100 pb-4">
+        Product Highlights
+      </h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="bg-[#F6F3FF] p-5 rounded-2xl text-center space-y-2">
+          <span class="text-[#7C6AD8] text-2xl block">✦</span>
+          <h3 class="font-semibold text-slate-900 text-sm">Premium Fabric</h3>
+          <p class="text-xs text-slate-500">Hand-picked pure silks and chiffons</p>
+        </div>
+        <div class="bg-[#F6F3FF] p-5 rounded-2xl text-center space-y-2">
+          <span class="text-[#7C6AD8] text-2xl block">✿</span>
+          <h3 class="font-semibold text-slate-900 text-sm">Hand Embroidery</h3>
+          <p class="text-xs text-slate-500">Meticulous zardozi & pearl work</p>
+        </div>
+        <div class="bg-[#F6F3FF] p-5 rounded-2xl text-center space-y-2">
+          <span class="text-[#7C6AD8] text-2xl block">🕊</span>
+          <h3 class="font-semibold text-slate-900 text-sm">Light Weight</h3>
+          <p class="text-xs text-slate-500">Designed for ultimate bridal comfort</p>
+        </div>
+        <div class="bg-[#F6F3FF] p-5 rounded-2xl text-center space-y-2">
+          <span class="text-[#7C6AD8] text-2xl block">💧</span>
+          <h3 class="font-semibold text-slate-900 text-sm">Dry Clean Only</h3>
+          <p class="text-xs text-slate-500">Preserves delicate bridal couture</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Related Products ("You May Also Like") -->
+    <% if (relatedProducts && relatedProducts.length > 0) { %>
+      <div class="space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <h2 class="font-['Playfair_Display'] text-2xl sm:text-3xl font-semibold text-slate-900">
+            You May Also Like
+          </h2>
+          <a href="/shop" class="text-sm font-semibold text-[#7C6AD8] hover:underline">Explore All</a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <% relatedProducts.forEach(rel => { %>
+            <% const relHasOffer = rel.offerPrice > 0 && rel.offerPrice < rel.price; %>
+            <div class="group bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl transition duration-300 flex flex-col">
+              <div class="relative h-72 bg-slate-50 overflow-hidden">
+                <% if (rel.images && rel.images.length > 0) { %>
+                  <img src="<%= rel.images[0] %>" alt="<%= rel.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                <% } else { %>
+                  <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-6xl">L</div>
+                <% } %>
+              </div>
+              <div class="p-5 space-y-2 flex-grow flex flex-col justify-between">
+                <div>
+                  <h3 class="text-slate-900 font-semibold hover:text-[#7C6AD8] transition line-clamp-1">
+                    <a href="/shop/product/<%= rel._id %>"><%= rel.name %></a>
+                  </h3>
+                  <p class="text-xs text-slate-400"><%= rel.brand || 'Livora' %></p>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                  <span class="font-bold text-slate-900">
+                    ₹<%= (relHasOffer ? rel.offerPrice : rel.price).toLocaleString('en-IN') %>
+                  </span>
+                  <a href="/shop/product/<%= rel._id %>" class="text-xs font-semibold text-[#7C6AD8] hover:underline">
+                    View Details
+                  </a>
+                </div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+    <% } %>
+
+  </div>
+</div>
+
+<!-- Fullscreen Lightbox Modal (For Mobile/Desktop Tap) -->
+<div id="lightbox-modal" class="fixed inset-0 bg-black/95 z-[100] flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-300">
+  <button 
+    type="button" 
+    id="lightbox-close" 
+    class="absolute top-6 right-6 text-white/70 hover:text-white transition p-3 rounded-full hover:bg-white/10"
+    title="Close Gallery"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-7 h-7">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+    </svg>
+  </button>
+
+  <!-- Left/Right Nav Arrows (for Lightbox) -->
+  <button id="lightbox-prev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition p-3 rounded-full hover:bg-white/10 hidden md:block" title="Previous Image">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-8 h-8">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+    </svg>
+  </button>
+  <button id="lightbox-next" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition p-3 rounded-full hover:bg-white/10 hidden md:block" title="Next Image">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-8 h-8">
+      <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+    </svg>
+  </button>
+
+  <!-- Main Image in Lightbox -->
+  <div class="relative max-w-full max-h-[80vh] px-4 flex items-center justify-center overflow-hidden">
+    <img 
+      id="lightbox-img" 
+      src="" 
+      alt="Gallery Preview" 
+      class="max-w-full max-h-[80vh] object-contain transition-transform duration-200 transform origin-center select-none"
+    >
+  </div>
+
+  <!-- Image Index Display -->
+  <div id="lightbox-index" class="text-white/60 text-xs font-semibold mt-4 tracking-widest uppercase">1 / 1</div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+  let currentQty = 1;
+  const galleryContainer = document.getElementById('gallery-container');
+  const maxStock = galleryContainer ? parseInt(galleryContainer.dataset.stock, 10) || 0 : 0;
+
+  // Variant configuration from server data
+  let variantStocks = [];
+  try {
+    variantStocks = galleryContainer ? JSON.parse(galleryContainer.dataset.variantStocks || '[]') : [];
+    variantStocks = variantStocks.filter(v => v.status !== 'Disabled');
+  } catch (e) { variantStocks = []; }
+
+  let colorVariants = [];
+  try {
+    colorVariants = galleryContainer ? JSON.parse(galleryContainer.dataset.colorVariants || '[]') : [];
+  } catch (e) { colorVariants = []; }
+
+  let defaultImagesList = [];
+  try {
+    defaultImagesList = galleryContainer ? JSON.parse(galleryContainer.dataset.images || '[]') : [];
+  } catch (e) { defaultImagesList = []; }
+
+  let imagesList = [...defaultImagesList];
+
+  const hasColors = galleryContainer ? galleryContainer.dataset.hasColors === 'true' : false;
+  const hasSizes = galleryContainer ? galleryContainer.dataset.hasSizes === 'true' : false;
+  const hasFabrics = galleryContainer ? galleryContainer.dataset.hasFabrics === 'true' : false;
+
+  // Selected Variant Values
+  let selectedColor = null;
+  let selectedSize = null;
+  let selectedFabric = null;
+
+  // ═══════════════════════════════════════════
+  // Variant Stock Helpers
+  // ═══════════════════════════════════════════
+
+  let colorImagesList = [];
+  try {
+    colorImagesList = galleryContainer ? JSON.parse(galleryContainer.dataset.colorImages || '[]') : [];
+  } catch (e) { colorImagesList = []; }
+
+  /**
+   * Check if a specific variant value has ANY stock > 0
+   * considering the currently selected values of other variant types.
+   */
+  function isVariantValueAvailable(type, value) {
+    if (!variantStocks || variantStocks.length === 0) return true;
+
+    return variantStocks.some(v => {
+      if (type === 'color' && (v.color || '') !== value) return false;
+      if (type === 'size' && (v.size || '') !== value) return false;
+      if (type === 'fabric' && (v.fabric || '') !== value) return false;
+
+      // Check against already-selected OTHER dimensions
+      if (type !== 'color' && selectedColor && (v.color || '') !== selectedColor) return false;
+      if (type !== 'size' && selectedSize && (v.size || '') !== selectedSize) return false;
+      if (type !== 'fabric' && selectedFabric && (v.fabric || '') !== selectedFabric) return false;
+
+      // Must be Active and stock > 0
+      return v.status === 'Active' && v.stock > 0;
+    });
+  }
+
+  /**
+   * Get the stock for the currently selected combination.
+   * Returns null if not all variants are selected yet.
+   */
+  function getSelectedVariantStock() {
+    if (hasColors && !selectedColor) return null;
+    if (hasSizes && !selectedSize) return null;
+    if (hasFabrics && !selectedFabric) return null;
+
+    if (!variantStocks || variantStocks.length === 0) return maxStock;
+
+    const match = variantStocks.find(v =>
+      (!hasColors || (v.color || '') === (selectedColor || '')) &&
+      (!hasSizes || (v.size || '') === (selectedSize || '')) &&
+      (!hasFabrics || (v.fabric || '') === (selectedFabric || ''))
+    );
+
+    if (!match) return 0;
+    if (match.status !== 'Active') return 0; // Out of stock or other non-Active status -> 0 stock
+    return match.stock;
+  }
+
+  /**
+   * Dynamic 3-step filtering:
+   * Step 1: Color selection -> Filters available Fabrics for selected color
+   * Step 2: Fabric selection -> Filters available Sizes for selected Color + Fabric combo
+   * Step 3: Size selection -> Checks exact combination stock
+   */
+  function updateChipsState() {
+    // 1. Filter Fabrics based on selected Color
+    const fabricContainer = document.getElementById('fabric-chips-container');
+    if (fabricContainer) {
+      const chips = fabricContainer.querySelectorAll('button[data-value]');
+      chips.forEach(chip => {
+        const fabVal = chip.dataset.value;
+        if (selectedColor) {
+          const exists = variantStocks.some(v =>
+            (v.color || '').toLowerCase() === selectedColor.toLowerCase() &&
+            (v.fabric || '').toLowerCase() === fabVal.toLowerCase()
+          );
+          if (exists) {
+            chip.classList.remove('hidden');
+          } else {
+            chip.classList.add('hidden');
+            if (selectedFabric === fabVal) {
+              selectedFabric = null;
+            }
+          }
+        } else {
+          chip.classList.remove('hidden');
+        }
+      });
+    }
+
+    // 2. Filter Sizes based on selected Color + Fabric
+    const sizeContainer = document.getElementById('size-chips-container');
+    if (sizeContainer) {
+      const chips = sizeContainer.querySelectorAll('button[data-value]');
+      chips.forEach(chip => {
+        const sizeVal = chip.dataset.value;
+        if (selectedColor && selectedFabric) {
+          const exists = variantStocks.some(v =>
+            (v.color || '').toLowerCase() === selectedColor.toLowerCase() &&
+            (v.fabric || '').toLowerCase() === selectedFabric.toLowerCase() &&
+            (v.size || '').toLowerCase() === sizeVal.toLowerCase()
+          );
+          if (exists) {
+            chip.classList.remove('hidden');
+          } else {
+            chip.classList.add('hidden');
+            if (selectedSize === sizeVal) {
+              selectedSize = null;
+            }
+          }
+        } else if (selectedColor) {
+          const exists = variantStocks.some(v =>
+            (v.color || '').toLowerCase() === selectedColor.toLowerCase() &&
+            (v.size || '').toLowerCase() === sizeVal.toLowerCase()
+          );
+          if (exists) {
+            chip.classList.remove('hidden');
+          } else {
+            chip.classList.add('hidden');
+            if (selectedSize === sizeVal) {
+              selectedSize = null;
+            }
+          }
+        } else {
+          chip.classList.remove('hidden');
+        }
+      });
+    }
+
+    // 3. Apply active/disabled/stock styling for all chip groups
+    ['color', 'fabric', 'size'].forEach(type => {
+      const container = document.getElementById(`${type}-chips-container`);
+      if (!container) return;
+
+      const chips = container.querySelectorAll('button[data-value]');
+      chips.forEach(chip => {
+        const value = chip.dataset.value;
+        const available = isVariantValueAvailable(type, value);
+
+        const isSelected = (type === 'color' && selectedColor === value) ||
+                           (type === 'fabric' && selectedFabric === value) ||
+                           (type === 'size' && selectedSize === value);
+
+        chip.classList.remove(
+          'bg-[#7C6AD8]', 'text-white', 'border-[#7C6AD8]', 'shadow-sm',
+          'bg-slate-50', 'text-slate-700', 'border-slate-200',
+          'opacity-50', 'cursor-not-allowed', 'line-through',
+          'hover:bg-slate-100', 'cursor-pointer'
+        );
+
+        if (!available) {
+          chip.classList.add('bg-slate-100', 'text-slate-400', 'border-slate-200', 'opacity-50', 'cursor-not-allowed', 'line-through');
+          chip.disabled = true;
+          chip.title = 'Out of Stock';
+
+          if (isSelected) {
+            if (type === 'color') selectedColor = null;
+            if (type === 'fabric') selectedFabric = null;
+            if (type === 'size') selectedSize = null;
+          }
+        } else if (isSelected) {
+          chip.classList.add('bg-[#7C6AD8]', 'text-white', 'border-[#7C6AD8]', 'shadow-sm', 'cursor-pointer');
+          chip.disabled = false;
+          chip.title = '';
+        } else {
+          chip.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200', 'hover:bg-slate-100', 'cursor-pointer');
+          chip.disabled = false;
+          chip.title = '';
+        }
+      });
+    });
+
+    updateQtyLimits();
+  }
+
+  /**
+   * Update quantity limits based on the selected variant stock.
+   */
+  function updateQtyLimits() {
+    const variantStock = getSelectedVariantStock();
+    const minusBtn = document.getElementById('qty-minus-btn');
+    const plusBtn = document.getElementById('qty-plus-btn');
+    const qtyDisplay = document.getElementById('qty-display');
+    const addToCartBtn = document.getElementById('add-to-cart-btn');
+
+    if (variantStock !== null) {
+      if (minusBtn) {
+        minusBtn.disabled = false;
+        minusBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        minusBtn.classList.add('hover:bg-slate-200');
+      }
+      if (plusBtn) {
+        plusBtn.disabled = false;
+        plusBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        plusBtn.classList.add('hover:bg-slate-200');
+      }
+      if (qtyDisplay) {
+        qtyDisplay.classList.remove('opacity-50');
+      }
+      if (addToCartBtn) {
+        addToCartBtn.disabled = false;
+        addToCartBtn.classList.remove('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
+        addToCartBtn.classList.add('bg-[#7C6AD8]', 'hover:bg-[#6853C3]', 'text-white', 'shadow-lg', 'shadow-[#7C6AD8]/20');
+      }
+
+      if (currentQty > Math.min(5, variantStock)) {
+        currentQty = Math.max(1, Math.min(5, variantStock));
+        if (qtyDisplay) qtyDisplay.innerText = currentQty;
+      }
+    } else {
+      if (minusBtn) {
+        minusBtn.disabled = true;
+        minusBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        minusBtn.classList.remove('hover:bg-slate-200');
+      }
+      if (plusBtn) {
+        plusBtn.disabled = true;
+        plusBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        plusBtn.classList.remove('hover:bg-slate-200');
+      }
+      if (qtyDisplay) {
+        qtyDisplay.classList.add('opacity-50');
+      }
+      if (addToCartBtn) {
+        addToCartBtn.disabled = true;
+        addToCartBtn.classList.remove('bg-[#7C6AD8]', 'hover:bg-[#6853C3]', 'text-white', 'shadow-lg', 'shadow-[#7C6AD8]/20');
+        addToCartBtn.classList.add('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════
+  // Chip Selection Handler
+  // ═══════════════════════════════════════════
+  function selectVariantChip(type, value, btnElem) {
+    if (btnElem.disabled) return;
+
+    const errorMsg = document.getElementById(`${type}-validation-msg`);
+    if (errorMsg) errorMsg.classList.add('hidden');
+
+    if (type === 'color') {
+      selectedColor = value;
+
+      // Search in new colorImages list first
+      const colorImgObj = colorImagesList.find(c => (c.color || '').toLowerCase() === value.toLowerCase());
+      // Fallback search in legacy colorVariants
+      const legacyObj = colorVariants.find(v => (v.color || '').toLowerCase() === value.toLowerCase());
+
+      if (colorImgObj && colorImgObj.images && colorImgObj.images.length > 0) {
+        imagesList = [...colorImgObj.images];
+      } else if (legacyObj && legacyObj.images && legacyObj.images.length > 0) {
+        imagesList = [...legacyObj.images];
+      } else {
+        imagesList = [...defaultImagesList];
+      }
+
+      // Smooth fade transition for main preview image
+      const mainPreview = document.getElementById('main-preview-img');
+      if (mainPreview && imagesList.length > 0) {
+        mainPreview.style.opacity = '0';
+        setTimeout(() => {
+          mainPreview.src = imagesList[0];
+          mainPreview.style.opacity = '1';
+        }, 150);
+      }
+
+      // Rebuild thumbnails list
+      const thumbContainer = document.getElementById('thumbnails-container');
+      if (thumbContainer) {
+        if (imagesList.length <= 1) {
+          thumbContainer.classList.add('hidden');
+          thumbContainer.innerHTML = '';
+        } else {
+          thumbContainer.classList.remove('hidden');
+          thumbContainer.innerHTML = imagesList.map((imgUrl, idx) => {
+            return `
+              <button 
+                type="button" 
+                onclick="switchMainImage('${imgUrl}', this)"
+                class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all flex-shrink-0 cursor-pointer ${idx === 0 ? 'border-[#7C6AD8] ring-2 ring-[#7C6AD8]/20' : 'border-slate-200 hover:border-slate-400'}"
+              >
+                <img src="${imgUrl}" alt="Thumbnail" class="w-full h-full object-cover">
+              </button>
+            `;
+          }).join('');
+        }
+      }
+    }
+    if (type === 'fabric') selectedFabric = value;
+    if (type === 'size') selectedSize = value;
+
+    updateChipsState();
+  }
+
+  function adjustQty(change) {
+    const variantStock = getSelectedVariantStock();
+    const effectiveMax = variantStock !== null ? Math.min(5, variantStock) : Math.min(5, maxStock);
+    const newQty = currentQty + change;
+    if (newQty >= 1 && newQty <= effectiveMax) {
+      currentQty = newQty;
+      document.getElementById('qty-display').innerText = currentQty;
+    } else if (newQty > effectiveMax) {
+      showToast(`Maximum quantity available is ${effectiveMax}.`, 'error');
+    }
+  }
+
+  // Initialize chip states on page load
+  updateChipsState();
+
+  // Switch Main Image Thumbnail Click
+  function switchMainImage(url, btnElem) {
+    const mainImg = document.getElementById('main-preview-img');
+    if (mainImg) mainImg.src = url;
+    
+    // Highlight thumbnail border
+    const buttons = btnElem.parentElement.querySelectorAll('button');
+    buttons.forEach(b => {
+      b.classList.remove('border-[#7C6AD8]', 'ring-2', 'ring-[#7C6AD8]/20');
+      b.classList.add('border-slate-200');
+    });
+    btnElem.classList.remove('border-slate-200');
+    btnElem.classList.add('border-[#7C6AD8]', 'ring-2', 'ring-[#7C6AD8]/20');
+  }
+
+  // Amazon-style Image Hover Zoom Effect
+  const mainBox = document.getElementById('main-image-box');
+  const mainImg = document.getElementById('main-preview-img');
+  const zoomLens = document.getElementById('zoom-lens');
+
+  if (mainBox && mainImg && zoomLens) {
+    mainBox.addEventListener('mouseenter', () => {
+      // Only run zoom lens on desktop devices
+      if (window.innerWidth >= 1024) {
+        zoomLens.classList.remove('hidden');
+        mainImg.style.transform = 'scale(2)';
+      }
+    });
+
+    mainBox.addEventListener('mousemove', (e) => {
+      if (window.innerWidth >= 1024) {
+        const rect = mainBox.getBoundingClientRect();
+        let x = e.clientX - rect.left;
+        let y = e.clientY - rect.top;
+
+        // Constraint lens inside box bounds
+        if (x < 0) x = 0;
+        if (x > rect.width) x = rect.width;
+        if (y < 0) y = 0;
+        if (y > rect.height) y = rect.height;
+
+        // Position lens
+        zoomLens.style.left = `${x}px`;
+        zoomLens.style.top = `${y}px`;
+
+        // Calculate scale offset coordinates
+        const pctX = (x / rect.width) * 100;
+        const pctY = (y / rect.height) * 100;
+        mainImg.style.transformOrigin = `${pctX}% ${pctY}%`;
+      }
+    });
+
+    mainBox.addEventListener('mouseleave', () => {
+      zoomLens.classList.add('hidden');
+      mainImg.style.transform = 'scale(1)';
+      mainImg.style.transformOrigin = 'center';
+    });
+  }
+
+  // ═══════════════════════════════════════════
+  // Lightbox Modal Logic
+  // ═══════════════════════════════════════════
+  const lightboxModal = document.getElementById('lightbox-modal');
+  const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxClose = document.getElementById('lightbox-close');
+  const lightboxPrev = document.getElementById('lightbox-prev');
+  const lightboxNext = document.getElementById('lightbox-next');
+  const lightboxIndex = document.getElementById('lightbox-index');
+
+
+  // Tap main image box -> Open Lightbox
+  if (mainBox) {
+    mainBox.addEventListener('click', (e) => {
+      // Do not open if wishlist button was clicked
+      if (e.target.closest('button')) return;
+
+      const currentSrc = mainImg.src;
+      let idx = imagesList.findIndex(img => currentSrc.includes(img));
+      if (idx === -1) idx = 0;
+
+      openLightbox(idx);
+    });
+  }
+
+  function openLightbox(index) {
+    if (!imagesList.length) return;
+    lightboxImg.src = imagesList[index];
+    lightboxIndex.innerText = `${index + 1} / ${imagesList.length}`;
+    lightboxImg.dataset.index = index;
+
+    lightboxModal.classList.remove('hidden');
+    // Force reflow
+    lightboxModal.offsetHeight;
+    lightboxModal.classList.add('opacity-100');
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function closeLightbox() {
+    lightboxModal.classList.remove('opacity-100');
+    document.body.classList.remove('overflow-hidden');
+    setTimeout(() => {
+      lightboxModal.classList.add('hidden');
+    }, 300);
+  }
+
+  if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+
+  // Close when clicking backdrop
+  lightboxModal.addEventListener('click', (e) => {
+    if (e.target === lightboxModal || e.target.closest('#lightbox-modal > div') === null && !e.target.closest('button')) {
+      closeLightbox();
+    }
+  });
+
+  function navigateLightbox(direction) {
+    let index = parseInt(lightboxImg.dataset.index, 10);
+    if (isNaN(index)) return;
+
+    if (direction === 'next') {
+      index = (index + 1) % imagesList.length;
+    } else {
+      index = (index - 1 + imagesList.length) % imagesList.length;
+    }
+    lightboxImg.src = imagesList[index];
+    lightboxIndex.innerText = `${index + 1} / ${imagesList.length}`;
+    lightboxImg.dataset.index = index;
+  }
+
+  if (lightboxPrev) lightboxPrev.addEventListener('click', () => navigateLightbox('prev'));
+  if (lightboxNext) lightboxNext.addEventListener('click', () => navigateLightbox('next'));
+
+  // Mobile Swipe Support inside Lightbox
+  let lbStartX = 0;
+  let lbEndX = 0;
+  lightboxModal.addEventListener('touchstart', (e) => {
+    lbStartX = e.changedTouches[0].screenX;
+  }, false);
+
+  lightboxModal.addEventListener('touchend', (e) => {
+    lbEndX = e.changedTouches[0].screenX;
+    if (lbEndX < lbStartX - 50) {
+      navigateLightbox('next');
+    } else if (lbEndX > lbStartX + 50) {
+      navigateLightbox('prev');
+    }
+  }, false);
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (!lightboxModal.classList.contains('hidden')) {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') navigateLightbox('next');
+      if (e.key === 'ArrowLeft') navigateLightbox('prev');
+    }
+  });
+
+  // Mobile Touch Swipe support for main image gallery box
+  let touchStartX = 0;
+  let touchEndX = 0;
+  if (mainBox) {
+    mainBox.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, false);
+
+    mainBox.addEventListener('touchend', (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      // Swipe threshold
+      if (Math.abs(touchEndX - touchStartX) > 40) {
+        handleMainSwipe();
+      }
+    }, false);
+  }
+
+  function handleMainSwipe() {
+    if (imagesList.length <= 1) return;
+    const currentSrc = mainImg.src;
+    let idx = imagesList.findIndex(img => currentSrc.includes(img));
+    if (idx === -1) idx = 0;
+
+    let newIdx = idx;
+    if (touchEndX < touchStartX - 40) {
+      newIdx = (idx + 1) % imagesList.length;
+    } else if (touchEndX > touchStartX + 40) {
+      newIdx = (idx - 1 + imagesList.length) % imagesList.length;
+    }
+
+    if (newIdx !== idx) {
+      mainImg.src = imagesList[newIdx];
+      // Sync thumbnail highlights if thumbnail container exists
+      const thumbBtns = galleryContainer.querySelectorAll('button');
+      if (thumbBtns.length > newIdx) {
+        switchMainImage(imagesList[newIdx], thumbBtns[newIdx]);
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════
+  // Add to Cart Action
+  // ═══════════════════════════════════════════
+  async function addCurrentToCart(productId) {
+    // Validate chips selection
+    let hasValidationError = false;
+
+    const colorContainer = document.getElementById('color-chips-container');
+    if (colorContainer && !selectedColor) {
+      document.getElementById('color-validation-msg').classList.remove('hidden');
+      hasValidationError = true;
+    }
+    const sizeContainer = document.getElementById('size-chips-container');
+    if (sizeContainer && !selectedSize) {
+      document.getElementById('size-validation-msg').classList.remove('hidden');
+      hasValidationError = true;
+    }
+    const fabricContainer = document.getElementById('fabric-chips-container');
+    if (fabricContainer && !selectedFabric) {
+      document.getElementById('fabric-validation-msg').classList.remove('hidden');
+      hasValidationError = true;
+    }
+
+    if (hasValidationError) {
+      showToast('Please select all required variants.', 'error');
+      return;
+    }
+
+    try {
+      const response = await fetch('/cart/add', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ 
+          productId, 
+          quantity: currentQty,
+          color: selectedColor,
+          size: selectedSize,
+          fabric: selectedFabric
+        })
+      });
+
+      const data = await response.json();
+      if (response.ok && data.success) {
+        showToast(data.message || 'Added to cart!', 'success');
+        // Update header cart badge
+        if (typeof updateHeaderCartBadge === 'function' && data.cartCount !== undefined) {
+          updateHeaderCartBadge(data.cartCount);
+        }
+      } else {
+        if (response.status === 401) {
+          window.location.href = '/login';
+        } else {
+          showToast(data.message || 'Could not add item to cart.', 'error');
+        }
+      }
+    } catch (err) {
+      showToast('Error adding to cart.', 'error');
+    }
+  }
+
+  // Toggle Wishlist
+  async function toggleWishlist(productId, btnElement) {
+    try {
+      const response = await fetch('/wishlist/toggle', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ productId })
+      });
+
+      const data = await response.json();
+      if (response.ok && data.success) {
+        const svg = btnElement.querySelector('svg');
+        if (data.action === 'added') {
+          svg.setAttribute('fill', '#EF4444');
+          svg.setAttribute('stroke', '#EF4444');
+          btnElement.setAttribute('title', 'Remove from Wishlist');
+        } else {
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          btnElement.setAttribute('title', 'Add to Wishlist');
+        }
+        showToast(data.message, 'success');
+      } else {
+        if (response.status === 401) {
+          window.location.href = '/login';
+        } else {
+          showToast(data.message || 'Could not update wishlist.', 'error');
+        }
+      }
+    } catch (err) {
+      showToast('Error updating wishlist.', 'error');
+    }
+  }
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    const bgClass = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+    
+    toast.className = `${bgClass} px-5 py-3.5 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-3 transition-all transform translate-y-2 opacity-0 pointer-events-auto max-w-sm`;
+    toast.innerHTML = `<span>${message}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+    setTimeout(() => {
+      toast.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+</script>

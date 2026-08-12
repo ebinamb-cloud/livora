@@ -1,0 +1,117 @@
+/**
+ * Variant Service — Encapsulates business logic for product variants:
+ * - Generating Cartesian product combinations
+ * - Validating uniqueness of combinations
+ * - Dynamic stock and availability helpers
+ */
+
+/**
+ * Generate Cartesian product combinations of (Colors x Fabrics x Sizes).
+ *
+ * @param {string[]} colors - Selected colors
+ * @param {string[]} fabrics - Selected fabrics
+ * @param {string[]} sizes - Selected sizes
+ * @param {number} defaultStock - Default stock per variant (default: 10)
+ * @returns {Array<{ color: string, fabric: string, size: string, stock: number, status: string }>}
+ */
+exports.generateCombinations = (colors = [], fabrics = [], sizes = [], defaultStock = 10) => {
+  const combinations = [];
+  const cleanColors  = colors.map(c => c.trim()).filter(Boolean);
+  const cleanFabrics = fabrics.map(f => f.trim()).filter(Boolean);
+  const cleanSizes   = sizes.map(s => s.trim()).filter(Boolean);
+
+  cleanColors.forEach(color => {
+    cleanFabrics.forEach(fabric => {
+      cleanSizes.forEach(size => {
+        const stock = Math.max(0, defaultStock);
+        const status = stock > 0 ? 'Active' : 'Out of Stock';
+        combinations.push({ color, fabric, size, stock, status });
+      });
+    });
+  });
+
+  return combinations;
+};
+
+/**
+ * Check if a list of variant rows contains any duplicate (Color + Fabric + Size) combination.
+ *
+ * @param {Array<{ color: string, fabric: string, size: string }>} variantRows
+ * @returns {{ valid: boolean, duplicateKey?: string }}
+ */
+exports.validateUniqueVariants = (variantRows = []) => {
+  const seen = new Set();
+  for (let i = 0; i < variantRows.length; i++) {
+    const r = variantRows[i];
+    if (r.color && r.fabric && r.size) {
+      const key = `${r.color.trim().toLowerCase()}_${r.fabric.trim().toLowerCase()}_${r.size.trim().toLowerCase()}`;
+      if (seen.has(key)) {
+        return { valid: false, duplicateKey: `${r.color} + ${r.fabric} + ${r.size}` };
+      }
+      seen.add(key);
+    }
+  }
+  return { valid: true };
+};
+
+/**
+ * Filter available fabrics for a given color from variant stocks.
+ *
+ * @param {Array} variantStocks
+ * @param {string} selectedColor
+ * @returns {string[]}
+ */
+exports.getAvailableFabrics = (variantStocks = [], selectedColor = '') => {
+  if (!selectedColor) return [];
+  const fabrics = new Set();
+  variantStocks.forEach(v => {
+    if ((v.color || '').toLowerCase() === selectedColor.toLowerCase() && v.status === 'Active' && v.stock > 0) {
+      if (v.fabric) fabrics.add(v.fabric);
+    }
+  });
+  return Array.from(fabrics);
+};
+
+/**
+ * Filter available sizes for a given color + fabric from variant stocks.
+ *
+ * @param {Array} variantStocks
+ * @param {string} selectedColor
+ * @param {string} selectedFabric
+ * @returns {string[]}
+ */
+exports.getAvailableSizes = (variantStocks = [], selectedColor = '', selectedFabric = '') => {
+  if (!selectedColor || !selectedFabric) return [];
+  const sizes = new Set();
+  variantStocks.forEach(v => {
+    if (
+      (v.color || '').toLowerCase() === selectedColor.toLowerCase() &&
+      (v.fabric || '').toLowerCase() === selectedFabric.toLowerCase() &&
+      v.status === 'Active' &&
+      v.stock > 0
+    ) {
+      if (v.size) sizes.add(v.size);
+    }
+  });
+  return Array.from(sizes);
+};
+
+/**
+ * Find exact variant stock record.
+ *
+ * @param {Array} variantStocks
+ * @param {string} color
+ * @param {string} fabric
+ * @param {string} size
+ * @returns {{ stock: number, status: string } | null}
+ */
+exports.checkStock = (variantStocks = [], color = '', fabric = '', size = '') => {
+  const match = variantStocks.find(
+    v =>
+      (v.color || '').toLowerCase() === color.toLowerCase() &&
+      (v.fabric || '').toLowerCase() === fabric.toLowerCase() &&
+      (v.size || '').toLowerCase() === size.toLowerCase()
+  );
+  if (!match) return null;
+  return { stock: match.stock, status: match.status };
+};

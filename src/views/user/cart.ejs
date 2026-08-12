@@ -1,0 +1,460 @@
+<div class="bg-[#F6F3FF] min-h-screen py-8 sm:py-12">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+    <!-- Page Title -->
+    <div class="flex items-center justify-between">
+      <h1 class="font-['Playfair_Display'] text-3xl sm:text-4xl font-normal text-slate-900">
+        Shopping Cart
+      </h1>
+      <a href="/shop" class="text-sm font-semibold text-[#7C6AD8] hover:underline flex items-center gap-1">
+        ‹ Continue Shopping
+      </a>
+    </div>
+
+    <!-- Unavailable Items Warning Banner -->
+    <% if (totals && totals.hasUnavailable) { %>
+      <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+        </svg>
+        <span>Some items in your cart are unavailable. Please remove unavailable items to proceed to checkout.</span>
+      </div>
+    <% } else if (totals && totals.hasOutOfStock) { %>
+      <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-amber-600 flex-shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+        </svg>
+        <span>Some items in your cart are currently out of stock.</span>
+      </div>
+    <% } %>
+
+    <% if (cart && cart.items && cart.items.length > 0) { %>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- Cart Items List (2 cols on desktop) -->
+        <div class="lg:col-span-2 space-y-4">
+          <% cart.items.forEach(item => { %>
+            <% 
+              const product = item.product;
+              const isUnavailable = !product || product.isDeleted || !product.isListed || !product.category || product.category.isDeleted || !product.category.isListed;
+              const isOutOfStock = !isUnavailable && product.stock <= 0;
+              const price = product ? product.price : 0;
+              const hasOffer = product && product.offerPrice > 0 && product.offerPrice < product.price;
+              const unitPrice = hasOffer ? product.offerPrice : price;
+              const itemTotal = unitPrice * item.quantity;
+              const maxAllowed = product ? Math.min(5, product.stock) : 0;
+            %>
+
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border <%= isUnavailable ? 'border-rose-200 bg-rose-50/30' : 'border-slate-100' %> flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative" id="cart-item-row-<%= item._id %>">
+
+              <!-- Left: Image & Info -->
+              <div class="flex items-center gap-4 flex-1">
+                <div class="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
+                  <% if (product && product.images && product.images.length > 0) { %>
+                    <img src="<%= product.images[0] %>" alt="<%= product.name %>" class="w-full h-full object-cover">
+                  <% } else { %>
+                    <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-4xl">L</div>
+                  <% } %>
+                </div>
+
+                <div class="space-y-1">
+                  <% if (isUnavailable) { %>
+                    <span class="text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-700 px-2 py-0.5 rounded-md">Unavailable</span>
+                    <h3 class="text-slate-800 font-semibold text-sm line-clamp-1"><%= product ? product.name : 'Product No Longer Available' %></h3>
+                    <p class="text-xs text-rose-600 font-medium">This product is currently unavailable.</p>
+                  <% } else { %>
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-[#7C6AD8]"><%= product.brand || 'Livora' %></span>
+                    <a href="/shop/product/<%= product._id %>" class="block hover:text-[#7C6AD8] transition">
+                      <h3 class="text-slate-900 font-semibold text-sm sm:text-base line-clamp-1"><%= product.name %></h3>
+                    </a>
+
+                    <!-- Selected Variant Labels -->
+                    <% if (item.color || item.size || item.fabric) { %>
+                      <div class="text-xs text-slate-500 flex flex-wrap gap-x-3 gap-y-1 mt-1 font-medium">
+                        <% if (item.color) { %><span><strong>Color:</strong> <%= item.color %></span><% } %>
+                        <% if (item.size) { %><span><strong>Size:</strong> <%= item.size %></span><% } %>
+                        <% if (item.fabric) { %><span><strong>Fabric:</strong> <%= item.fabric %></span><% } %>
+                      </div>
+                    <% } %>
+                    
+                    <!-- Stock status -->
+                    <% if (isOutOfStock) { %>
+                      <p class="text-xs text-rose-600 font-semibold">Out of Stock</p>
+                    <% } else if (product.stock <= 5) { %>
+                      <p class="text-xs text-amber-600 font-medium">Only <%= product.stock %> Left</p>
+                    <% } %>
+
+                    <!-- Unit Price -->
+                    <div class="flex items-center gap-2 pt-1">
+                      <span class="text-sm font-bold text-slate-900">₹<%= unitPrice.toLocaleString('en-IN') %></span>
+                      <% if (hasOffer) { %>
+                        <span class="text-xs text-slate-400 line-through">₹<%= price.toLocaleString('en-IN') %></span>
+                      <% } %>
+                    </div>
+                  <% } %>
+                </div>
+              </div>
+
+              <!-- Right: Stepper, Subtotal & Remove -->
+              <% if (product && !isUnavailable) { %>
+                <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                  
+                  <!-- Quantity Control Container -->
+                  <div class="flex flex-col items-center sm:items-end gap-1">
+                    <!-- Quantity Stepper -->
+                    <div class="flex items-center border border-slate-200 rounded-full bg-slate-50 p-1">
+                      <button 
+                        type="button" 
+                        id="dec-btn-<%= item._id %>"
+                        onclick="updateCartQty('<%= product._id %>', 'decrement', '<%= item._id %>')"
+                        class="w-7 h-7 rounded-full bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
+                        <%= item.quantity <= 1 ? 'disabled' : '' %>
+                      >-</button>
+                      
+                      <span id="qty-<%= item._id %>" class="w-9 text-center text-xs font-bold text-slate-800">
+                        <%= item.quantity %>
+                      </span>
+                      
+                      <button 
+                        type="button" 
+                        id="inc-btn-<%= item._id %>"
+                        onclick="updateCartQty('<%= product._id %>', 'increment', '<%= item._id %>')"
+                        class="w-7 h-7 rounded-full bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
+                        <%= (item.quantity >= maxAllowed || isOutOfStock) ? 'disabled' : '' %>
+                      >+</button>
+                    </div>
+
+                    <!-- Limit Indicator Message -->
+                    <p id="limit-msg-<%= item._id %>" class="text-[10px] text-rose-500 font-semibold h-4 <%= item.quantity >= maxAllowed ? '' : 'hidden' %>">
+                      Maximum quantity reached.
+                    </p>
+                  </div>
+
+                  <!-- Item Total -->
+                  <div class="text-right min-w-[80px]">
+                    <span class="text-xs text-slate-400 block">Total</span>
+                    <span class="text-sm font-bold text-slate-900" id="item-total-<%= item._id %>">
+                      ₹<%= itemTotal.toLocaleString('en-IN') %>
+                    </span>
+                  </div>
+
+                  <!-- Remove Action -->
+                  <button 
+                    type="button" 
+                    data-product-id="<%= product._id %>"
+                    data-item-id="<%= item._id %>"
+                    data-product-name="<%= product.name %>"
+                    onclick="handleRemoveClick(this)"
+                    class="p-2 text-slate-400 hover:text-rose-600 transition"
+                    title="Remove item"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                    </svg>
+                  </button>
+
+                </div>
+              <% } else { %>
+                <!-- Remove Action for Unavailable item -->
+                <button 
+                  type="button" 
+                  data-product-id="<%= product ? product._id : '' %>"
+                  data-item-id="<%= item._id %>"
+                  data-product-name="this unavailable product"
+                  onclick="handleRemoveClick(this)"
+                  class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-4 py-2 rounded-full text-xs font-semibold transition"
+                >
+                  Remove Item
+                </button>
+              <% } %>
+
+            </div>
+          <% }); %>
+        </div>
+
+        <!-- Cart Summary Side Card (1 col on desktop) -->
+        <div class="lg:col-span-1">
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 sticky top-24 space-y-6">
+            <h2 class="font-['Playfair_Display'] text-xl font-semibold text-slate-900 border-b border-slate-100 pb-4">
+              Order Summary
+            </h2>
+
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span class="font-semibold text-slate-900" id="summary-subtotal">₹<%= totals.subtotal.toLocaleString('en-IN') %></span>
+              </div>
+
+              <% if (totals.productDiscount > 0) { %>
+                <div class="flex justify-between text-emerald-600 font-medium">
+                  <span>Product Discount</span>
+                  <span id="summary-discount">- ₹<%= totals.productDiscount.toLocaleString('en-IN') %></span>
+                </div>
+              <% } %>
+
+              <div class="flex justify-between text-slate-600">
+                <span>Estimated Shipping</span>
+                <span id="summary-shipping" class="font-semibold text-slate-900">
+                  <%= totals.shipping === 0 ? 'FREE' : '₹' + totals.shipping %>
+                </span>
+              </div>
+
+              <div class="border-t border-slate-100 pt-4 flex justify-between items-baseline">
+                <span class="font-bold text-slate-900 text-base">Grand Total</span>
+                <span class="font-bold text-[#7C6AD8] text-2xl" id="summary-grandtotal">
+                  ₹<%= totals.grandTotal.toLocaleString('en-IN') %>
+                </span>
+              </div>
+            </div>
+
+            <!-- Checkout CTA -->
+            <div>
+              <% if (totals.canCheckout) { %>
+                <a 
+                  href="/checkout" 
+                  class="w-full block text-center bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-4 rounded-full font-semibold shadow-lg shadow-[#7C6AD8]/20 transition"
+                >
+                  Proceed to Checkout
+                </a>
+              <% } else { %>
+                <button 
+                  disabled 
+                  class="w-full bg-slate-200 text-slate-400 py-4 rounded-full font-semibold cursor-not-allowed text-center"
+                >
+                  Checkout Unavailable
+                </button>
+                <p class="text-xs text-rose-500 text-center mt-2 font-medium">
+                  Resolve cart issues before checking out.
+                </p>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    <% } else { %>
+      <!-- Empty Cart State -->
+      <div class="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-100 max-w-xl mx-auto space-y-5">
+        <div class="w-20 h-20 bg-[#F6F3FF] text-[#7C6AD8] rounded-full flex items-center justify-center mx-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-10 h-10">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+          </svg>
+        </div>
+        <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900">
+          Your cart is empty.
+        </h2>
+        <p class="text-slate-500 text-sm">
+          Looks like you haven't added any bridal gowns or accessories to your cart yet.
+        </p>
+        <div class="pt-2">
+          <a href="/shop" class="inline-block bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-8 py-3.5 rounded-full text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 transition">
+            Continue Shopping
+          </a>
+        </div>
+      </div>
+    <% } %>
+
+  </div>
+</div>
+
+<!-- Item Removal Confirmation Modal -->
+<div id="remove-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 transform transition-all">
+    <div class="flex items-center gap-3 text-rose-600">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+      </svg>
+      <h3 class="text-lg font-bold text-slate-900">Remove Item</h3>
+    </div>
+    <p class="text-sm text-slate-600">
+      Are you sure you want to remove <span id="remove-product-name" class="font-semibold text-slate-900"></span> from your shopping cart?
+    </p>
+    <div class="flex items-center gap-3 pt-2">
+      <button 
+        type="button" 
+        onclick="closeRemoveModal()" 
+        class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-full text-xs font-semibold transition"
+      >
+        Cancel
+      </button>
+      <button 
+        type="button" 
+        id="confirm-remove-btn" 
+        class="w-1/2 bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-full text-xs font-semibold shadow-md transition"
+      >
+        Remove
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+  let targetProductId = null;
+  let targetItemId = null;
+
+  function handleRemoveClick(btn) {
+    if (btn) {
+      openRemoveModal(btn.dataset.productId, btn.dataset.itemId, btn.dataset.productName);
+    }
+  }
+
+  function openRemoveModal(productId, itemId, productName) {
+    targetProductId = productId;
+    targetItemId = itemId;
+    document.getElementById('remove-product-name').innerText = productName;
+    document.getElementById('remove-modal').classList.remove('hidden');
+  }
+
+  function closeRemoveModal() {
+    targetProductId = null;
+    targetItemId = null;
+    document.getElementById('remove-modal').classList.add('hidden');
+  }
+
+  document.getElementById('confirm-remove-btn').addEventListener('click', async () => {
+    if (!targetProductId) return;
+    try {
+      const response = await fetch('/cart/remove', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ 
+          productId: targetProductId,
+          itemId: targetItemId
+        })
+      });
+
+      const data = await response.json();
+      closeRemoveModal();
+      if (response.ok && data.success) {
+        showToast(data.message || 'Item removed.', 'success');
+        // Update header cart badge
+        if (typeof updateHeaderCartBadge === 'function' && data.cartCount !== undefined) {
+          updateHeaderCartBadge(data.cartCount);
+        }
+        
+        // Remove item row element
+        const row = document.getElementById(`cart-item-row-${targetItemId}`);
+        if (row) {
+          row.style.transition = 'all 0.3s ease';
+          row.style.opacity = '0';
+          row.style.transform = 'translateY(10px)';
+          setTimeout(() => {
+            row.remove();
+            // If cart is empty now, reload to show empty state
+            const remainingRows = document.querySelectorAll('[id^="cart-item-row-"]');
+            if (remainingRows.length === 0) {
+              window.location.reload();
+            }
+          }, 300);
+        }
+
+        // Summary updates
+        if (data.totals) {
+          document.getElementById('summary-subtotal').innerText = `₹${data.totals.subtotal.toLocaleString('en-IN')}`;
+          document.getElementById('summary-grandtotal').innerText = `₹${data.totals.grandTotal.toLocaleString('en-IN')}`;
+          const shipElem = document.getElementById('summary-shipping');
+          if (shipElem) shipElem.innerText = data.totals.shipping === 0 ? 'FREE' : `₹${data.totals.shipping}`;
+          const discountContainer = document.getElementById('summary-discount');
+          if (discountContainer) {
+            if (data.totals.productDiscount > 0) {
+              discountContainer.innerText = `- ₹${data.totals.productDiscount.toLocaleString('en-IN')}`;
+            } else {
+              discountContainer.parentElement.remove();
+            }
+          }
+        }
+
+      } else {
+        showToast(data.message || 'Failed to remove item.', 'error');
+      }
+    } catch (err) {
+      closeRemoveModal();
+      showToast('Error removing item.', 'error');
+    }
+  });
+
+  // Quantity Stepper AJAX (itemId variant-aware)
+  async function updateCartQty(productId, action, itemId) {
+    try {
+      const response = await fetch('/cart/update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ productId, action, itemId })
+      });
+
+      const data = await response.json();
+      if (response.ok && data.success) {
+        // Update Quantity Display & Total per Row
+        document.getElementById(`qty-${itemId}`).innerText = data.newQuantity;
+        document.getElementById(`item-total-${itemId}`).innerText = `₹${data.itemTotal.toLocaleString('en-IN')}`;
+
+        // Disable/enable buttons correctly
+        const decBtn = document.getElementById(`dec-btn-${itemId}`);
+        const incBtn = document.getElementById(`inc-btn-${itemId}`);
+        const limitMsg = document.getElementById(`limit-msg-${itemId}`);
+
+        if (decBtn) decBtn.disabled = data.isMinLimit;
+        if (incBtn) incBtn.disabled = data.isMaxLimit;
+
+        // Show/hide Limit Warning message
+        if (limitMsg) {
+          if (data.isMaxLimit) {
+            limitMsg.classList.remove('hidden');
+          } else {
+            limitMsg.classList.add('hidden');
+          }
+        }
+
+        // Update header cart badge
+        if (typeof updateHeaderCartBadge === 'function' && data.cartCount !== undefined) {
+          updateHeaderCartBadge(data.cartCount);
+        }
+
+        // Summary updates
+        if (data.totals) {
+          document.getElementById('summary-subtotal').innerText = `₹${data.totals.subtotal.toLocaleString('en-IN')}`;
+          document.getElementById('summary-grandtotal').innerText = `₹${data.totals.grandTotal.toLocaleString('en-IN')}`;
+          const shipElem = document.getElementById('summary-shipping');
+          if (shipElem) shipElem.innerText = data.totals.shipping === 0 ? 'FREE' : `₹${data.totals.shipping}`;
+          const discountContainer = document.getElementById('summary-discount');
+          if (discountContainer) {
+            if (data.totals.productDiscount > 0) {
+              discountContainer.innerText = `- ₹${data.totals.productDiscount.toLocaleString('en-IN')}`;
+            } else {
+              discountContainer.parentElement.remove();
+            }
+          }
+        }
+      } else {
+        showToast(data.message || 'Could not update quantity.', 'error');
+      }
+    } catch (err) {
+      showToast('Error updating quantity.', 'error');
+    }
+  }
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    const bgClass = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+    
+    toast.className = `${bgClass} px-5 py-3.5 rounded-2xl shadow-xl text-sm font-semibold flex items-center gap-3 transition-all transform translate-y-2 opacity-0 pointer-events-auto max-w-sm`;
+    toast.innerHTML = `<span>${message}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+    setTimeout(() => {
+      toast.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+</script>

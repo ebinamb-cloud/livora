@@ -50,8 +50,8 @@ req.session.error_msg = 'Please check the highlighted errors and try again.';
     req.session.oldInput = req.body;
   }
 
-  const fallback = redirectPath || req.get('Referrer') || '/';
-  return res.redirect(fallback);
+  // Proceed to controller to render errors
+  return next();
 };
 
 module.exports = validateRequest;

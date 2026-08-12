@@ -181,6 +181,9 @@ const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
 const addressRoutes = require('./routes/addressRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const shopRoutes = require('./routes/shopRoutes');
+const cartRoutes = require('./routes/cartRoutes');
+const wishlistRoutes = require('./routes/wishlistRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -212,55 +215,76 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname, 'resources')));
 
-// ---------------- SESSION ----------------
+// ---------------- SESSION STORES ----------------
 
 app.set('trust proxy', 1);
 
-const sessionStore = MongoStore.create({
+const userSessionStore = MongoStore.create({
   mongoUrl: MONGODB_URI,
-  collectionName: 'sessions',
+  collectionName: 'user_sessions',
   ttl: 24 * 60 * 60
 });
 
-app.use(
-  session({
-    name: 'livora.sid',
-    secret:
-      process.env.SESSION_SECRET ||
-      'livora_bridal_couture_secret_key_2026',
-    resave: false,
-    saveUninitialized: false,
-    store: sessionStore,
-    cookie: {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000
-    }
-  })
-);
+const adminSessionStore = MongoStore.create({
+  mongoUrl: MONGODB_URI,
+  collectionName: 'admin_sessions',
+  ttl: 24 * 60 * 60
+});
 
-// ---------------- PASSPORT ----------------
+const userSessionMiddleware = session({
+  name: 'livora.user.sid',
+  secret:
+    process.env.SESSION_SECRET ||
+    'livora_user_bridal_couture_secret_key_2026',
+  resave: false,
+  saveUninitialized: false,
+  store: userSessionStore,
+  cookie: {
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000
+  }
+});
 
+const adminSessionMiddleware = session({
+  name: 'livora.admin.sid',
+  secret:
+    process.env.ADMIN_SESSION_SECRET ||
+    'livora_admin_bridal_couture_secret_key_2026',
+  resave: false,
+  saveUninitialized: false,
+  store: adminSessionStore,
+  cookie: {
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000
+  }
+});
+
+// ---------------- ADMIN ROUTES & MIDDLEWARE ----------------
+
+app.use('/admin', adminSessionMiddleware, adminRoutes);
+
+// ---------------- USER ROUTES & MIDDLEWARE ----------------
+
+app.use(userSessionMiddleware);
 app.use(passport.initialize());
 app.use(passport.session());
-
-// ---------------- GLOBAL MIDDLEWARE ----------------
-
 app.use(passUserToViews);
 app.use(nocache);
 
-// ---------------- ROUTES ----------------
-
 app.use('/', authRoutes);
+app.use('/', shopRoutes);
+app.use('/cart', cartRoutes);
+app.use('/wishlist', wishlistRoutes);
 app.use('/profile', profileRoutes);
 app.use('/address', addressRoutes);
-app.use('/admin', adminRoutes);
 
 // Protected placeholder routes
-
 app.use(
-  ['/cart', '/wishlist', '/orders', '/checkout'],
+  ['/orders', '/checkout'],
   isAuthenticated,
   (req, res) => {
     res.redirect('/home');

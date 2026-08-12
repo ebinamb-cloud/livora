@@ -28,7 +28,7 @@ exports.getCategories = async (req, res) => {
     const sort = req.query.sort || 'newest';
     const showDeleted = req.query.showDeleted === 'true';
 
-    const query = { isDeleted: showDeleted };
+    const query = {};
     if (search) {
       const searchRegex = new RegExp(escapeRegex(search), 'i');
       query.$or = [

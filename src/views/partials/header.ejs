@@ -38,38 +38,52 @@
 
         <!-- Desktop Navigation Links -->
         <nav class="hidden lg:flex items-center space-x-8 text-sm font-medium">
-          <a href="/home" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Home</a>
-          <a href="/shop" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Shop</a>
-          <a href="/collections" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Collections</a>
-          <a href="/support" class="text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Support</a>
+          <a href="/home" class="<%= (typeof path !== 'undefined' && (path === '/' || path === '/home')) ? 'text-[#7C6AD8] font-semibold' : 'text-slate-600' %> hover:text-[#7C6AD8] transition-colors duration-200">Home</a>
+          <a href="/shop" class="<%= (typeof path !== 'undefined' && path.startsWith('/shop')) ? 'text-[#7C6AD8] font-semibold' : 'text-slate-600' %> hover:text-[#7C6AD8] transition-colors duration-200">Shop</a>
+          <a href="/collections" class="<%= (typeof path !== 'undefined' && path.startsWith('/collections')) ? 'text-[#7C6AD8] font-semibold' : 'text-slate-600' %> hover:text-[#7C6AD8] transition-colors duration-200">Collections</a>
+          <a href="/support" class="<%= (typeof path !== 'undefined' && path.startsWith('/support')) ? 'text-[#7C6AD8] font-semibold' : 'text-slate-600' %> hover:text-[#7C6AD8] transition-colors duration-200">Support</a>
         </nav>
 
         <!-- Right Side Actions -->
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 sm:gap-3">
 
           <% if (typeof user !== 'undefined' && user) { %>
-            <a href="/wishlist" class="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Wishlist</a>
-            <a href="/cart" class="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Cart</a>
-            <!-- User profile link -->
-            <div class="relative ml-2" id="user-dropdown-wrapper">
-              <a href="/profile" id="user-menu-btn" class="flex items-center gap-1.5 focus:outline-none hover:opacity-80 transition-opacity">
-                <% if (user.profileImage) { %>
-                  <img src="<%= user.profileImage %>" alt="Profile" class="w-8 h-8 rounded-full object-cover">
-                <% } else { %>
-                  <span class="w-8 h-8 rounded-full bg-[#7C6AD8] text-white flex items-center justify-center font-bold text-sm uppercase shadow-sm shadow-[#7C6AD8]/20">
-                    <%= user.name ? user.name.charAt(0).toUpperCase() : 'U' %>
-                  </span>
-                <% } %>
-                <span class="hidden md:inline text-sm text-slate-700 font-semibold max-w-[100px] truncate"><%= user.name %></span>
-              </a>
-            </div>
+            <!-- Wishlist Icon -->
+            <a href="/wishlist" class="p-2 rounded-xl <%= (typeof path !== 'undefined' && path.startsWith('/wishlist')) ? 'text-[#7C6AD8] bg-[#F6F3FF]' : 'text-slate-600' %> hover:text-[#7C6AD8] hover:bg-slate-50 transition" title="Wishlist">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-6 h-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
+            </a>
+
+            <!-- Cart Icon with Live Badge -->
+            <a href="/cart" class="p-2 rounded-xl <%= (typeof path !== 'undefined' && path.startsWith('/cart')) ? 'text-[#7C6AD8] bg-[#F6F3FF]' : 'text-slate-600' %> hover:text-[#7C6AD8] hover:bg-slate-50 transition relative" title="Cart">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-6 h-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+              </svg>
+              <span id="header-cart-badge" class="<%= (typeof cartCount !== 'undefined' && cartCount > 0) ? '' : 'hidden' %> absolute -top-1 -right-1 bg-[#7C6AD8] text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-md">
+                <%= typeof cartCount !== 'undefined' ? cartCount : 0 %>
+              </span>
+            </a>
+
+            <!-- Profile Icon & Menu -->
+            <a href="/profile" class="p-1 rounded-full hover:opacity-80 transition flex items-center gap-1.5 <%= (typeof path !== 'undefined' && path.startsWith('/profile')) ? 'ring-2 ring-[#7C6AD8]/40' : '' %>" title="Profile">
+              <% if (user.profileImage) { %>
+                <img src="<%= user.profileImage %>" alt="Profile" class="w-8 h-8 rounded-full object-cover border border-[#7C6AD8]/30">
+              <% } else { %>
+                <span class="w-8 h-8 rounded-full bg-[#7C6AD8] text-white flex items-center justify-center font-bold text-sm uppercase shadow-sm shadow-[#7C6AD8]/20">
+                  <%= user.name ? user.name.charAt(0).toUpperCase() : 'U' %>
+                </span>
+              <% } %>
+            </a>
             
+            <!-- Logout Icon -->
             <form action="/logout" method="POST" class="inline">
-              <button type="submit" formnovalidate class="hidden sm:inline-block bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 py-2 rounded-full text-sm font-semibold transition-colors ml-2">
-                Logout
+              <button type="submit" formnovalidate class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition ml-1" title="Logout">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-6 h-6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H9" />
+                </svg>
               </button>
             </form>
-
 
           <% } else { %>
             <a href="/login" class="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-[#7C6AD8] transition-colors duration-200">Login</a>
@@ -94,20 +108,25 @@
     <!-- Mobile Navigation Drawer -->
     <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100">
       <div class="max-w-7xl mx-auto px-4 py-4 space-y-1">
-        <a href="/home" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Home</a>
-        <a href="/shop" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Shop</a>
-        <a href="/collections" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Collections</a>
-        <a href="/support" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Support</a>
+        <a href="/home" class="block px-3 py-2.5 rounded-xl text-sm font-medium <%= (typeof path !== 'undefined' && (path === '/' || path === '/home')) ? 'bg-[#F6F3FF] text-[#7C6AD8] font-semibold' : 'text-slate-700' %> hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Home</a>
+        <a href="/shop" class="block px-3 py-2.5 rounded-xl text-sm font-medium <%= (typeof path !== 'undefined' && path.startsWith('/shop')) ? 'bg-[#F6F3FF] text-[#7C6AD8] font-semibold' : 'text-slate-700' %> hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Shop</a>
+        <a href="/collections" class="block px-3 py-2.5 rounded-xl text-sm font-medium <%= (typeof path !== 'undefined' && path.startsWith('/collections')) ? 'bg-[#F6F3FF] text-[#7C6AD8] font-semibold' : 'text-slate-700' %> hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Collections</a>
+        <a href="/support" class="block px-3 py-2.5 rounded-xl text-sm font-medium <%= (typeof path !== 'undefined' && path.startsWith('/support')) ? 'bg-[#F6F3FF] text-[#7C6AD8] font-semibold' : 'text-slate-700' %> hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Support</a>
         <% if (typeof user === 'undefined' || !user) { %>
           <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
             <a href="/login" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Login</a>
             <a href="/signup" class="block px-3 py-2.5 rounded-xl text-sm font-semibold text-center text-white bg-[#7C6AD8] hover:bg-[#6853C3] transition-colors">Sign Up</a>
           </div>
         <% } else if (typeof user !== 'undefined' && user) { %>
-          <div class="pt-2 border-t border-slate-100">
-            <a href="/wishlist" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Wishlist</a>
-            <a href="/cart" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Cart</a>
-            <a href="/profile" class="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">My Profile</a>
+          <div class="pt-2 border-t border-slate-100 space-y-1">
+            <a href="/wishlist" class="block px-3 py-2.5 rounded-xl text-sm font-medium <%= (typeof path !== 'undefined' && path.startsWith('/wishlist')) ? 'bg-[#F6F3FF] text-[#7C6AD8] font-semibold' : 'text-slate-700' %> hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">Wishlist</a>
+            <a href="/cart" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium <%= (typeof path !== 'undefined' && path.startsWith('/cart')) ? 'bg-[#F6F3FF] text-[#7C6AD8] font-semibold' : 'text-slate-700' %> hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">
+              <span>Cart</span>
+              <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %>
+                <span class="bg-[#7C6AD8] text-white text-[10px] font-bold px-2 py-0.5 rounded-full"><%= cartCount %></span>
+              <% } %>
+            </a>
+            <a href="/profile" class="block px-3 py-2.5 rounded-xl text-sm font-medium <%= (typeof path !== 'undefined' && path.startsWith('/profile')) ? 'bg-[#F6F3FF] text-[#7C6AD8] font-semibold' : 'text-slate-700' %> hover:bg-[#F6F3FF] hover:text-[#7C6AD8] transition-colors">My Profile</a>
             <form action="/logout" method="POST" class="block">
               <button type="submit" formnovalidate class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors">Log Out</button>
             </form>
@@ -116,5 +135,82 @@
       </div>
     </div>
   </header>
-  <% } %>
 
+  <script>
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const hamburgerIcon = document.getElementById('hamburger-icon');
+    const closeIcon = document.getElementById('close-icon');
+
+    if (mobileMenuBtn && mobileMenu) {
+      mobileMenuBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+        if (hamburgerIcon) hamburgerIcon.classList.toggle('hidden');
+        if (closeIcon) closeIcon.classList.toggle('hidden');
+      });
+    }
+
+    function updateHeaderCartBadge(count) {
+      const badge = document.getElementById('header-cart-badge');
+      if (badge) {
+        badge.innerText = count;
+        if (count > 0) {
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
+    // ═══════════════════════════════════════════
+    // Active Navigation Highlighting
+    // ═══════════════════════════════════════════
+    (function highlightActiveNav() {
+      const path = window.location.pathname;
+
+      // Desktop nav links
+      const desktopLinks = document.querySelectorAll('nav.hidden.lg\\:flex a');
+      desktopLinks.forEach(link => {
+        const href = link.getAttribute('href');
+        if (href === '/home' && (path === '/' || path === '/home')) {
+          link.classList.add('text-[#7C6AD8]', 'font-semibold');
+          link.classList.remove('text-slate-600');
+        } else if (href === '/shop' && path.startsWith('/shop')) {
+          link.classList.add('text-[#7C6AD8]', 'font-semibold');
+          link.classList.remove('text-slate-600');
+        } else if (href !== '/home' && href !== '/shop' && path.startsWith(href)) {
+          link.classList.add('text-[#7C6AD8]', 'font-semibold');
+          link.classList.remove('text-slate-600');
+        }
+      });
+
+      // Desktop icon links (Wishlist, Cart, Profile)
+      const iconLinks = document.querySelectorAll('.flex.items-center.gap-1\\.5 a[href]');
+      iconLinks.forEach(link => {
+        const href = link.getAttribute('href');
+        if (href && path.startsWith(href) && href !== '/') {
+          link.classList.add('text-[#7C6AD8]');
+          link.classList.remove('text-slate-600');
+        }
+      });
+
+      // Mobile drawer links
+      const mobileLinks = document.querySelectorAll('#mobile-menu a');
+      mobileLinks.forEach(link => {
+        const href = link.getAttribute('href');
+        let isActive = false;
+        if (href === '/home' && (path === '/' || path === '/home')) {
+          isActive = true;
+        } else if (href === '/shop' && path.startsWith('/shop')) {
+          isActive = true;
+        } else if (href && href !== '/' && href !== '/home' && href !== '/shop' && path.startsWith(href)) {
+          isActive = true;
+        }
+        if (isActive) {
+          link.classList.add('bg-[#F6F3FF]', 'text-[#7C6AD8]', 'font-semibold');
+          link.classList.remove('text-slate-700');
+        }
+      });
+    })();
+  </script>
+  <% } %>

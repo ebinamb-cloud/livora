@@ -185,178 +185,107 @@
       </div>
 
       <!-- ═══════════════════════════════════════════════════════
-           Product Variants Section
+           Product Variants — Compact Multi-Select & Generator UI
            ═══════════════════════════════════════════════════════ -->
-      <div class="pt-2 space-y-5" id="product-variants-section">
-        <!-- Section Header -->
+      <div class="pt-2 space-y-6" id="product-variants-section">
         <div>
-          <h2 class="text-sm font-bold text-slate-900 tracking-tight">Product Variants</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Configure available colors, sizes and fabric options.</p>
+          <h2 class="text-sm font-bold text-slate-900 tracking-tight">Product Variants Configuration</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Select multiple colors, fabrics, and sizes to generate all variant combinations automatically.</p>
         </div>
 
-        <!-- ── Available Colors ────────────────────────────── -->
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
-            Available Colors <span class="text-rose-500">*</span>
-          </label>
-
-          <!-- Searchable Color Dropdown -->
-          <div class="relative" id="color-dropdown-wrapper">
-            <div class="flex gap-2">
-              <div class="relative flex-1">
-                <input
-                  type="text"
-                  id="color-search-input"
-                  placeholder="Search or type a color…"
-                  autocomplete="off"
-                  class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8] focus:bg-white transition-all pr-10"
-                />
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                </svg>
-              </div>
-              <button
-                type="button"
-                id="add-color-btn"
-                class="px-4 py-3 bg-[#7C6AD8] hover:bg-[#6b58ce] text-white rounded-xl text-sm font-medium transition-colors shadow-sm whitespace-nowrap"
-              >
-                Add Color
-              </button>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 bg-slate-50 border border-slate-200 p-5 rounded-2xl">
+          <!-- Multi-Select Colors -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Colors</label>
+            <div id="colors-pills" class="flex flex-wrap gap-1.5 min-h-[38px] p-2 bg-white border border-slate-200 rounded-xl items-center">
+              <span class="text-xs text-slate-400 italic" id="colors-empty-text">No colors selected</span>
             </div>
-
-            <!-- Color Dropdown List -->
-            <div id="color-dropdown-list" class="absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto hidden">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-
-          <!-- Selected Color Chips -->
-          <div id="selected-colors-chips" class="flex flex-wrap gap-2 mt-3">
-            <!-- Chips rendered by JS -->
-          </div>
-
-          <!-- Hidden inputs for form submission -->
-          <div id="color-hidden-inputs"></div>
-
-          <p id="colors-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]"></p>
-        </div>
-
-        <!-- ── Available Sizes ─────────────────────────────── -->
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
-            Available Sizes <span class="text-rose-500">*</span>
-          </label>
-
-          <div id="size-chips-container" class="flex flex-wrap gap-2">
-            <!-- Size chips rendered by JS -->
-          </div>
-
-          <!-- Hidden inputs for form submission -->
-          <div id="size-hidden-inputs"></div>
-
-          <p id="sizes-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]"></p>
-        </div>
-
-        <!-- ── Fabric ──────────────────────────────────────── -->
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
-            Fabric <span class="text-rose-500">*</span>
-          </label>
-
-          <!-- Searchable Fabric Dropdown -->
-          <div class="relative" id="fabric-dropdown-wrapper">
             <div class="relative">
-              <input
-                type="text"
-                id="fabric-search-input"
-                placeholder="Search fabrics…"
-                autocomplete="off"
-                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8] focus:bg-white transition-all pr-10"
-              />
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-              </svg>
-            </div>
-
-            <!-- Fabric Dropdown List -->
-            <div id="fabric-dropdown-list" class="absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto hidden">
-              <!-- Populated by JS -->
+              <button type="button" onclick="toggleDropdown('colors-dropdown')" class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-[#7C6AD8] text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-sm">
+                <span>+ Select Colors</span>
+                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+              </button>
+              <div id="colors-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 max-h-48 overflow-y-auto p-2 space-y-1">
+                <!-- Color Checkboxes rendered by JS -->
+              </div>
             </div>
           </div>
 
-          <!-- Selected Fabric Chips -->
-          <div id="selected-fabrics-chips" class="flex flex-wrap gap-2 mt-3">
-            <!-- Chips rendered by JS -->
+          <!-- Multi-Select Fabrics -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Fabrics</label>
+            <div id="fabrics-pills" class="flex flex-wrap gap-1.5 min-h-[38px] p-2 bg-white border border-slate-200 rounded-xl items-center">
+              <span class="text-xs text-slate-400 italic" id="fabrics-empty-text">No fabrics selected</span>
+            </div>
+            <div class="relative">
+              <button type="button" onclick="toggleDropdown('fabrics-dropdown')" class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-[#7C6AD8] text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-sm">
+                <span>+ Select Fabrics</span>
+                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+              </button>
+              <div id="fabrics-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 max-h-48 overflow-y-auto p-2 space-y-1">
+                <!-- Fabric Checkboxes rendered by JS -->
+              </div>
+            </div>
           </div>
 
-          <!-- Hidden inputs for form submission -->
-          <div id="fabric-hidden-inputs"></div>
-
-          <p id="fabrics-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]"></p>
-        </div>
-
-        <!-- ── Variant Summary ─────────────────────────────── -->
-        <div id="variant-summary-box" class="bg-slate-50 border border-slate-100 rounded-xl p-4 hidden">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Selected Variants</h3>
-          <div class="space-y-1.5 text-sm text-slate-700">
-            <p id="summary-colors"><span class="font-medium text-slate-500">Colors:</span> <span class="text-slate-400 italic">None selected</span></p>
-            <p id="summary-sizes"><span class="font-medium text-slate-500">Sizes:</span> <span class="text-slate-400 italic">None selected</span></p>
-            <p id="summary-fabrics"><span class="font-medium text-slate-500">Fabrics:</span> <span class="text-slate-400 italic">None selected</span></p>
+          <!-- Multi-Select Sizes -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Sizes</label>
+            <div id="sizes-pills" class="flex flex-wrap gap-1.5 min-h-[38px] p-2 bg-white border border-slate-200 rounded-xl items-center">
+              <span class="text-xs text-slate-400 italic" id="sizes-empty-text">No sizes selected</span>
+            </div>
+            <div class="relative">
+              <button type="button" onclick="toggleDropdown('sizes-dropdown')" class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-[#7C6AD8] text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-sm">
+                <span>+ Select Sizes</span>
+                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+              </button>
+              <div id="sizes-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 max-h-48 overflow-y-auto p-2 space-y-1">
+                <!-- Size Checkboxes rendered by JS -->
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Multiple Image Upload with Cropper.js -->
-      <div class="space-y-3 pt-2">
         <div class="flex items-center justify-between">
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-            Product Images <span class="text-rose-500">* (Min 3 required)</span>
-          </label>
-          <span class="text-xs text-slate-400">Accepted: JPG, JPEG, PNG, WEBP (Max 10MB per file)</span>
-        </div>
-
-        <div class="border-2 border-dashed border-slate-200 hover:border-[#7C6AD8] rounded-2xl p-6 text-center bg-slate-50/50 hover:bg-[#F6F3FF]/30 transition-all">
-          <!-- <input
-
-
-            type="file"
-            id="productImagesInput"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/jpg"
-            onchange="handleImageSelection(this)"
-            class="hidden"
-          /> -->
-
-
-          <input
-    type="file"
-    id="productImagesInput"
-    name="productImages"
-    multiple
-    accept="image/jpeg,image/png,image/webp,image/jpg"
-    onchange="handleImageSelection(this)"
-    class="hidden"
-/>
-          <button
-            type="button"
-            onclick="document.getElementById('productImagesInput').click()"
-            class="inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-[#7C6AD8] text-slate-700 hover:text-[#7C6AD8] px-5 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            Select & Crop Product Images
+          <button type="button" onclick="generateVariantsFromMultiSelect()" class="px-5 py-2.5 bg-[#7C6AD8] hover:bg-[#6b58ce] text-white rounded-xl font-semibold text-xs transition-all shadow-md">
+            Generate
           </button>
-          <p class="text-xs text-slate-400 mt-2">Click to select files. You can crop, rotate, and zoom each image before saving.</p>
+          <span class="text-xs text-slate-400" id="variant-count-badge">0 Combinations</span>
         </div>
 
-        <p id="images-error" class="text-xs text-rose-500 font-medium min-h-[1.25rem]">
-          <%= getError('images') || '' %>
-        </p>
+        <!-- Generated Combinations Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
+                <th class="p-3">Color</th>
+                <th class="p-3">Fabric</th>
+                <th class="p-3">Size</th>
+                <th class="p-3 w-32">Stock</th>
+                <th class="p-3">Status</th>
+                <th class="p-3 text-center w-16">Remove</th>
+              </tr>
+            </thead>
+            <tbody id="variant-rows-table-body">
+              <tr>
+                <td colspan="6" class="p-6 text-center text-slate-400 italic">No variants generated yet. Select options above and click "Generate Variants".</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p id="variant-rows-error" class="text-xs text-rose-500 font-semibold min-h-[1.25rem]"></p>
 
-        <!-- Selected Images Gallery Grid -->
-        <div id="image-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 pt-2"></div>
+        <!-- Color Image Upload Galleries -->
+        <div class="pt-4 border-t border-slate-100 space-y-4">
+          <div>
+            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Color Image Galleries</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Upload product images associated with each color. All variants sharing the same color will use these images.</p>
+          </div>
+          <div id="color-images-container" class="space-y-4"></div>
+          <p id="color-images-error" class="text-xs text-rose-500 font-semibold min-h-[1.25rem]"></p>
+        </div>
       </div>
+
 
       <!-- Submit Actions -->
       <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
@@ -395,20 +324,23 @@
       <img id="cropper-image" src="#" alt="Crop target" class="max-w-full max-h-full" />
     </div>
 
-    <!-- Cropper Tools (Zoom, Rotate) -->
+    <!-- Cropper Tools (Zoom, Rotate, Reset) -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 pt-3 shrink-0">
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="cropper.zoom(0.1)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
-          <span>Zoom +</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="cropper && cropper.zoom(0.1)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+          Zoom +
         </button>
-        <button type="button" onclick="cropper.zoom(-0.1)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
-          <span>Zoom -</span>
+        <button type="button" onclick="cropper && cropper.zoom(-0.1)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+          Zoom -
         </button>
-        <button type="button" onclick="cropper.rotate(-90)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
-          <span>Rotate ↺</span>
+        <button type="button" onclick="cropper && cropper.rotate(-90)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+          Rotate ↺
         </button>
-        <button type="button" onclick="cropper.rotate(90)" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1">
-          <span>Rotate ↻</span>
+        <button type="button" onclick="cropper && cropper.rotate(90)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+          Rotate ↻
+        </button>
+        <button type="button" onclick="cropper && cropper.reset()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+          Reset
         </button>
       </div>
 
@@ -435,7 +367,22 @@
     const errEl = document.getElementById('images-error');
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
 
-    Array.from(input.files).forEach(file => {
+    const incoming = Array.from(input.files);
+    const remaining = 5 - selectedFiles.length;
+
+    if (remaining <= 0) {
+      errEl.textContent = 'You can upload a maximum of 5 product images.';
+      input.value = '';
+      return;
+    }
+
+    if (incoming.length > remaining) {
+      errEl.textContent = `You can only add ${remaining} more image${remaining === 1 ? '' : 's'}. Maximum is 5.`;
+      input.value = '';
+      return;
+    }
+
+    incoming.forEach(file => {
       if (!validTypes.includes(file.type)) {
         errEl.textContent = 'Only JPG, JPEG, PNG and WEBP file types are allowed.';
         return;
@@ -444,7 +391,9 @@
         errEl.textContent = 'Each file size must be less than 10MB.';
         return;
       }
-      selectedFiles.push(file);
+      if (selectedFiles.length < 5) {
+        selectedFiles.push(file);
+      }
     });
 
     input.value = '';
@@ -551,402 +500,521 @@
   }
 
   /* ═══════════════════════════════════════════════════════════
-     Product Variants — Interactive Logic
+     Product Variants — Compact Multi-Select & Generator Script
      ═══════════════════════════════════════════════════════════ */
 
-  // ── Color Data & State ─────────────────────────────────────
-  const PRESET_COLORS = [
-    { name: 'Ivory',       hex: '#FFFFF0' },
-    { name: 'White',       hex: '#FFFFFF' },
-    { name: 'Gold',        hex: '#FFD700' },
-    { name: 'Champagne',   hex: '#F7E7CE' },
-    { name: 'Wine',        hex: '#722F37' },
-    { name: 'Royal Blue',  hex: '#4169E1' },
-    { name: 'Maroon',      hex: '#800000' },
-    { name: 'Red',         hex: '#DC2626' },
-    { name: 'Pink',        hex: '#EC4899' },
-    { name: 'Peach',       hex: '#FFDAB9' },
-    { name: 'Emerald',     hex: '#50C878' },
-    { name: 'Teal',        hex: '#008080' },
-    { name: 'Navy',        hex: '#000080' },
-    { name: 'Black',       hex: '#1a1a1a' },
-    { name: 'Silver',      hex: '#C0C0C0' },
-    { name: 'Coral',       hex: '#FF7F50' },
-    { name: 'Lavender',    hex: '#E6E6FA' },
-    { name: 'Mustard',     hex: '#FFDB58' },
-    { name: 'Rust',        hex: '#B7410E' },
-    { name: 'Olive',       hex: '#808000' },
+  const colorsList = [
+    "Black", "White", "Red", "Blue", "Navy Blue", "Sky Blue", "Green",
+    "Olive Green", "Yellow", "Mustard", "Orange", "Pink", "Baby Pink",
+    "Purple", "Lavender", "Maroon", "Wine", "Brown", "Beige", "Cream",
+    "Gold", "Silver", "Grey", "Peach", "Teal", "Turquoise"
   ];
 
-  let selectedColors = [];
+  const sizesList = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
-  const colorSearchInput = document.getElementById('color-search-input');
-  const colorDropdownList = document.getElementById('color-dropdown-list');
-  const selectedColorsChips = document.getElementById('selected-colors-chips');
-  const colorHiddenInputs = document.getElementById('color-hidden-inputs');
-  const addColorBtn = document.getElementById('add-color-btn');
-
-  function renderColorDropdown(filter = '') {
-    const lf = filter.toLowerCase();
-    const available = PRESET_COLORS.filter(c =>
-      !selectedColors.some(sc => sc.name.toLowerCase() === c.name.toLowerCase()) &&
-      c.name.toLowerCase().includes(lf)
-    );
-
-    if (available.length === 0) {
-      colorDropdownList.innerHTML = '<div class="px-4 py-3 text-xs text-slate-400">No matching colors</div>';
-    } else {
-      colorDropdownList.innerHTML = available.map(c => `
-        <button type="button"
-          class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-[#F6F3FF] transition-colors text-left text-sm text-slate-700"
-          onclick="selectColor('${c.name}', '${c.hex}')">
-          <span class="w-4 h-4 rounded-full shrink-0 border border-slate-200" style="background:${c.hex}"></span>
-          ${c.name}
-        </button>
-      `).join('');
-    }
-    colorDropdownList.classList.remove('hidden');
-  }
-
-  function selectColor(name, hex) {
-    if (selectedColors.some(c => c.name.toLowerCase() === name.toLowerCase())) return;
-    selectedColors.push({ name, hex });
-    colorSearchInput.value = '';
-    colorDropdownList.classList.add('hidden');
-    renderColorChips();
-    syncVariantSummary();
-    document.getElementById('colors-error').textContent = '';
-  }
-
-  function removeColor(name) {
-    selectedColors = selectedColors.filter(c => c.name !== name);
-    renderColorChips();
-    syncVariantSummary();
-  }
-
-  function renderColorChips() {
-    selectedColorsChips.innerHTML = selectedColors.map(c => `
-      <span class="inline-flex items-center gap-1.5 bg-[#F6F3FF] text-[#7C6AD8] pl-2 pr-1.5 py-1.5 rounded-lg text-xs font-medium border border-[#7C6AD8]/15 transition-all hover:shadow-sm">
-        <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-slate-200/60" style="background:${c.hex}"></span>
-        ${c.name}
-        <button type="button" onclick="removeColor('${c.name}')" class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full hover:bg-[#7C6AD8]/20 text-[#7C6AD8] transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-3 h-3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-      </span>
-    `).join('');
-
-    // Sync hidden inputs
-    colorHiddenInputs.innerHTML = selectedColors.map(c =>
-      `<input type="hidden" name="colors[]" value="${c.name}" />`
-    ).join('');
-  }
-
-  colorSearchInput.addEventListener('focus', () => renderColorDropdown(colorSearchInput.value));
-  colorSearchInput.addEventListener('input', () => renderColorDropdown(colorSearchInput.value));
-
-  addColorBtn.addEventListener('click', () => {
-    const val = colorSearchInput.value.trim();
-    if (!val) return;
-    // Find preset or create custom with a generated color
-    const preset = PRESET_COLORS.find(c => c.name.toLowerCase() === val.toLowerCase());
-    const hex = preset ? preset.hex : '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
-    selectColor(val, hex);
-  });
-
-  // Enter key on color input adds the color
-  colorSearchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addColorBtn.click();
-    }
-  });
-
-  // Close dropdown when clicking outside
-  document.addEventListener('click', (e) => {
-    if (!document.getElementById('color-dropdown-wrapper').contains(e.target)) {
-      colorDropdownList.classList.add('hidden');
-    }
-    if (!document.getElementById('fabric-dropdown-wrapper').contains(e.target)) {
-      document.getElementById('fabric-dropdown-list').classList.add('hidden');
-    }
-  });
-
-  // ── Sizes Data & State ─────────────────────────────────────
-  const PRESET_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size', 'Custom Stitching'];
-  let selectedSizes = [];
-
-  const sizeChipsContainer = document.getElementById('size-chips-container');
-  const sizeHiddenInputs = document.getElementById('size-hidden-inputs');
-
-  function renderSizeChips() {
-    sizeChipsContainer.innerHTML = PRESET_SIZES.map(size => {
-      const isSelected = selectedSizes.includes(size);
-      return `
-        <button type="button"
-          onclick="toggleSize('${size}')"
-          class="px-4 py-2 rounded-xl text-sm font-medium border transition-all ${
-            isSelected
-              ? 'bg-[#7C6AD8] text-white border-[#7C6AD8] shadow-sm shadow-[#7C6AD8]/20'
-              : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#7C6AD8] hover:text-[#7C6AD8] hover:bg-[#F6F3FF]'
-          }">
-          ${size}
-        </button>
-      `;
-    }).join('');
-
-    // Sync hidden inputs
-    sizeHiddenInputs.innerHTML = selectedSizes.map(s =>
-      `<input type="hidden" name="sizes[]" value="${s}" />`
-    ).join('');
-  }
-
-  function toggleSize(size) {
-    if (selectedSizes.includes(size)) {
-      selectedSizes = selectedSizes.filter(s => s !== size);
-    } else {
-      selectedSizes.push(size);
-    }
-    renderSizeChips();
-    syncVariantSummary();
-    document.getElementById('sizes-error').textContent = '';
-  }
-
-  renderSizeChips(); // initial render
-
-  // ── Fabric Data & State ────────────────────────────────────
-  const PRESET_FABRICS = [
-    'Silk', 'Banarasi Silk', 'Organza', 'Net', 'Satin',
-    'Chiffon', 'Georgette', 'Velvet', 'Tissue', 'Cotton Silk',
-    'Crepe', 'Jacquard', 'Brocade', 'Linen', 'Rayon'
+  const fabricsList = [
+    "Silk", "Net", "Velvet", "Satin", "Georgette", "Chiffon", "Cotton",
+    "Crepe", "Organza", "Linen", "Polyester", "Wool", "Viscose", "Lycra"
   ];
 
+  // Selected dimensions
+  let selectedColors  = [];
   let selectedFabrics = [];
+  let selectedSizes   = [];
 
-  const fabricSearchInput = document.getElementById('fabric-search-input');
-  const fabricDropdownList = document.getElementById('fabric-dropdown-list');
-  const selectedFabricsChips = document.getElementById('selected-fabrics-chips');
-  const fabricHiddenInputs = document.getElementById('fabric-hidden-inputs');
+  // Generated variant rows: Array of { id, color, fabric, size, stock }
+  let variantRows = [];
+  let colorImagesMap = {}; // colorName -> { files: [] }
 
-  function renderFabricDropdown(filter = '') {
-    const lf = filter.toLowerCase();
-    const available = PRESET_FABRICS.filter(f =>
-      !selectedFabrics.includes(f) &&
-      f.toLowerCase().includes(lf)
-    );
-
-    if (available.length === 0) {
-      fabricDropdownList.innerHTML = '<div class="px-4 py-3 text-xs text-slate-400">No matching fabrics</div>';
-    } else {
-      fabricDropdownList.innerHTML = available.map(f => `
-        <button type="button"
-          class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-[#F6F3FF] transition-colors text-left text-sm text-slate-700"
-          onclick="selectFabric('${f}')">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-slate-400">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-          </svg>
-          ${f}
-        </button>
-      `).join('');
-    }
-    fabricDropdownList.classList.remove('hidden');
+  function toggleDropdown(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isHidden = el.classList.contains('hidden');
+    // Close other dropdowns
+    document.querySelectorAll('[id$="-dropdown"]').forEach(d => d.classList.add('hidden'));
+    if (isHidden) el.classList.remove('hidden');
   }
 
-  function selectFabric(name) {
-    if (selectedFabrics.includes(name)) return;
-    selectedFabrics.push(name);
-    fabricSearchInput.value = '';
-    fabricDropdownList.classList.add('hidden');
-    renderFabricChips();
-    syncVariantSummary();
-    document.getElementById('fabrics-error').textContent = '';
-  }
-
-  function removeFabric(name) {
-    selectedFabrics = selectedFabrics.filter(f => f !== name);
-    renderFabricChips();
-    syncVariantSummary();
-  }
-
-  function renderFabricChips() {
-    selectedFabricsChips.innerHTML = selectedFabrics.map(f => `
-      <span class="inline-flex items-center gap-1.5 bg-[#F6F3FF] text-[#7C6AD8] pl-3 pr-1.5 py-1.5 rounded-lg text-xs font-medium border border-[#7C6AD8]/15 transition-all hover:shadow-sm">
-        ${f}
-        <button type="button" onclick="removeFabric('${f}')" class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full hover:bg-[#7C6AD8]/20 text-[#7C6AD8] transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-3 h-3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-      </span>
-    `).join('');
-
-    // Sync hidden inputs
-    fabricHiddenInputs.innerHTML = selectedFabrics.map(f =>
-      `<input type="hidden" name="fabrics[]" value="${f}" />`
-    ).join('');
-  }
-
-  fabricSearchInput.addEventListener('focus', () => renderFabricDropdown(fabricSearchInput.value));
-  fabricSearchInput.addEventListener('input', () => renderFabricDropdown(fabricSearchInput.value));
-
-  fabricSearchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const val = fabricSearchInput.value.trim();
-      if (!val) return;
-      selectFabric(val);
+  // Close dropdowns on outside click
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.relative')) {
+      document.querySelectorAll('[id$="-dropdown"]').forEach(d => d.classList.add('hidden'));
     }
   });
 
-  // ── Variant Summary ────────────────────────────────────────
-  function syncVariantSummary() {
-    const box = document.getElementById('variant-summary-box');
-    const hasAny = selectedColors.length > 0 || selectedSizes.length > 0 || selectedFabrics.length > 0;
+  function renderMultiSelectDropdowns() {
+    // Colors Dropdown
+    const cDrop = document.getElementById('colors-dropdown');
+    cDrop.innerHTML = colorsList.map(c => `
+      <label class="flex items-center gap-2 p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer text-xs">
+        <input type="checkbox" value="${c}" ${selectedColors.includes(c) ? 'checked' : ''} onchange="toggleMultiSelectOption('color', '${c}', this.checked)" class="rounded border-slate-300 text-[#7C6AD8] focus:ring-[#7C6AD8]">
+        <span>${c}</span>
+      </label>
+    `).join('');
 
-    if (hasAny) {
-      box.classList.remove('hidden');
+    // Fabrics Dropdown
+    const fDrop = document.getElementById('fabrics-dropdown');
+    fDrop.innerHTML = fabricsList.map(f => `
+      <label class="flex items-center gap-2 p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer text-xs">
+        <input type="checkbox" value="${f}" ${selectedFabrics.includes(f) ? 'checked' : ''} onchange="toggleMultiSelectOption('fabric', '${f}', this.checked)" class="rounded border-slate-300 text-[#7C6AD8] focus:ring-[#7C6AD8]">
+        <span>${f}</span>
+      </label>
+    `).join('');
+
+    // Sizes Dropdown
+    const sDrop = document.getElementById('sizes-dropdown');
+    sDrop.innerHTML = sizesList.map(s => `
+      <label class="flex items-center gap-2 p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer text-xs">
+        <input type="checkbox" value="${s}" ${selectedSizes.includes(s) ? 'checked' : ''} onchange="toggleMultiSelectOption('size', '${s}', this.checked)" class="rounded border-slate-300 text-[#7C6AD8] focus:ring-[#7C6AD8]">
+        <span>${s}</span>
+      </label>
+    `).join('');
+
+    renderPills();
+  }
+
+  function toggleMultiSelectOption(type, value, checked) {
+    if (type === 'color') {
+      if (checked) { if (!selectedColors.includes(value)) selectedColors.push(value); }
+      else { selectedColors = selectedColors.filter(v => v !== value); }
+    } else if (type === 'fabric') {
+      if (checked) { if (!selectedFabrics.includes(value)) selectedFabrics.push(value); }
+      else { selectedFabrics = selectedFabrics.filter(v => v !== value); }
+    } else if (type === 'size') {
+      if (checked) { if (!selectedSizes.includes(value)) selectedSizes.push(value); }
+      else { selectedSizes = selectedSizes.filter(v => v !== value); }
+    }
+    renderPills();
+  }
+
+  function removePill(type, value) {
+    toggleMultiSelectOption(type, value, false);
+    renderMultiSelectDropdowns();
+  }
+
+  function renderPills() {
+    // Render Colors Pills
+    const cContainer = document.getElementById('colors-pills');
+    if (selectedColors.length === 0) {
+      cContainer.innerHTML = '<span class="text-xs text-slate-400 italic">No colors selected</span>';
     } else {
-      box.classList.add('hidden');
+      cContainer.innerHTML = selectedColors.map(c => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F6F3FF] text-[#7C6AD8] border border-[#7C6AD8]/30 rounded-lg text-xs font-semibold">
+          ${c}
+          <button type="button" onclick="removePill('color', '${c}')" class="hover:text-rose-600 focus:outline-none">&times;</button>
+        </span>
+      `).join('');
+    }
+
+    // Render Fabrics Pills
+    const fContainer = document.getElementById('fabrics-pills');
+    if (selectedFabrics.length === 0) {
+      fContainer.innerHTML = '<span class="text-xs text-slate-400 italic">No fabrics selected</span>';
+    } else {
+      fContainer.innerHTML = selectedFabrics.map(f => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F6F3FF] text-[#7C6AD8] border border-[#7C6AD8]/30 rounded-lg text-xs font-semibold">
+          ${f}
+          <button type="button" onclick="removePill('fabric', '${f}')" class="hover:text-rose-600 focus:outline-none">&times;</button>
+        </span>
+      `).join('');
+    }
+
+    // Render Sizes Pills
+    const sContainer = document.getElementById('sizes-pills');
+    if (selectedSizes.length === 0) {
+      sContainer.innerHTML = '<span class="text-xs text-slate-400 italic">No sizes selected</span>';
+    } else {
+      sContainer.innerHTML = selectedSizes.map(s => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F6F3FF] text-[#7C6AD8] border border-[#7C6AD8]/30 rounded-lg text-xs font-semibold">
+          ${s}
+          <button type="button" onclick="removePill('size', '${s}')" class="hover:text-rose-600 focus:outline-none">&times;</button>
+        </span>
+      `).join('');
+    }
+  }
+
+  function generateVariantsFromMultiSelect() {
+    const errEl = document.getElementById('variant-rows-error');
+    errEl.textContent = '';
+
+    if (selectedColors.length === 0 || selectedFabrics.length === 0 || selectedSizes.length === 0) {
+      errEl.textContent = 'Please select at least one Color, one Fabric, and one Size to generate variants.';
       return;
     }
 
-    document.getElementById('summary-colors').innerHTML =
-      `<span class="font-medium text-slate-500">Colors:</span> ` +
-      (selectedColors.length > 0
-        ? selectedColors.map(c => c.name).join(', ')
-        : '<span class="text-slate-400 italic">None selected</span>');
+    // Set of existing Color+Fabric+Size tuples (case-insensitive)
+    const existingKeys = new Set(variantRows.map(r => `${r.color.trim().toLowerCase()}_${r.fabric.trim().toLowerCase()}_${r.size.trim().toLowerCase()}`));
 
-    document.getElementById('summary-sizes').innerHTML =
-      `<span class="font-medium text-slate-500">Sizes:</span> ` +
-      (selectedSizes.length > 0
-        ? selectedSizes.join(', ')
-        : '<span class="text-slate-400 italic">None selected</span>');
+    const duplicateMessages = [];
+    const appendedRows = [];
 
-    document.getElementById('summary-fabrics').innerHTML =
-      `<span class="font-medium text-slate-500">Fabrics:</span> ` +
-      (selectedFabrics.length > 0
-        ? selectedFabrics.join(', ')
-        : '<span class="text-slate-400 italic">None selected</span>');
+    selectedColors.forEach(color => {
+      selectedFabrics.forEach(fabric => {
+        selectedSizes.forEach(size => {
+          const key = `${color.trim().toLowerCase()}_${fabric.trim().toLowerCase()}_${size.trim().toLowerCase()}`;
+          if (existingKeys.has(key)) {
+            duplicateMessages.push(`${color} + ${fabric} + ${size} already exists.`);
+          } else {
+            existingKeys.add(key);
+            appendedRows.push({
+              id: 'row_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+              color,
+              fabric,
+              size,
+              stock: 10
+            });
+          }
+        });
+      });
+    });
+
+    if (appendedRows.length > 0) {
+      variantRows = [...variantRows, ...appendedRows];
+      renderVariantTable();
+    }
+
+    if (duplicateMessages.length > 0) {
+      errEl.innerHTML = duplicateMessages.join('<br>');
+    }
   }
 
+  function renderVariantTable() {
+    const tbody = document.getElementById('variant-rows-table-body');
+    const badge = document.getElementById('variant-count-badge');
+    badge.textContent = `${variantRows.length} Combinations`;
+
+    if (variantRows.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="p-6 text-center text-slate-400 italic">No variants generated yet. Select options above and click "Generate Variants".</td>
+        </tr>
+      `;
+      renderColorImagesSections();
+      return;
+    }
+
+    tbody.innerHTML = variantRows.map((row, idx) => `
+      <tr class="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
+        <td class="p-3 font-semibold text-slate-800">${row.color}</td>
+        <td class="p-3 text-slate-600">${row.fabric}</td>
+        <td class="p-3 text-slate-600 font-bold">${row.size}</td>
+        <td class="p-3">
+          <input type="number" value="${row.stock}" min="0" oninput="updateTableRowStock('${row.id}', this.value)" class="w-24 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-[#7C6AD8] focus:outline-none text-center">
+        </td>
+        <td class="p-3">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold ${row.stock > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+            ${row.stock > 0 ? 'Available' : 'Out of Stock'}
+          </span>
+        </td>
+        <td class="p-3 text-center">
+          <button type="button" onclick="removeVariantTableRow('${row.id}')" class="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    renderColorImagesSections();
+  }
+
+  function updateTableRowStock(id, stockVal) {
+    const row = variantRows.find(r => r.id === id);
+    if (row) {
+      row.stock = Math.max(0, parseInt(stockVal, 10) || 0);
+      renderVariantTable();
+    }
+  }
+
+  function removeVariantTableRow(id) {
+    variantRows = variantRows.filter(r => r.id !== id);
+    renderVariantTable();
+  }
+
+  function getUniqueColorsFromRows() {
+    const colors = new Set();
+    variantRows.forEach(r => {
+      if (r.color && r.color.trim()) colors.add(r.color.trim());
+    });
+    return Array.from(colors);
+  }
+
+  let activeCropColor = null;
+  let activeCropIndex = -1;
+
+  function renderColorImagesSections() {
+    const container = document.getElementById('color-images-container');
+    const uniqueColors = getUniqueColorsFromRows();
+
+    // Clean up colorImagesMap for colors no longer in rows
+    Object.keys(colorImagesMap).forEach(c => {
+      if (!uniqueColors.includes(c)) {
+        delete colorImagesMap[c];
+      }
+    });
+
+    uniqueColors.forEach(c => {
+      if (!colorImagesMap[c]) colorImagesMap[c] = { files: [] };
+    });
+
+    container.innerHTML = '';
+
+    if (uniqueColors.length === 0) {
+      container.innerHTML = `<p class="text-xs text-slate-400 italic">Generate variant combinations above to upload color-specific product images.</p>`;
+      return;
+    }
+
+    uniqueColors.forEach((color, cIdx) => {
+      const colorData = colorImagesMap[color];
+      const count = colorData.files.length;
+      const card = document.createElement('div');
+      card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3';
+
+      card.innerHTML = `
+        <input type="hidden" name="colorImageColor_${cIdx}" value="${color}">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">${color} Images</span>
+          <span class="text-[10px] text-slate-400">Total 2–5 images required for ${color}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap gap-2">
+            ${colorData.files.map((file, fIdx) => {
+              const imgUrl = URL.createObjectURL(file);
+              return `
+                <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-200 shadow-sm group">
+                  <img src="${imgUrl}" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
+                    <button type="button" onclick="cropColorFile('${color}', ${fIdx})" class="px-2 py-0.5 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded text-[10px] font-semibold w-full">
+                      Crop
+                    </button>
+                    <button type="button" onclick="removeColorFile('${color}', ${fIdx})" class="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[10px] font-semibold w-full">
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${count < 5 ? `
+            <input type="file" id="color-files-input-${cIdx}" class="hidden" multiple accept="image/jpeg,image/png,image/webp,image/jpg" onchange="handleColorFilesAdded('${color}', this)">
+            <button type="button" onclick="document.getElementById('color-files-input-${cIdx}').click()" class="w-20 h-20 rounded-xl border-2 border-dashed border-slate-200 hover:border-[#7C6AD8] hover:bg-[#F6F3FF]/20 flex flex-col items-center justify-center text-slate-400 hover:text-[#7C6AD8] transition-all">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+              <span class="text-[9px] font-bold mt-1">+ Upload</span>
+            </button>
+          ` : `
+            <span class="text-[10px] font-semibold text-slate-400 bg-slate-200 px-2.5 py-1.5 rounded-lg">Max 5 reached</span>
+          `}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function handleColorFilesAdded(color, input) {
+    if (!input.files || input.files.length === 0) return;
+    const incomingFiles = Array.from(input.files);
+    input.value = '';
+
+    if (!colorImagesMap[color]) colorImagesMap[color] = { files: [] };
+    const currentTotal = colorImagesMap[color].files.length;
+    const allowed = 5 - currentTotal;
+
+    const colorErrEl = document.getElementById('color-images-error');
+    colorErrEl.textContent = '';
+
+    if (incomingFiles.length > allowed || currentTotal + incomingFiles.length > 5) {
+      colorErrEl.textContent = `Maximum 5 images are allowed for ${color}. You can only add ${Math.max(0, allowed)} more.`;
+      return;
+    }
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+    for (const f of incomingFiles) {
+      if (!validTypes.includes(f.type)) {
+        colorErrEl.textContent = 'Only JPG, JPEG, PNG, and WEBP images are allowed.';
+        return;
+      }
+    }
+
+    colorImagesMap[color].files.push(...incomingFiles);
+    renderColorImagesSections();
+  }
+
+  function cropColorFile(color, fIdx) {
+    activeCropColor = color;
+    activeCropIndex = fIdx;
+    const file = colorImagesMap[color].files[fIdx];
+    if (!file) return;
+
+    const imgEl = document.getElementById('cropper-image');
+    const modal = document.getElementById('cropper-modal');
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      imgEl.src = e.target.result;
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+
+      if (cropper) {
+        cropper.destroy();
+      }
+
+      cropper = new Cropper(imgEl, {
+        aspectRatio: 1,
+        viewMode: 1,
+        autoCropArea: 0.9,
+        background: false
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveCroppedImage() {
+    if (!cropper || !activeCropColor || activeCropIndex === -1) return;
+
+    const canvas = cropper.getCroppedCanvas({
+      width: 800,
+      height: 800
+    });
+
+    canvas.toBlob(function(blob) {
+      const croppedFile = new File([blob], `cropped-${Date.now()}.jpg`, { type: 'image/jpeg' });
+
+      if (colorImagesMap[activeCropColor] && colorImagesMap[activeCropColor].files[activeCropIndex]) {
+        colorImagesMap[activeCropColor].files[activeCropIndex] = croppedFile;
+      }
+
+      closeCropperModal();
+      renderColorImagesSections();
+    }, 'image/jpeg', 0.9);
+  }
+
+  function closeCropperModal() {
+    const modal = document.getElementById('cropper-modal');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    if (cropper) {
+      cropper.destroy();
+      cropper = null;
+    }
+    activeCropColor = null;
+    activeCropIndex = -1;
+  }
+
+  function removeColorFile(color, fIdx) {
+    if (colorImagesMap[color]) {
+      colorImagesMap[color].files.splice(fIdx, 1);
+      renderColorImagesSections();
+    }
+  }
+
+  // Initialize controls
+  renderMultiSelectDropdowns();
+
   /* ═══════════════════════════════════════════════════════════
-     Form Submission — Validation
+     Form Submission & Multi-part Files Binding
      ═══════════════════════════════════════════════════════════ */
   document.getElementById('add-product-form').addEventListener('submit', function(e) {
     let isValid = true;
 
-    // Client-side validations
+    document.querySelectorAll('[id$="-error"]').forEach(el => el.textContent = '');
+    const rowsErr = document.getElementById('variant-rows-error');
+    const colorImgsErr = document.getElementById('color-images-error');
+    rowsErr.textContent = '';
+    colorImgsErr.textContent = '';
+
     const nameInput = document.getElementById('name');
-    const nameErr = document.getElementById('name-error');
     if (!nameInput.value.trim()) {
-      nameErr.textContent = 'Product name is required.';
+      document.getElementById('name-error').textContent = 'Product name is required.';
       isValid = false;
-    } else if (nameInput.value.trim().length < 3 || nameInput.value.trim().length > 100) {
-      nameErr.textContent = 'Product name must be between 3 and 100 characters.';
-      isValid = false;
-    } else {
-      nameErr.textContent = '';
     }
 
     const catInput = document.getElementById('category');
-    const catErr = document.getElementById('category-error');
     if (!catInput.value) {
-      catErr.textContent = 'Category selection is required.';
+      document.getElementById('category-error').textContent = 'Category selection is required.';
       isValid = false;
-    } else {
-      catErr.textContent = '';
     }
 
     const descInput = document.getElementById('description');
-    const descErr = document.getElementById('description-error');
-    if (!descInput.value.trim()) {
-      descErr.textContent = 'Description is required.';
+    if (!descInput.value.trim() || descInput.value.trim().length < 10) {
+      document.getElementById('description-error').textContent = 'Description must be at least 10 characters long.';
       isValid = false;
-    } else if (descInput.value.trim().length < 10) {
-      descErr.textContent = 'Description must be at least 10 characters long.';
-      isValid = false;
-    } else {
-      descErr.textContent = '';
     }
 
     const priceInput = document.getElementById('price');
-    const priceErr = document.getElementById('price-error');
     const priceVal = parseFloat(priceInput.value);
     if (isNaN(priceVal) || priceVal <= 0) {
-      priceErr.textContent = 'Price must be a positive number greater than 0.';
+      document.getElementById('price-error').textContent = 'Price must be a positive number greater than 0.';
       isValid = false;
-    } else {
-      priceErr.textContent = '';
-    }
-
-    const offerInput = document.getElementById('offerPrice');
-    const offerErr = document.getElementById('offerPrice-error');
-    if (offerInput.value !== '') {
-      const offerVal = parseFloat(offerInput.value);
-      if (isNaN(offerVal) || offerVal < 0) {
-        offerErr.textContent = 'Offer price cannot be negative.';
-        isValid = false;
-      } else if (offerVal > priceVal) {
-        offerErr.textContent = 'Offer price cannot be greater than regular price.';
-        isValid = false;
-      } else {
-        offerErr.textContent = '';
-      }
-    } else {
-      offerErr.textContent = '';
-    }
-
-    const stockInput = document.getElementById('stock');
-    const stockErr = document.getElementById('stock-error');
-    const stockVal = parseInt(stockInput.value, 10);
-    if (isNaN(stockVal) || stockVal < 0) {
-      stockErr.textContent = 'Stock must be a non-negative integer.';
-      isValid = false;
-    } else {
-      stockErr.textContent = '';
-    }
-
-    // ── Variant Validations ──────────────────────────────────
-    const colorsErr = document.getElementById('colors-error');
-    if (selectedColors.length === 0) {
-      colorsErr.textContent = 'Select at least one color.';
-      isValid = false;
-    } else {
-      colorsErr.textContent = '';
-    }
-
-    const sizesErr = document.getElementById('sizes-error');
-    if (selectedSizes.length === 0) {
-      sizesErr.textContent = 'Select at least one size.';
-      isValid = false;
-    } else {
-      sizesErr.textContent = '';
-    }
-
-    const fabricsErr = document.getElementById('fabrics-error');
-    if (selectedFabrics.length === 0) {
-      fabricsErr.textContent = 'Select a fabric.';
-      isValid = false;
-    } else {
-      fabricsErr.textContent = '';
     }
 
     const imgErr = document.getElementById('images-error');
-    if (selectedFiles.length < 3) {
-      imgErr.textContent = 'Minimum 3 images are required for a product.';
+    if (selectedFiles.length < 3 || selectedFiles.length > 5) {
+      imgErr.textContent = 'Product images must be between 3 and 5 files.';
+      isValid = false;
+    }
+
+    if (variantRows.length === 0) {
+      rowsErr.textContent = 'Please generate at least one variant combination.';
       isValid = false;
     } else {
-      imgErr.textContent = '';
+      let totalStock = 0;
+      variantRows.forEach(row => totalStock += row.stock);
+      document.getElementById('stock').value = totalStock;
     }
+
+    const uniqueColors = getUniqueColorsFromRows();
+    uniqueColors.forEach(color => {
+      const cData = colorImagesMap[color];
+      const count = cData ? cData.files.length : 0;
+      if (count < 2) {
+        colorImgsErr.textContent = `Please upload at least 2 images for color "${color}".`;
+        isValid = false;
+      }
+    });
 
     if (!isValid) {
       e.preventDefault();
       return false;
     }
 
-    // Attach selectedFiles blob to form submission via DataTransfer
-    const dt = new DataTransfer();
-    selectedFiles.forEach(file => dt.items.add(file));
+    // Bind main product images via DataTransfer
+    const mainDt = new DataTransfer();
+    selectedFiles.forEach(file => mainDt.items.add(file));
+    document.getElementById('productImagesInput').files = mainDt.files;
 
-    const fileInput = document.getElementById('productImagesInput');
-    fileInput.files = dt.files;
+    // Dynamically insert hidden inputs for variant rows table so form submits variantRowColor[], variantRowFabric[], etc.
+    const form = document.getElementById('add-product-form');
+    // Remove existing hidden row inputs if any
+    document.querySelectorAll('.dynamic-variant-row-input').forEach(el => el.remove());
+
+    variantRows.forEach(row => {
+      const cInput = document.createElement('input');
+      cInput.type = 'hidden'; cInput.name = 'variantRowColor[]'; cInput.value = row.color; cInput.className = 'dynamic-variant-row-input';
+      form.appendChild(cInput);
+
+      const fInput = document.createElement('input');
+      fInput.type = 'hidden'; fInput.name = 'variantRowFabric[]'; fInput.value = row.fabric; fInput.className = 'dynamic-variant-row-input';
+      form.appendChild(fInput);
+
+      const sInput = document.createElement('input');
+      sInput.type = 'hidden'; sInput.name = 'variantRowSize[]'; sInput.value = row.size; sInput.className = 'dynamic-variant-row-input';
+      form.appendChild(sInput);
+
+      const stInput = document.createElement('input');
+      stInput.type = 'hidden'; stInput.name = 'variantRowStock[]'; stInput.value = row.stock; stInput.className = 'dynamic-variant-row-input';
+      form.appendChild(stInput);
+    });
+
+    // Bind color images via DataTransfer
+    uniqueColors.forEach((color, cIdx) => {
+      const cData = colorImagesMap[color];
+      const fileInput = document.getElementById(`color-files-input-${cIdx}`);
+      if (fileInput && cData) {
+        fileInput.name = `colorImages_${cIdx}`;
+        const dt = new DataTransfer();
+        cData.files.forEach(file => dt.items.add(file));
+        fileInput.files = dt.files;
+      }
+    });
 
     const submitBtn = document.getElementById('submit-btn');
     submitBtn.disabled = true;
