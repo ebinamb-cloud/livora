@@ -1,5 +1,6 @@
 const Category = require('../models/Category');
 const { isAjaxRequest } = require('../utils/httpHelpers');
+const cloudinaryService = require('../services/cloudinaryService');
 const path = require('path');
 const fs = require('fs');
 
@@ -80,7 +81,8 @@ exports.postAddCategory = async (req, res) => {
     let imagePath = '';
 
     if (req.file) {
-      imagePath = '/uploads/categories/' + req.file.filename;
+      const uploadResult = await cloudinaryService.uploadFromBuffer(req.file.buffer, 'categories');
+      imagePath = uploadResult.secure_url;
     }
 
     const newCategory = new Category({
@@ -139,7 +141,8 @@ exports.postEditCategory = async (req, res) => {
     category.isListed = status === 'active';
 
     if (req.file) {
-      category.image = '/uploads/categories/' + req.file.filename;
+      const uploadResult = await cloudinaryService.uploadFromBuffer(req.file.buffer, 'categories');
+      category.image = uploadResult.secure_url;
     }
 
     await category.save();

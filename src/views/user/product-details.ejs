@@ -46,7 +46,7 @@
         >
           <img 
             id="main-preview-img" 
-            src="<%= (product.images && product.images.length > 0) ? product.images[0] : '' %>" 
+            src="<%= (product.images && product.images.length > 0) ? product.images[0].url : '' %>" 
             alt="<%= product.name %>"
             class="w-full h-full object-cover transition-all duration-300 transform origin-center"
           >
@@ -76,13 +76,13 @@
         <!-- Thumbnails Gallery -->
         <div id="thumbnails-container" class="flex items-center gap-3 overflow-x-auto pb-2 <%= (!product.images || product.images.length <= 1) ? 'hidden' : '' %>">
           <% if (product.images && product.images.length > 1) { %>
-            <% product.images.forEach((imgUrl, index) => { %>
+            <% product.images.forEach((img, index) => { %>
               <button 
                 type="button" 
-                onclick="switchMainImage('<%= imgUrl %>', this)"
+                onclick="switchMainImage('<%= img.url %>', this)"
                 class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all flex-shrink-0 cursor-pointer <%= index === 0 ? 'border-[#7C6AD8] ring-2 ring-[#7C6AD8]/20' : 'border-slate-200 hover:border-slate-400' %>"
               >
-                <img src="<%= imgUrl %>" alt="Thumbnail" class="w-full h-full object-cover">
+                <img src="<%= img.url %>" alt="Thumbnail" class="w-full h-full object-cover">
               </button>
             <% }); %>
           <% } %>
@@ -314,7 +314,7 @@
             <div class="group bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl transition duration-300 flex flex-col">
               <div class="relative h-72 bg-slate-50 overflow-hidden">
                 <% if (rel.images && rel.images.length > 0) { %>
-                  <img src="<%= rel.images[0] %>" alt="<%= rel.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                  <img src="<%= rel.images[0].url %>" alt="<%= rel.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                 <% } else { %>
                   <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-6xl">L</div>
                 <% } %>
@@ -675,7 +675,7 @@
       if (mainPreview && imagesList.length > 0) {
         mainPreview.style.opacity = '0';
         setTimeout(() => {
-          mainPreview.src = imagesList[0];
+          mainPreview.src = typeof imagesList[0] === 'string' ? imagesList[0] : imagesList[0].url;
           mainPreview.style.opacity = '1';
         }, 150);
       }
@@ -688,7 +688,8 @@
           thumbContainer.innerHTML = '';
         } else {
           thumbContainer.classList.remove('hidden');
-          thumbContainer.innerHTML = imagesList.map((imgUrl, idx) => {
+          thumbContainer.innerHTML = imagesList.map((imgObj, idx) => {
+            const imgUrl = typeof imgObj === 'string' ? imgObj : imgObj.url;
             return `
               <button 
                 type="button" 

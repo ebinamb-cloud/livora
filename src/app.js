@@ -204,6 +204,7 @@ app.use(expressLayouts);
 app.set('layout', 'layouts/layout');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.locals.getImageUrl = require('./utils/imageHelpers').getImageUrl;
 
 // ---------------- BODY PARSER ----------------
 

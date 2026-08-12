@@ -503,11 +503,33 @@
      Product Variants — Compact Multi-Select & Generator Script
      ═══════════════════════════════════════════════════════════ */
 
-  const colorsList = [
-    "Black", "White", "Red", "Blue", "Navy Blue", "Sky Blue", "Green",
-    "Olive Green", "Yellow", "Mustard", "Orange", "Pink", "Baby Pink",
-    "Purple", "Lavender", "Maroon", "Wine", "Brown", "Beige", "Cream",
-    "Gold", "Silver", "Grey", "Peach", "Teal", "Turquoise"
+  const colorsListWithHex = [
+    { name: "Black", hex: "#000000" },
+    { name: "White", hex: "#FFFFFF" },
+    { name: "Red", hex: "#FF0000" },
+    { name: "Blue", hex: "#0000FF" },
+    { name: "Navy Blue", hex: "#000080" },
+    { name: "Sky Blue", hex: "#87CEEB" },
+    { name: "Green", hex: "#008000" },
+    { name: "Olive Green", hex: "#808000" },
+    { name: "Yellow", hex: "#FFFF00" },
+    { name: "Mustard", hex: "#FFDB58" },
+    { name: "Orange", hex: "#FFA500" },
+    { name: "Pink", hex: "#FFC0CB" },
+    { name: "Baby Pink", hex: "#F4C2C2" },
+    { name: "Purple", hex: "#800080" },
+    { name: "Lavender", hex: "#E6E6FA" },
+    { name: "Maroon", hex: "#800000" },
+    { name: "Wine", hex: "#722F37" },
+    { name: "Brown", hex: "#A52A2A" },
+    { name: "Beige", hex: "#F5F5DC" },
+    { name: "Cream", hex: "#FFFDD0" },
+    { name: "Gold", hex: "#FFD700" },
+    { name: "Silver", hex: "#C0C0C0" },
+    { name: "Grey", hex: "#808080" },
+    { name: "Peach", hex: "#FFDAB9" },
+    { name: "Teal", hex: "#008080" },
+    { name: "Turquoise", hex: "#40E0D0" }
   ];
 
   const sizesList = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
@@ -521,6 +543,12 @@
   let selectedColors  = [];
   let selectedFabrics = [];
   let selectedSizes   = [];
+
+  // Helper to get hex for a color name
+  function getColorHex(colorName) {
+    const found = colorsListWithHex.find(c => c.name.toLowerCase() === (colorName || '').trim().toLowerCase());
+    return found ? found.hex : '#7C6AD8';
+  }
 
   // Generated variant rows: Array of { id, color, fabric, size, stock }
   let variantRows = [];
@@ -545,10 +573,11 @@
   function renderMultiSelectDropdowns() {
     // Colors Dropdown
     const cDrop = document.getElementById('colors-dropdown');
-    cDrop.innerHTML = colorsList.map(c => `
+    cDrop.innerHTML = colorsListWithHex.map(c => `
       <label class="flex items-center gap-2 p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer text-xs">
-        <input type="checkbox" value="${c}" ${selectedColors.includes(c) ? 'checked' : ''} onchange="toggleMultiSelectOption('color', '${c}', this.checked)" class="rounded border-slate-300 text-[#7C6AD8] focus:ring-[#7C6AD8]">
-        <span>${c}</span>
+        <input type="checkbox" value="${c.name}" ${selectedColors.includes(c.name) ? 'checked' : ''} onchange="toggleMultiSelectOption('color', '${c.name}', this.checked)" class="rounded border-slate-300 text-[#7C6AD8] focus:ring-[#7C6AD8]">
+        <span class="w-3 h-3 rounded-full border border-black/10" style="background:${c.hex}"></span>
+        <span>${c.name}</span>
       </label>
     `).join('');
 
@@ -597,13 +626,17 @@
     const cContainer = document.getElementById('colors-pills');
     if (selectedColors.length === 0) {
       cContainer.innerHTML = '<span class="text-xs text-slate-400 italic">No colors selected</span>';
-    } else {
-      cContainer.innerHTML = selectedColors.map(c => `
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F6F3FF] text-[#7C6AD8] border border-[#7C6AD8]/30 rounded-lg text-xs font-semibold">
-          ${c}
-          <button type="button" onclick="removePill('color', '${c}')" class="hover:text-rose-600 focus:outline-none">&times;</button>
-        </span>
-      `).join('');
+        } else {
+      cContainer.innerHTML = selectedColors.map(c => {
+        const hex = getColorHex(c);
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F6F3FF] text-[#7C6AD8] border border-[#7C6AD8]/30 rounded-lg text-xs font-semibold">
+            <span class="w-2.5 h-2.5 rounded-full border border-slate-300 inline-block shadow-sm" style="background-color: ${hex}"></span>
+            ${c}
+            <button type="button" onclick="removePill('color', '${c}')" class="hover:text-rose-600 focus:outline-none">&times;</button>
+          </span>
+        `;
+      }).join('');
     }
 
     // Render Fabrics Pills

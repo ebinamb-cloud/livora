@@ -2,6 +2,7 @@ const Category = require('../models/Category');
 const productService = require('../services/productService');
 const { isAjaxRequest } = require('../utils/httpHelpers');
 const { validationResult } = require('express-validator');
+const cloudinaryService = require('../services/cloudinaryService');
 
 function toArray(val) {
   if (!val) return [];
@@ -38,39 +39,47 @@ function parseVariantRows(body) {
 /**
  * Parse colorImages from form body + uploaded files.
  */
-function parseColorImages(body, files) {
+async function parseColorImages(body, files) {
   const colorMap = {};
 
+  // Handle newly uploaded files for each color
   if (Array.isArray(files)) {
-    files.forEach(f => {
-      const match = f.fieldname.match(/^colorImages_(\d+)$/);
+    for (const file of files) {
+      const match = file.fieldname.match(/^colorImages_(\d+)$/);
       if (match) {
-        const cIdx = match[1];
-        const colorName = (body[`colorImageColor_${cIdx}`] || '').trim();
+        const idx = match[1];
+        const colorName = (body[`colorImageColor_${idx}`] || '').trim();
         if (colorName) {
           if (!colorMap[colorName]) colorMap[colorName] = [];
-          colorMap[colorName].push('/uploads/products/' + f.filename);
+          const uploadResult = await cloudinaryService.uploadFromBuffer(file.buffer, 'products');
+          colorMap[colorName].push({ url: uploadResult.secure_url, publicId: uploadResult.public_id });
         }
       }
-    });
+    }
   }
 
+  // Handle existing images retained in edit (submitted as "publicId|url")
   Object.keys(body).forEach(key => {
-    const matchColorKey = key.match(/^colorImageColor_(\d+)$/);
-    if (matchColorKey) {
-      const cIdx = matchColorKey[1];
-      const colorName = (body[key] || '').trim();
+    const match = key.match(/^existingColorImages_(\d+)$/);
+    if (match) {
+      const idx = match[1];
+      const colorName = (body[`colorImageColor_${idx}`] || '').trim();
       if (colorName) {
-        const existing = toArray(body[`existingColorImages_${cIdx}[]`] || body[`existingColorImages_${cIdx}`]);
+        const raw = body[`existingColorImages_${idx}`];
+        const entries = Array.isArray(raw) ? raw : (raw ? [raw] : []);
         if (!colorMap[colorName]) colorMap[colorName] = [];
-        colorMap[colorName].push(...existing);
+        const existingObjs = entries.map(entry => {
+          const [publicId, url] = entry.split('|');
+          return { url: url || publicId, publicId: publicId && url ? publicId : null };
+        });
+        colorMap[colorName].push(...existingObjs);
       }
     }
   });
 
   const colorImages = [];
   Object.keys(colorMap).forEach(color => {
-    const images = Array.from(new Set(colorMap[color]));
+    const images = colorMap[color];
     colorImages.push({ color, images });
   });
 
@@ -136,9 +145,9 @@ exports.postAddProduct = async (req, res) => {
       return res.redirect('/admin/products/add');
     }
 
-    const colorImages = parseColorImages(req.body, req.files || []);
+    const colorImages = await parseColorImages(req.body, req.files || []);
 
-    // Extract unique colors from variant rows
+    // Validate unique colors count of images
     const colorsSet = new Set();
     variantRows.forEach(r => { if (r.color) colorsSet.add(r.color.trim()); });
     const uniqueColors = Array.from(colorsSet);
@@ -182,12 +191,12 @@ exports.postAddProduct = async (req, res) => {
   }
 };
 
+
 // ── GET /admin/products/edit/:id ─────────────────────────────
 exports.getEditProduct = async (req, res) => {
   try {
     // Fetch product with all necessary data (including variants and color images)
     const product = await productService.getProductById(req.params.id);
-    console.log('EDIT PRODUCT FROM DB:', JSON.stringify(product, null, 2));
     if (!product) {
       req.session.error_msg = 'Product not found.';
       return res.redirect('/admin/products');
@@ -228,14 +237,10 @@ exports.postEditProduct = async (req, res) => {
 
     const errors = validationResult(req);
     const variantRows = parseVariantRows(req.body);
-    const colorImages = parseColorImages(req.body, req.files || []);
+    const colorImages = await parseColorImages(req.body, req.files || []);
 
-    // DEBUG: Log request body and files
-    console.log('EDIT PRODUCT BODY:', JSON.stringify(req.body, null, 2));
-    console.log('EDIT PRODUCT FILES:', req.files);
-
+    // Preserve old input on validation error
     if (!errors.isEmpty()) {
-      // Preserve form state on validation failure
       const oldInput = { ...req.body };
       return res.status(400).render('admin/products/edit', {
         title: 'Edit Product - Livora Admin',
@@ -290,12 +295,33 @@ exports.postEditProduct = async (req, res) => {
         });
       }
     }
-
+        // Determine which images were removed during edit and delete them from Cloudinary
+        const publicIdsToDelete = [];
+        if (Array.isArray(product.colorImages)) {
+          product.colorImages.forEach(origGroup => {
+            // Find matching group in submitted colorImages
+            const newGroup = colorImages.find(g => (g.color || '').toLowerCase() === (origGroup.color || '').toLowerCase());
+            if (!newGroup) return; // Skip if color not in submission
+            const keepUrls = newGroup.images.map(img => img.url);
+            (origGroup.images || []).forEach(img => {
+              if (!keepUrls.includes(img.url) && img.publicId) {
+                publicIdsToDelete.push(img.publicId);
+              }
+            });
+          });
+        }
+        // Delete removed images from Cloudinary
+        for (const pid of publicIdsToDelete) {
+          try {
+            await cloudinaryService.deleteByPublicId(pid);
+          } catch (delErr) {
+            console.error('Failed to delete Cloudinary image', pid, delErr);
+          }
+        }
     const mainImages = (colorImages.length > 0 && colorImages[0].images.length > 0)
       ? colorImages[0].images
       : product.images;
 
-    // Prepare final data (do not inject defaults for missing arrays)
     const finalProductData = {
       name:         name.trim(),
       category,
@@ -310,8 +336,6 @@ exports.postEditProduct = async (req, res) => {
       isListed:     status === 'active'
     };
 
-    console.log('FINAL PRODUCT DATA:', JSON.stringify(finalProductData, null, 2));
-
     const updatedProduct = await productService.updateProduct(req.params.id, finalProductData);
 
     req.session.success_msg = `Product "${updatedProduct.name}" updated successfully!`;
@@ -322,6 +346,7 @@ exports.postEditProduct = async (req, res) => {
     res.redirect(`/admin/products/edit/${req.params.id}`);
   }
 };
+
 
 // ── PATCH / POST /admin/products/delete/:id (Soft Delete) ────
 exports.softDeleteProduct = async (req, res) => {

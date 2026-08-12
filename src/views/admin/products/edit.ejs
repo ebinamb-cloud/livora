@@ -943,8 +943,8 @@
           <!-- Existing Images -->
           ${(colorData.existing || []).map((img, exIdx) => `
             <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-200 shadow-sm group">
-              <input type="hidden" name="existingColorImages_${cIdx}[]" value="${img}">
-              <img src="${img}" class="w-full h-full object-cover" />
+              <input type="hidden" name="existingColorImages_${cIdx}[]" value="${img.publicId}|${img.url}">
+              <img src="${img.url}" class="w-full h-full object-cover" />
               <div class="absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1 p-1">
                 <button type="button" onclick="cropColorImage('${color}', 'existing', ${exIdx})" class="px-2 py-0.5 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded text-[10px] font-semibold w-full">
                   Crop

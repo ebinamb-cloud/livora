@@ -20,7 +20,7 @@ const variantRowSchema = new mongoose.Schema(
 const colorImageSchema = new mongoose.Schema(
   {
     color:  { type: String, default: '' },
-    images: { type: [String], default: [] }
+    images: { type: [{ url: { type: String }, publicId: { type: String } }], default: [] }
   },
   { _id: false }
 );
@@ -114,7 +114,7 @@ const productSchema = new mongoose.Schema(
       }
     },
     images: {
-      type: [String],
+      type: [{ url: { type: String }, publicId: { type: String } }],
       default: []
     },
 

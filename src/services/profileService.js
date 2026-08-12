@@ -27,20 +27,17 @@ exports.updateProfile = async (userId, data, file) => {
     user.emailVerified = true;
   }
 
-  // if (file) {
-  //   // Path matches the multer destination: src/resources/uploads/users/
-  //   user.profileImage = `/uploads/users/${file.filename}`;
-  // }
-
   // Remove existing profile image
-if (data.removeImage === 'true') {
-  user.profileImage = '';
-}
+  if (data.removeImage === 'true') {
+    user.profileImage = '';
+  }
 
-// Upload new profile image
-if (file) {
-  user.profileImage = `/uploads/users/${file.filename}`;
-}
+  // Upload new profile image to Cloudinary
+  if (file) {
+    const cloudinaryService = require('../services/cloudinaryService');
+    const result = await cloudinaryService.uploadFromBuffer(file.buffer, 'livora/users');
+    user.profileImage = result.secure_url;
+  }
 
   await user.save();
   return user;

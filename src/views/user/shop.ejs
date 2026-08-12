@@ -192,7 +192,7 @@
                 <div class="relative h-80 bg-slate-50 overflow-hidden">
                   <% if (product.images && product.images.length > 0) { %>
                     <img 
-                      src="<%= product.images[0] %>" 
+                      src="<%= product.images[0].url %>" 
                       alt="<%= product.name %>" 
                       class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                       loading="lazy"

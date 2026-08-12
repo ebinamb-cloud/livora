@@ -3,18 +3,9 @@ const path = require('path');
 const fs = require('fs');
 
 const createStorage = (subfolder, prefix) => {
-  return multer.diskStorage({
-    destination: function (req, file, cb) {
-      const dir = path.join(__dirname, '../../resources/uploads', subfolder);
-      fs.mkdirSync(dir, { recursive: true });
-      cb(null, dir);
-    },
-    filename: function (req, file, cb) {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      const ext = path.extname(file.originalname) || '.jpg';
-      cb(null, prefix + '-' + uniqueSuffix + ext);
-    }
-  });
+  // Use memory storage; we will upload to Cloudinary later in controllers.
+  // subfolder and prefix are retained for potential use in Cloudinary folder naming.
+  return multer.memoryStorage();
 };
 
 const fileFilter = (req, file, cb) => {

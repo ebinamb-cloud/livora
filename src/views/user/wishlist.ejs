@@ -27,7 +27,7 @@
               <!-- Image Container -->
               <div class="relative h-72 bg-slate-50 overflow-hidden">
                 <% if (product.images && product.images.length > 0) { %>
-                  <img src="<%= product.images[0] %>" alt="<%= product.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                      <img src="<%= product.images[0].url %>" alt="<%= product.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                 <% } else { %>
                   <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-6xl">L</div>
                 <% } %>
