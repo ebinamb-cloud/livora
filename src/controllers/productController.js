@@ -135,17 +135,36 @@ exports.getAddProduct = async (req, res) => {
 
 // ── POST /admin/products/add ─────────────────────────────────
 exports.postAddProduct = async (req, res) => {
+  console.log("--- POST /admin/products/add reached ---");
   try {
-    const { name, category, description, brand, price, offerPrice, status, stock } = req.body;
 
-    const variantRows = parseVariantRows(req.body);
+  console.log('--- POST /admin/products/add REQUEST BODY START ---');
+  console.dir(req.body, { depth: null });
+  console.log('--- REQUEST BODY END ---');
+
+  // // ==== IMAGE DEBUG LOGS ====
+  // console.log('========== IMAGE DEBUG ==========' );
+  // console.log('req.files:', req.files);
+  // console.log('req.files length:', Array.isArray(req.files) ? req.files.length : (req.files ? Object.keys(req.files).length : 0));
+  // console.log('req.body keys:', Object.keys(req.body));
+  // console.log('================================');
+
+  const { name, category, description, price, offerPrice, status, stock } = req.body;
+
+  const variantRows = parseVariantRows(req.body);
+  console.log('Parsed variantRows:', variantRows);
     if (variantRows.length === 0) {
       req.session.error_msg = 'Add at least one variant combination.';
       req.session.oldInput  = req.body;
       return res.redirect('/admin/products/add');
     }
 
-    const colorImages = await parseColorImages(req.body, req.files || []);
+    let filesForParsing = req.files || [];
+// If files are submitted under generic 'productImages' field, map them to the first color index expected by parseColorImages
+if (filesForParsing.length && filesForParsing[0].fieldname === 'productImages') {
+  filesForParsing = filesForParsing.map(f => ({ ...f, fieldname: 'colorImages_0' }));
+}
+const colorImages = await parseColorImages(req.body, filesForParsing);
 
     // Validate unique colors count of images
     const colorsSet = new Set();
@@ -170,7 +189,7 @@ exports.postAddProduct = async (req, res) => {
       name:        name.trim(),
       category,
       description: description.trim(),
-      brand:       brand ? brand.trim() : 'Livora',
+      brand:       'Livora',
       price:       parseFloat(price),
       offerPrice:  offerPrice ? parseFloat(offerPrice) : 0,
       stock:       parseInt(stock, 10) || 0,
@@ -271,7 +290,7 @@ exports.postEditProduct = async (req, res) => {
       });
     }
 
-    const { name, category, description, brand, price, offerPrice, status, stock } = req.body;
+    const { name, category, description, price, offerPrice, status, stock } = req.body;
 
     // Validate color image counts per color
     const colorsSet = new Set();
@@ -326,7 +345,7 @@ exports.postEditProduct = async (req, res) => {
       name:         name.trim(),
       category,
       description:  description.trim(),
-      brand:        brand ? brand.trim() : 'Livora',
+      brand:        'Livora',
       price:        parseFloat(price),
       offerPrice:   offerPrice ? parseFloat(offerPrice) : 0,
       stock:        parseInt(stock, 10) || 0,
@@ -354,10 +373,10 @@ exports.softDeleteProduct = async (req, res) => {
     const product = await productService.softDeleteProduct(req.params.id);
     if (!product) {
       if (isAjaxRequest(req)) {
-        return res.status(404).json({ success: false, message: 'Product not found.' });
+        return res.status(404).json({ success: false, message: 'Invalid product ID or product not found.' });
       }
-      req.session.error_msg = 'Product not found.';
-      return res.redirect('/admin/products');
+      req.session.error_msg = 'Invalid product ID or product not found.';
+      return res.redirect(req.get('Referrer') || '/admin/products');
     }
 
     if (isAjaxRequest(req)) {
@@ -365,14 +384,14 @@ exports.softDeleteProduct = async (req, res) => {
     }
 
     req.session.success_msg = `Product "${product.name}" deleted successfully.`;
-    res.redirect('/admin/products');
+    res.redirect(req.get('Referrer') || '/admin/products');
   } catch (err) {
     console.error('Error soft deleting product:', err);
     if (isAjaxRequest(req)) {
       return res.status(500).json({ success: false, message: 'Server error while deleting product.' });
     }
     req.session.error_msg = 'Failed to delete product.';
-    res.redirect('/admin/products');
+    res.redirect(req.get('Referrer') || '/admin/products');
   }
 };
 
@@ -382,10 +401,10 @@ exports.restoreProduct = async (req, res) => {
     const product = await productService.restoreProduct(req.params.id);
     if (!product) {
       if (isAjaxRequest(req)) {
-        return res.status(404).json({ success: false, message: 'Product not found.' });
+        return res.status(404).json({ success: false, message: 'Invalid product ID or product not found.' });
       }
-      req.session.error_msg = 'Product not found.';
-      return res.redirect('/admin/products');
+      req.session.error_msg = 'Invalid product ID or product not found.';
+      return res.redirect(req.get('Referrer') || '/admin/products');
     }
 
     if (isAjaxRequest(req)) {
@@ -393,13 +412,13 @@ exports.restoreProduct = async (req, res) => {
     }
 
     req.session.success_msg = `Product "${product.name}" restored successfully.`;
-    res.redirect('/admin/products');
+    res.redirect(req.get('Referrer') || '/admin/products');
   } catch (err) {
     console.error('Error restoring product:', err);
     if (isAjaxRequest(req)) {
       return res.status(500).json({ success: false, message: 'Server error while restoring product.' });
     }
     req.session.error_msg = 'Failed to restore product.';
-    res.redirect('/admin/products');
+    res.redirect(req.get('Referrer') || '/admin/products');
   }
 };

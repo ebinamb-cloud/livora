@@ -300,8 +300,11 @@
     if (!nameVal) {
       nameErr.textContent = 'Category name is required.';
       isValid = false;
-    } else if (nameVal.length < 2 || nameVal.length > 50) {
-      nameErr.textContent = 'Category name must be between 2 and 50 characters.';
+    } else if (nameVal.length < 3 || nameVal.length > 50) {
+      nameErr.textContent = 'Category name must be between 3 and 50 characters.';
+      isValid = false;
+    } else if (!/[a-zA-Z]/.test(nameVal)) {
+      nameErr.textContent = 'Category name must contain letters and cannot consist of only numbers or special characters.';
       isValid = false;
     } else {
       nameErr.textContent = '';
@@ -314,8 +317,11 @@
     if (!descVal) {
       descErr.textContent = 'Description is required.';
       isValid = false;
-    } else if (descVal.length < 5 || descVal.length > 500) {
-      descErr.textContent = 'Description must be between 5 and 500 characters.';
+    } else if (descVal.length < 10 || descVal.length > 500) {
+      descErr.textContent = 'Description must be between 10 and 500 characters.';
+      isValid = false;
+    } else if (!/[a-zA-Z]/.test(descVal)) {
+      descErr.textContent = 'Description must contain meaningful letters and cannot consist of only numbers or special characters.';
       isValid = false;
     } else {
       descErr.textContent = '';

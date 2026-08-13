@@ -345,8 +345,8 @@
     </div>
 
     <!-- Cropper Image Container -->
-    <div class="flex-1 min-h-0 overflow-hidden rounded-xl bg-slate-900 flex items-center justify-center">
-      <img id="cropper-image" src="#" alt="Crop target" class="max-w-full max-h-full" />
+    <div class="h-[400px] sm:h-[450px] w-full overflow-hidden rounded-xl bg-slate-900 flex items-center justify-center relative">
+      <img id="cropper-image" src="#" alt="Crop target" class="max-w-full max-h-full block" />
     </div>
 
     <!-- Cropper Tools (Zoom, Rotate, Reset) -->
@@ -432,6 +432,7 @@
       return;
     }
 
+    let firstNewIndex = -1;
     incoming.forEach(file => {
       if (!validTypes.includes(file.type)) {
         errEl.textContent = 'Only JPG, JPEG, PNG and WEBP file types are allowed.';
@@ -442,12 +443,17 @@
         return;
       }
       if ((getRetainedImagesCount() + selectedFiles.length) < 5) {
+        if (firstNewIndex === -1) firstNewIndex = selectedFiles.length;
         selectedFiles.push(file);
       }
     });
 
     input.value = '';
     renderGallery();
+
+    if (firstNewIndex !== -1) {
+      openCropper(firstNewIndex);
+    }
   }
 
   function renderGallery() {
@@ -488,46 +494,39 @@
 
   function openCropper(index) {
     currentCropIndex = index;
+    activeCropColor = null;
+    activeCropType = null;
+    activeCropIndex = -1;
     const file = selectedFiles[index];
+    if (!file) return;
+
+    console.log('EDIT NEW FILE OBJECT:', file);
+
     const imgEl = document.getElementById('cropper-image');
     const modal = document.getElementById('cropper-modal');
+    const imageUrl = URL.createObjectURL(file);
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      imgEl.src = e.target.result;
+    imgEl.onload = function() {
+      console.log('EDIT NEW CROP IMAGE LOADED:', imgEl.naturalWidth, imgEl.naturalHeight);
       modal.classList.remove('opacity-0', 'pointer-events-none');
-
       if (cropper) {
         cropper.destroy();
+        cropper = null;
       }
-
       cropper = new Cropper(imgEl, {
         aspectRatio: 1,
         viewMode: 1,
         autoCropArea: 0.9,
-        background: false
+        background: false,
+        responsive: true
       });
     };
-    reader.readAsDataURL(file);
-  }
 
-  function saveCroppedImage() {
-    if (!cropper || currentCropIndex === -1) return;
+    imgEl.onerror = function(e) {
+      console.error('EDIT NEW CROP IMAGE FAILED TO LOAD:', imageUrl, e);
+    };
 
-    const canvas = cropper.getCroppedCanvas({
-      width: 800,
-      height: 800
-    });
-
-    canvas.toBlob(function(blob) {
-      const croppedFile = new File([blob], selectedFiles[currentCropIndex].name || `cropped-${Date.now()}.jpg`, {
-        type: 'image/jpeg'
-      });
-
-      selectedFiles[currentCropIndex] = croppedFile;
-      closeCropperModal();
-      renderGallery();
-    }, 'image/jpeg', 0.9);
+    imgEl.src = imageUrl;
   }
 
   function closeCropperModal() {
@@ -1025,50 +1024,79 @@
 
     let src = '';
     if (type === 'existing') {
-      src = colorImagesMap[color].existing[idx];
+      const item = colorImagesMap[color] ? colorImagesMap[color].existing[idx] : null;
+      if (!item) return;
+      src = typeof item === 'object' && item !== null ? item.url : item;
     } else if (type === 'file') {
-      src = URL.createObjectURL(colorImagesMap[color].files[idx]);
+      const file = colorImagesMap[color] && colorImagesMap[color].files ? colorImagesMap[color].files[idx] : null;
+      if (!file) return;
+      src = URL.createObjectURL(file);
     }
+
+    console.log('EDIT COLOR CROP IMAGE SOURCE:', src);
 
     const imgEl = document.getElementById('cropper-image');
     const modal = document.getElementById('cropper-modal');
 
+    imgEl.onload = function() {
+      console.log('EDIT COLOR CROP IMAGE LOADED:', imgEl.naturalWidth, imgEl.naturalHeight);
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      if (cropper) {
+        cropper.destroy();
+        cropper = null;
+      }
+      cropper = new Cropper(imgEl, {
+        aspectRatio: 1,
+        viewMode: 1,
+        autoCropArea: 0.9,
+        background: false,
+        responsive: true
+      });
+    };
+
+    imgEl.onerror = function(e) {
+      console.error('EDIT COLOR CROP IMAGE FAILED TO LOAD:', src, e);
+    };
+
     imgEl.src = src;
-    modal.classList.remove('opacity-0', 'pointer-events-none');
-
-    if (cropper) {
-      cropper.destroy();
-    }
-
-    cropper = new Cropper(imgEl, {
-      aspectRatio: 1,
-      viewMode: 1,
-      autoCropArea: 0.9,
-      background: false
-    });
   }
 
   function saveCroppedImage() {
-    if (!cropper || !activeCropColor || activeCropIndex === -1) return;
+    if (!cropper) return;
 
     const canvas = cropper.getCroppedCanvas({
       width: 800,
       height: 800
     });
 
-    canvas.toBlob(function(blob) {
-      const croppedFile = new File([blob], `cropped-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    if (!canvas) return;
 
-      if (activeCropType === 'file') {
-        colorImagesMap[activeCropColor].files[activeCropIndex] = croppedFile;
-      } else if (activeCropType === 'existing') {
-        // Move cropped image from existing to files list so it uploads as updated image
-        colorImagesMap[activeCropColor].existing.splice(activeCropIndex, 1);
-        colorImagesMap[activeCropColor].files.push(croppedFile);
+    canvas.toBlob(function(blob) {
+      if (!blob) return;
+
+      if (activeCropColor && activeCropIndex !== -1) {
+        const croppedFile = new File([blob], `cropped-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        if (activeCropType === 'file') {
+          if (colorImagesMap[activeCropColor] && colorImagesMap[activeCropColor].files) {
+            colorImagesMap[activeCropColor].files[activeCropIndex] = croppedFile;
+          }
+        } else if (activeCropType === 'existing') {
+          if (colorImagesMap[activeCropColor] && colorImagesMap[activeCropColor].existing) {
+            colorImagesMap[activeCropColor].existing.splice(activeCropIndex, 1);
+            if (!colorImagesMap[activeCropColor].files) colorImagesMap[activeCropColor].files = [];
+            colorImagesMap[activeCropColor].files.push(croppedFile);
+          }
+        }
+        renderColorImagesSections();
+      } else if (currentCropIndex !== -1 && selectedFiles[currentCropIndex]) {
+        const croppedFile = new File([blob], selectedFiles[currentCropIndex].name || `cropped-${Date.now()}.jpg`, {
+          type: 'image/jpeg'
+        });
+        selectedFiles[currentCropIndex] = croppedFile;
+        renderGallery();
       }
 
       closeCropperModal();
-      renderColorImagesSections();
     }, 'image/jpeg', 0.9);
   }
 
@@ -1114,40 +1142,117 @@
     rowsErr.textContent = '';
     colorImgsErr.textContent = '';
 
+    // 1. Product Name Validation
     const nameInput = document.getElementById('name');
-    if (!nameInput.value.trim() || nameInput.value.trim().length < 3 || nameInput.value.trim().length > 100) {
+    const nameVal = nameInput ? nameInput.value.trim() : '';
+    if (!nameVal) {
+      document.getElementById('name-error').textContent = 'Product name is required.';
+      isValid = false;
+    } else if (nameVal.length < 3 || nameVal.length > 100) {
       document.getElementById('name-error').textContent = 'Product name must be between 3 and 100 characters.';
+      isValid = false;
+    } else if (!/[a-zA-Z]/.test(nameVal)) {
+      document.getElementById('name-error').textContent = 'Product name must contain letters and cannot consist of only numbers or special characters.';
       isValid = false;
     }
 
+    // 2. Category Validation
     const catInput = document.getElementById('category');
-    if (!catInput.value) {
+    if (!catInput || !catInput.value) {
       document.getElementById('category-error').textContent = 'Category selection is required.';
       isValid = false;
     }
 
+    // 3. Description Validation
     const descInput = document.getElementById('description');
-    if (!descInput.value.trim() || descInput.value.trim().length < 10) {
-      document.getElementById('description-error').textContent = 'Description must be at least 10 characters long.';
+    const descVal = descInput ? descInput.value.trim() : '';
+    if (!descVal) {
+      document.getElementById('description-error').textContent = 'Description is required.';
+      isValid = false;
+    } else if (descVal.length < 10 || descVal.length > 1000) {
+      document.getElementById('description-error').textContent = 'Description must be between 10 and 1000 characters.';
+      isValid = false;
+    } else if (!/[a-zA-Z]/.test(descVal)) {
+      document.getElementById('description-error').textContent = 'Description must contain meaningful letters and cannot consist of only numbers or special characters.';
       isValid = false;
     }
 
+    // 4. Regular Price Validation
     const priceInput = document.getElementById('price');
-    const priceVal = parseFloat(priceInput.value);
-    if (isNaN(priceVal) || priceVal <= 0) {
-      document.getElementById('price-error').textContent = 'Price must be a positive number greater than 0.';
+    const priceRaw = priceInput ? priceInput.value.trim() : '';
+    const priceVal = parseFloat(priceRaw);
+    if (!priceRaw || isNaN(priceVal) || priceVal <= 0 || priceVal > 1000000) {
+      document.getElementById('price-error').textContent = 'Price must be a positive number greater than 0 up to 10,00,000.';
+      isValid = false;
+    } else if (!/^\d+(\.\d{1,2})?$/.test(priceRaw)) {
+      document.getElementById('price-error').textContent = 'Price can have at most 2 decimal places.';
       isValid = false;
     }
 
+    // 5. Offer Price Validation (Optional)
+    const offerInput = document.getElementById('offerPrice');
+    const offerRaw = offerInput ? offerInput.value.trim() : '';
+    if (offerRaw !== '') {
+      const offerVal = parseFloat(offerRaw);
+      if (isNaN(offerVal) || offerVal < 0 || offerVal > 1000000) {
+        document.getElementById('offerPrice-error').textContent = 'Offer price must be a non-negative number up to 10,00,000.';
+        isValid = false;
+      } else if (!/^\d+(\.\d{1,2})?$/.test(offerRaw)) {
+        document.getElementById('offerPrice-error').textContent = 'Offer price can have at most 2 decimal places.';
+        isValid = false;
+      } else if (!isNaN(priceVal) && offerVal > priceVal) {
+        document.getElementById('offerPrice-error').textContent = 'Offer price cannot be greater than product price.';
+        isValid = false;
+      }
+    }
+
+    // 6. Main Stock Validation
+    const stockInput = document.getElementById('stock');
+    const stockRaw = stockInput ? stockInput.value.trim() : '';
+    if (!stockRaw || !/^\d+$/.test(stockRaw)) {
+      document.getElementById('stock-error').textContent = 'Stock must be a whole number.';
+      isValid = false;
+    } else {
+      const stockVal = parseInt(stockRaw, 10);
+      if (isNaN(stockVal) || stockVal < 0 || stockVal > 50000) {
+        document.getElementById('stock-error').textContent = 'Stock must be between 0 and 50,000.';
+        isValid = false;
+      }
+    }
+
+    // 7. Variants Validation
     if (variantRows.length === 0) {
       rowsErr.textContent = 'Please generate at least one variant combination.';
       isValid = false;
     } else {
       let totalStock = 0;
-      variantRows.forEach(row => totalStock += row.stock);
-      document.getElementById('stock').value = totalStock;
+      for (let i = 0; i < variantRows.length; i++) {
+        const row = variantRows[i];
+        if (!row.color || row.color.length < 2 || row.color.length > 30 || !/[a-zA-Z]/.test(row.color)) {
+          rowsErr.textContent = `Variant #${i + 1}: Color name "${row.color}" must be between 2 and 30 characters and contain letters.`;
+          isValid = false; break;
+        }
+        if (!row.fabric || row.fabric.length < 2 || row.fabric.length > 50 || !/[a-zA-Z]/.test(row.fabric)) {
+          rowsErr.textContent = `Variant #${i + 1}: Fabric name "${row.fabric}" must be between 2 and 50 characters and contain letters.`;
+          isValid = false; break;
+        }
+        if (!row.size || row.size.length > 20 || !/[a-zA-Z0-9]/.test(row.size)) {
+          rowsErr.textContent = `Variant #${i + 1}: Size "${row.size}" must be valid and up to 20 characters.`;
+          isValid = false; break;
+        }
+        const rStock = parseInt(row.stock, 10);
+        if (isNaN(rStock) || rStock < 0 || rStock > 50000) {
+          rowsErr.textContent = `Variant #${i + 1}: Stock must be between 0 and 50,000.`;
+          isValid = false; break;
+        }
+        totalStock += rStock;
+      }
+      if (isValid) {
+        document.getElementById('stock').value = totalStock;
+      }
     }
 
+    // 8. Color Image Galleries Validation
     const uniqueColors = getUniqueColorsFromRows();
     uniqueColors.forEach(color => {
       const cData = colorImagesMap[color];
@@ -1187,15 +1292,23 @@
       form.appendChild(stInput);
     });
 
-    // Bind color images via DataTransfer
+    // Bind color images via DataTransfer using dynamic file inputs
+    document.querySelectorAll('.dynamic-color-file-input').forEach(el => el.remove());
     uniqueColors.forEach((color, cIdx) => {
       const cData = colorImagesMap[color];
-      const fileInput = document.getElementById(`color-files-input-${cIdx}`);
-      if (fileInput && cData && cData.files && cData.files.length > 0) {
+      if (cData && cData.files && cData.files.length > 0) {
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
         fileInput.name = `colorImages_${cIdx}`;
+        fileInput.multiple = true;
+        fileInput.className = 'dynamic-color-file-input';
+        fileInput.style.display = 'none';
+
         const dt = new DataTransfer();
         cData.files.forEach(file => dt.items.add(file));
         fileInput.files = dt.files;
+
+        form.appendChild(fileInput);
       }
     });
 

@@ -18,6 +18,7 @@ const nameValidator = (isEdit = false) =>
     .notEmpty().withMessage('Product name is required.').bail()
     .custom(v => {
       if (!v || !v.trim()) throw new Error('Product name cannot consist of only spaces.');
+      if (!/[a-zA-Z]/.test(v)) throw new Error('Product name must contain letters and cannot consist of only numbers or special characters.');
       return true;
     }).bail()
     .isLength({ min: 3, max: 100 }).withMessage('Product name must be between 3 and 100 characters.').bail()
@@ -34,7 +35,7 @@ const nameValidator = (isEdit = false) =>
 
 const categoryValidator = () =>
   body('category')
-    .notEmpty().withMessage('Category is required.').bail()
+    .notEmpty().withMessage('Category selection is required.').bail()
     .custom(async (value) => {
       if (!mongoose.Types.ObjectId.isValid(value)) throw new Error('Invalid category selected.');
       const cat = await Category.findOne({ _id: value, isDeleted: false });
@@ -46,22 +47,41 @@ const descriptionValidator = () =>
   body('description')
     .trim()
     .notEmpty().withMessage('Description is required.').bail()
-    .isLength({ min: 10, max: 2000 }).withMessage('Description must be between 10 and 2000 characters.');
+    .custom(v => {
+      if (!v || !v.trim()) throw new Error('Description cannot consist of only spaces.');
+      if (!/[a-zA-Z]/.test(v)) throw new Error('Description must contain meaningful letters and cannot consist of only numbers or special characters.');
+      return true;
+    }).bail()
+    .isLength({ min: 10, max: 1000 }).withMessage('Description must be between 10 and 1000 characters.');
 
 const priceValidator = () =>
   body('price')
     .notEmpty().withMessage('Price is required.').bail()
-    .isFloat({ gt: 0 }).withMessage('Price must be a positive number greater than 0.');
+    .isFloat({ gt: 0, max: 1000000 }).withMessage('Price must be greater than 0 and up to 10,00,000.').bail()
+    .custom(v => {
+      const strVal = String(v).trim();
+      if (!/^\d+(\.\d{1,2})?$/.test(strVal)) throw new Error('Price can have at most 2 decimal places.');
+      return true;
+    });
 
 const offerPriceValidator = () =>
   body('offerPrice')
     .optional({ checkFalsy: true })
-    .isFloat({ min: 0 }).withMessage('Offer price cannot be negative.').bail()
+    .isFloat({ min: 0, max: 1000000 }).withMessage('Offer price must be a non-negative number up to 10,00,000.').bail()
+    .custom(v => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        const strVal = String(v).trim();
+        if (!/^\d+(\.\d{1,2})?$/.test(strVal)) throw new Error('Offer price can have at most 2 decimal places.');
+      }
+      return true;
+    }).bail()
     .custom((value, { req }) => {
-      const price = parseFloat(req.body.price);
-      const offer = parseFloat(value);
-      if (!isNaN(price) && !isNaN(offer) && offer > price) {
-        throw new Error('Offer price cannot be greater than regular price.');
+      if (value !== undefined && value !== null && String(value).trim() !== '') {
+        const price = parseFloat(req.body.price);
+        const offer = parseFloat(value);
+        if (!isNaN(price) && !isNaN(offer) && offer > price) {
+          throw new Error('Offer price cannot be greater than product price.');
+        }
       }
       return true;
     });
@@ -69,7 +89,15 @@ const offerPriceValidator = () =>
 const stockValidator = () =>
   body('stock')
     .notEmpty().withMessage('Stock quantity is required.').bail()
-    .isInt({ min: 0 }).withMessage('Stock must be a non-negative integer (0 or greater).');
+    .custom(v => {
+      const strVal = String(v).trim();
+      if (!/^\d+$/.test(strVal)) throw new Error('Stock must be a whole number.');
+      const intVal = parseInt(strVal, 10);
+      if (isNaN(intVal) || intVal < 0 || intVal > 50000) {
+        throw new Error('Stock must be between 0 and 50,000.');
+      }
+      return true;
+    });
 
 const statusValidator = () =>
   body('status')
@@ -96,13 +124,29 @@ const variantRowsValidator = () =>
         const color  = (colors[i]  || '').trim();
         const fabric = (fabrics[i] || '').trim();
         const size   = (sizes[i]   || '').trim();
-        const stockVal = parseInt(stocks[i] || '0', 10);
+        const stockStr = String(stocks[i] !== undefined ? stocks[i] : '0').trim();
 
-        if (!color)  throw new Error(`Variant #${i + 1}: Please select a color.`);
+        if (!color) throw new Error(`Variant #${i + 1}: Please select a color.`);
+        if (color.length < 2 || color.length > 30 || !/[a-zA-Z]/.test(color)) {
+          throw new Error(`Variant #${i + 1}: Color name "${color}" must be between 2 and 30 characters and contain letters.`);
+        }
+
         if (!fabric) throw new Error(`Variant #${i + 1}: Please select a fabric.`);
-        if (!size)   throw new Error(`Variant #${i + 1}: Please select a size.`);
-        if (isNaN(stockVal) || stockVal < 0) {
-          throw new Error(`Variant #${i + 1}: Stock cannot be negative.`);
+        if (fabric.length < 2 || fabric.length > 50 || !/[a-zA-Z]/.test(fabric)) {
+          throw new Error(`Variant #${i + 1}: Fabric name "${fabric}" must be between 2 and 50 characters and contain letters.`);
+        }
+
+        if (!size) throw new Error(`Variant #${i + 1}: Please select a size.`);
+        if (size.length > 20 || !/[a-zA-Z0-9]/.test(size)) {
+          throw new Error(`Variant #${i + 1}: Size "${size}" must be valid and up to 20 characters.`);
+        }
+
+        if (!/^\d+$/.test(stockStr)) {
+          throw new Error(`Variant #${i + 1}: Stock must be a whole number.`);
+        }
+        const stockVal = parseInt(stockStr, 10);
+        if (isNaN(stockVal) || stockVal < 0 || stockVal > 50000) {
+          throw new Error(`Variant #${i + 1}: Stock must be between 0 and 50,000.`);
         }
 
         const comboKey = `${color.toLowerCase()}_${fabric.toLowerCase()}_${size.toLowerCase()}`;

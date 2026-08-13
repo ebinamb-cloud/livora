@@ -126,12 +126,11 @@ exports.hasDuplicateVariantRows = (variantRows) => {
  */
 exports.softDeleteProduct = async (id) => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
-  const product = await Product.findById(id);
-  if (!product) return null;
-
-  product.isDeleted = true;
-  product.isListed  = false;
-  return await product.save();
+  return await Product.findByIdAndUpdate(
+    id,
+    { $set: { isDeleted: true, isListed: false } },
+    { new: true }
+  );
 };
 
 /**
@@ -139,10 +138,9 @@ exports.softDeleteProduct = async (id) => {
  */
 exports.restoreProduct = async (id) => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
-  const product = await Product.findById(id);
-  if (!product) return null;
-
-  product.isDeleted = false;
-  product.isListed  = true;
-  return await product.save();
+  return await Product.findByIdAndUpdate(
+    id,
+    { $set: { isDeleted: false, isListed: true } },
+    { new: true }
+  );
 };

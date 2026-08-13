@@ -13,11 +13,14 @@ exports.addCategoryValidation = [
       if (!value || !value.trim()) {
         throw new Error('Category name cannot consist of only spaces.');
       }
+      if (!/[a-zA-Z]/.test(value)) {
+        throw new Error('Category name must contain letters and cannot consist of only numbers or special characters.');
+      }
       return true;
     })
     .bail()
-    .isLength({ min: 2, max: 50 })
-    .withMessage('Category name must be between 2 and 50 characters.')
+    .isLength({ min: 3, max: 50 })
+    .withMessage('Category name must be between 3 and 50 characters.')
     .bail()
     .custom(async (value) => {
       const existingCategory = await Category.findOne({
@@ -35,8 +38,18 @@ exports.addCategoryValidation = [
     .notEmpty()
     .withMessage('Description is required.')
     .bail()
-    .isLength({ min: 5, max: 500 })
-    .withMessage('Description must be between 5 and 500 characters.'),
+    .custom((value) => {
+      if (!value || !value.trim()) {
+        throw new Error('Description cannot consist of only spaces.');
+      }
+      if (!/[a-zA-Z]/.test(value)) {
+        throw new Error('Description must contain meaningful letters and cannot consist of only numbers or special characters.');
+      }
+      return true;
+    })
+    .bail()
+    .isLength({ min: 10, max: 500 })
+    .withMessage('Description must be between 10 and 500 characters.'),
 
   body('status')
     .notEmpty()
@@ -56,11 +69,14 @@ exports.editCategoryValidation = [
       if (!value || !value.trim()) {
         throw new Error('Category name cannot consist of only spaces.');
       }
+      if (!/[a-zA-Z]/.test(value)) {
+        throw new Error('Category name must contain letters and cannot consist of only numbers or special characters.');
+      }
       return true;
     })
     .bail()
-    .isLength({ min: 2, max: 50 })
-    .withMessage('Category name must be between 2 and 50 characters.')
+    .isLength({ min: 3, max: 50 })
+    .withMessage('Category name must be between 3 and 50 characters.')
     .bail()
     .custom(async (value, { req }) => {
       const categoryId = req.params.id;
@@ -80,8 +96,18 @@ exports.editCategoryValidation = [
     .notEmpty()
     .withMessage('Description is required.')
     .bail()
-    .isLength({ min: 5, max: 500 })
-    .withMessage('Description must be between 5 and 500 characters.'),
+    .custom((value) => {
+      if (!value || !value.trim()) {
+        throw new Error('Description cannot consist of only spaces.');
+      }
+      if (!/[a-zA-Z]/.test(value)) {
+        throw new Error('Description must contain meaningful letters and cannot consist of only numbers or special characters.');
+      }
+      return true;
+    })
+    .bail()
+    .isLength({ min: 10, max: 500 })
+    .withMessage('Description must be between 10 and 500 characters.'),
 
   body('status')
     .notEmpty()

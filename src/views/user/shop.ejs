@@ -38,7 +38,7 @@
                 name="search" 
                 id="search-input"
                 value="<%= search || '' %>" 
-                placeholder="Search by product name, category, or brand..." 
+                placeholder="Search products..." 
                 class="w-full pl-11 pr-10 py-3 rounded-full bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#7C6AD8] focus:bg-white transition"
               >
               <!-- Clear × button (shown dynamically via JS when there is text) -->
@@ -235,7 +235,6 @@
                 <div class="p-5 space-y-3 flex-grow flex flex-col justify-between">
                   <div>
                     <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-                      <span><%= product.brand || 'Livora' %></span>
                       <span><%= product.category ? product.category.name : 'Bridal' %></span>
                     </div>
                     <a href="/shop/product/<%= product._id %>" class="block">

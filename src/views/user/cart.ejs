@@ -63,7 +63,6 @@
                     <h3 class="text-slate-800 font-semibold text-sm line-clamp-1"><%= product ? product.name : 'Product No Longer Available' %></h3>
                     <p class="text-xs text-rose-600 font-medium">This product is currently unavailable.</p>
                   <% } else { %>
-                    <span class="text-[10px] uppercase font-bold tracking-wider text-[#7C6AD8]"><%= product.brand || 'Livora' %></span>
                     <a href="/shop/product/<%= product._id %>" class="block hover:text-[#7C6AD8] transition">
                       <h3 class="text-slate-900 font-semibold text-sm sm:text-base line-clamp-1"><%= product.name %></h3>
                     </a>
