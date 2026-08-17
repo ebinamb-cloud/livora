@@ -37,12 +37,24 @@
             <% 
               const product = item.product;
               const isUnavailable = !product || product.isDeleted || !product.isListed || !product.category || product.category.isDeleted || !product.category.isListed;
-              const isOutOfStock = !isUnavailable && product.stock <= 0;
+              const varStock = (function() {
+                if (!product) return 0;
+                if (product.variantStocks && product.variantStocks.length > 0) {
+                  const match = product.variantStocks.find(v => 
+                    (v.color || '').trim() === (item.color || '').trim() &&
+                    (v.size || '').trim() === (item.size || '').trim() &&
+                    (v.fabric || '').trim() === (item.fabric || '').trim()
+                  );
+                  return match ? match.stock : 0;
+                }
+                return typeof product.stock === 'number' ? product.stock : 0;
+              })();
+              const isOutOfStock = !isUnavailable && varStock <= 0;
               const price = product ? product.price : 0;
               const hasOffer = product && product.offerPrice > 0 && product.offerPrice < product.price;
               const unitPrice = hasOffer ? product.offerPrice : price;
               const itemTotal = unitPrice * item.quantity;
-              const maxAllowed = product ? Math.min(5, product.stock) : 0;
+              const maxAllowed = product ? Math.min(5, varStock) : 0;
             %>
 
             <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border <%= isUnavailable ? 'border-rose-200 bg-rose-50/30' : 'border-slate-100' %> flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative" id="cart-item-row-<%= item._id %>">
@@ -79,8 +91,8 @@
                     <!-- Stock status -->
                     <% if (isOutOfStock) { %>
                       <p class="text-xs text-rose-600 font-semibold">Out of Stock</p>
-                    <% } else if (product.stock <= 5) { %>
-                      <p class="text-xs text-amber-600 font-medium">Only <%= product.stock %> Left</p>
+                    <% } else if (varStock <= 5) { %>
+                      <p class="text-xs text-amber-600 font-medium">Only <%= varStock %> Left</p>
                     <% } %>
 
                     <!-- Unit Price -->

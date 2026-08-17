@@ -214,7 +214,6 @@ const colorImages = await parseColorImages(req.body, filesForParsing);
 // ── GET /admin/products/edit/:id ─────────────────────────────
 exports.getEditProduct = async (req, res) => {
   try {
-    // Fetch product with all necessary data (including variants and color images)
     const product = await productService.getProductById(req.params.id);
     if (!product) {
       req.session.error_msg = 'Product not found.';
@@ -243,7 +242,6 @@ exports.getEditProduct = async (req, res) => {
   }
 };
 
-// ── POST /admin/products/edit/:id ────────────────────────────
 exports.postEditProduct = async (req, res) => {
   try {
     const product = await productService.getProductById(req.params.id);
@@ -314,11 +312,9 @@ exports.postEditProduct = async (req, res) => {
         });
       }
     }
-        // Determine which images were removed during edit and delete them from Cloudinary
-        const publicIdsToDelete = [];
+         const publicIdsToDelete = [];
         if (Array.isArray(product.colorImages)) {
           product.colorImages.forEach(origGroup => {
-            // Find matching group in submitted colorImages
             const newGroup = colorImages.find(g => (g.color || '').toLowerCase() === (origGroup.color || '').toLowerCase());
             if (!newGroup) return; // Skip if color not in submission
             const keepUrls = newGroup.images.map(img => img.url);
@@ -422,3 +418,5 @@ exports.restoreProduct = async (req, res) => {
     res.redirect(req.get('Referrer') || '/admin/products');
   }
 };
+
+

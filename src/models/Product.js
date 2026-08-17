@@ -16,7 +16,6 @@ const variantRowSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// ── Per-color image gallery ───────────────────────────────────────────────────
 const colorImageSchema = new mongoose.Schema(
   {
     color:  { type: String, default: '' },

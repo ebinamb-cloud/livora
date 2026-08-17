@@ -874,6 +874,7 @@
     `).join('');
 
     renderColorImagesSections();
+    if (typeof validateVariantRowsSection === 'function') validateVariantRowsSection();
   }
 
   function updateTableRowStock(id, stockVal) {
@@ -986,6 +987,7 @@
       `;
       container.appendChild(card);
     });
+    if (typeof validateColorImagesSection === 'function') validateColorImagesSection();
   }
 
   function handleColorFilesAdded(color, input) {
@@ -1129,6 +1131,142 @@
   // Initial setup for edit form
   renderMultiSelectDropdowns();
   renderVariantTable();
+
+  function validateProductNameField() {
+    const el = document.getElementById('name');
+    const err = document.getElementById('name-error');
+    if (!el || !err) return;
+    const val = el.value.trim();
+    if (val && val.length >= 3 && val.length <= 100 && /[a-zA-Z]/.test(val)) {
+      err.textContent = '';
+    }
+  }
+
+  function validateCategoryField() {
+    const el = document.getElementById('category');
+    const err = document.getElementById('category-error');
+    if (!el || !err) return;
+    if (el.value) {
+      err.textContent = '';
+    }
+  }
+
+  function validateDescriptionField() {
+    const el = document.getElementById('description');
+    const err = document.getElementById('description-error');
+    if (!el || !err) return;
+    const val = el.value.trim();
+    if (val && val.length >= 10 && val.length <= 1000 && /[a-zA-Z]/.test(val)) {
+      err.textContent = '';
+    }
+  }
+
+  function validatePriceField() {
+    const el = document.getElementById('price');
+    const err = document.getElementById('price-error');
+    if (!el || !err) return;
+    const valStr = el.value.trim();
+    const val = parseFloat(valStr);
+    if (valStr && !isNaN(val) && val > 0 && val <= 1000000 && /^\d+(\.\d{1,2})?$/.test(valStr)) {
+      err.textContent = '';
+    }
+  }
+
+  function validateOfferPriceField() {
+    const offerEl = document.getElementById('offerPrice');
+    const priceEl = document.getElementById('price');
+    const err = document.getElementById('offerPrice-error');
+    if (!offerEl || !err) return;
+    const offerStr = offerEl.value.trim();
+    if (offerStr === '') {
+      err.textContent = '';
+      return;
+    }
+    const offerVal = parseFloat(offerStr);
+    const priceVal = priceEl ? parseFloat(priceEl.value.trim()) : NaN;
+    if (!isNaN(offerVal) && offerVal >= 0 && offerVal <= 1000000 && /^\d+(\.\d{1,2})?$/.test(offerStr)) {
+      if (isNaN(priceVal) || offerVal <= priceVal) {
+        err.textContent = '';
+      }
+    }
+  }
+
+  function validateStockField() {
+    const el = document.getElementById('stock');
+    const err = document.getElementById('stock-error');
+    if (!el || !err) return;
+    const valStr = el.value.trim();
+    if (valStr && /^\d+$/.test(valStr)) {
+      const val = parseInt(valStr, 10);
+      if (!isNaN(val) && val >= 0 && val <= 50000) {
+        err.textContent = '';
+      }
+    }
+  }
+
+  function validateVariantRowsSection() {
+    const err = document.getElementById('variant-rows-error');
+    if (!err) return;
+    if (variantRows.length > 0) {
+      let allValid = true;
+      for (let i = 0; i < variantRows.length; i++) {
+        const row = variantRows[i];
+        const rStock = parseInt(row.stock, 10);
+        if (!row.color || row.color.length < 2 || row.color.length > 30 || !/[a-zA-Z]/.test(row.color) ||
+            !row.fabric || row.fabric.length < 2 || row.fabric.length > 50 || !/[a-zA-Z]/.test(row.fabric) ||
+            !row.size || row.size.length > 20 || !/[a-zA-Z0-9]/.test(row.size) ||
+            isNaN(rStock) || rStock < 0 || rStock > 50000) {
+          allValid = false;
+          break;
+        }
+      }
+      if (allValid) err.textContent = '';
+    }
+  }
+
+  function validateColorImagesSection() {
+    const err = document.getElementById('color-images-error');
+    if (!err) return;
+    const uniqueColors = getUniqueColorsFromRows();
+    let allValid = true;
+    for (const color of uniqueColors) {
+      const cData = colorImagesMap[color];
+      const exCount = cData && cData.existing ? cData.existing.length : 0;
+      const fileCount = cData && cData.files ? cData.files.length : 0;
+      const totalCount = exCount + fileCount;
+      if (totalCount < 2 || totalCount > 5) {
+        allValid = false;
+        break;
+      }
+    }
+    if (allValid) err.textContent = '';
+  }
+
+  ['name', 'description', 'price', 'offerPrice', 'stock'].forEach(id => {
+    const input = document.getElementById(id);
+    if (input) {
+      input.addEventListener('input', () => {
+        if (id === 'name') validateProductNameField();
+        if (id === 'description') validateDescriptionField();
+        if (id === 'price') { validatePriceField(); validateOfferPriceField(); }
+        if (id === 'offerPrice') validateOfferPriceField();
+        if (id === 'stock') validateStockField();
+      });
+      input.addEventListener('blur', () => {
+        if (id === 'name') validateProductNameField();
+        if (id === 'description') validateDescriptionField();
+        if (id === 'price') { validatePriceField(); validateOfferPriceField(); }
+        if (id === 'offerPrice') validateOfferPriceField();
+        if (id === 'stock') validateStockField();
+      });
+    }
+  });
+
+  const catSel = document.getElementById('category');
+  if (catSel) {
+    catSel.addEventListener('change', validateCategoryField);
+    catSel.addEventListener('blur', validateCategoryField);
+  }
 
   /* ═══════════════════════════════════════════════════════════
      Form Submission & Multi-part Files Binding

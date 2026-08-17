@@ -3,6 +3,25 @@ const Product = require('../models/Product');
 const Wishlist = require('../models/Wishlist');
 const mongoose = require('mongoose');
 
+// Helper to get variant stock for a specific cart item
+function getVariantStock(product, item) {
+  if (!product) return 0;
+  const itemColor = (item.color || '').trim();
+  const itemSize = (item.size || '').trim();
+  const itemFabric = (item.fabric || '').trim();
+
+  if (product.variantStocks && product.variantStocks.length > 0) {
+    const match = product.variantStocks.find(
+      (v) =>
+        (v.color || '').trim() === itemColor &&
+        (v.size || '').trim() === itemSize &&
+        (v.fabric || '').trim() === itemFabric
+    );
+    return match ? match.stock : 0;
+  }
+  return typeof product.stock === 'number' ? product.stock : 0;
+}
+
 // Helper to calculate totals
 function calculateCartTotals(items) {
   let subtotal = 0;
@@ -25,7 +44,8 @@ function calculateCartTotals(items) {
       return;
     }
 
-    if (product.stock <= 0) {
+    const varStock = getVariantStock(product, item);
+    if (varStock <= 0 || item.quantity > varStock) {
       hasOutOfStock = true;
     }
 
@@ -73,6 +93,23 @@ exports.getCart = async (req, res) => {
 
     if (!cart) {
       cart = new Cart({ user: userId, items: [] });
+      await cart.save();
+    }
+
+    // Auto-adjust quantities if stock decreased after adding
+    let cartModified = false;
+    cart.items.forEach((item) => {
+      if (item.product && !item.product.isDeleted && item.product.isListed) {
+        const varStock = getVariantStock(item.product, item);
+        const maxLimit = Math.min(5, varStock);
+        if (varStock > 0 && item.quantity > maxLimit) {
+          item.quantity = maxLimit;
+          cartModified = true;
+        }
+      }
+    });
+
+    if (cartModified) {
       await cart.save();
     }
 
@@ -167,20 +204,7 @@ exports.addToCart = async (req, res) => {
     const variantFabric = fabric || '';
 
     // Variant-wise stock check
-    let finalStock = product.stock;
-    if (product.variantStocks && product.variantStocks.length > 0) {
-      const match = product.variantStocks.find(
-        (v) =>
-          (v.color || '') === variantColor &&
-          (v.size || '') === variantSize &&
-          (v.fabric || '') === variantFabric
-      );
-      if (match) {
-        finalStock = match.stock;
-      } else {
-        finalStock = 0;
-      }
-    }
+    const finalStock = getVariantStock(product, { color: variantColor, size: variantSize, fabric: variantFabric });
 
     if (finalStock <= 0) {
       const msg = 'Selected variant combination is out of stock.';
@@ -209,7 +233,16 @@ exports.addToCart = async (req, res) => {
     if (existingIndex > -1) {
       const currentQty = cart.items[existingIndex].quantity;
       if (currentQty >= maxLimit) {
-        const msg = `Maximum available quantity (${maxLimit}) reached for this product.`;
+        const msg = `Maximum available quantity (${maxLimit}) reached for this product variant.`;
+        if (req.xhr || req.headers.accept?.includes('application/json')) {
+          return res.status(400).json({ success: false, message: msg });
+        }
+        req.session.error_msg = msg;
+        return res.redirect('/cart');
+      }
+
+      if (currentQty + requestedQuantity > maxLimit) {
+        const msg = `Cannot add requested quantity. Only ${maxLimit - currentQty} more available for this variant.`;
         if (req.xhr || req.headers.accept?.includes('application/json')) {
           return res.status(400).json({ success: false, message: msg });
         }
@@ -220,6 +253,14 @@ exports.addToCart = async (req, res) => {
       const updatedQty = Math.min(currentQty + requestedQuantity, maxLimit);
       cart.items[existingIndex].quantity = updatedQty;
     } else {
+      if (requestedQuantity > maxLimit) {
+        const msg = `Requested quantity exceeds available variant stock of ${maxLimit}.`;
+        if (req.xhr || req.headers.accept?.includes('application/json')) {
+          return res.status(400).json({ success: false, message: msg });
+        }
+        req.session.error_msg = msg;
+        return res.redirect(`/shop/product/${productId}`);
+      }
       const initialQty = Math.min(requestedQuantity, maxLimit);
       cart.items.push({
         product: productId,
@@ -300,8 +341,20 @@ exports.updateQuantity = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Item not found in cart.' });
     }
 
-    let newQuantity = cart.items[itemIndex].quantity;
-    const maxLimit = Math.min(5, product.stock);
+    const targetItem = cart.items[itemIndex];
+    const variantStock = getVariantStock(product, targetItem);
+    let newQuantity = targetItem.quantity;
+    const maxLimit = Math.min(5, variantStock);
+
+    if (variantStock <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'This product variant is currently out of stock.',
+        maxReached: true,
+        newQuantity,
+        maxLimit: 0
+      });
+    }
 
     if (action === 'increment') {
       if (newQuantity >= maxLimit) {

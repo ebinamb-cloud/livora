@@ -273,6 +273,48 @@
     }
   }
 
+  function validateCategoryNameField() {
+    const nameInput = document.getElementById('name');
+    const nameErr = document.getElementById('name-error');
+    if (!nameInput || !nameErr) return true;
+    const nameVal = nameInput.value.trim();
+
+    if (!nameVal) {
+      return false;
+    } else if (nameVal.length >= 3 && nameVal.length <= 50 && /[a-zA-Z]/.test(nameVal)) {
+      nameErr.textContent = '';
+      return true;
+    }
+    return false;
+  }
+
+  function validateCategoryDescriptionField() {
+    const descInput = document.getElementById('description');
+    const descErr = document.getElementById('description-error');
+    if (!descInput || !descErr) return true;
+    const descVal = descInput.value.trim();
+
+    if (!descVal) {
+      return false;
+    } else if (descVal.length >= 10 && descVal.length <= 500 && /[a-zA-Z]/.test(descVal)) {
+      descErr.textContent = '';
+      return true;
+    }
+    return false;
+  }
+
+  const nameInp = document.getElementById('name');
+  if (nameInp) {
+    nameInp.addEventListener('input', validateCategoryNameField);
+    nameInp.addEventListener('blur', validateCategoryNameField);
+  }
+
+  const descInp = document.getElementById('description');
+  if (descInp) {
+    descInp.addEventListener('input', validateCategoryDescriptionField);
+    descInp.addEventListener('blur', validateCategoryDescriptionField);
+  }
+
   document.getElementById('add-category-form').addEventListener('submit', function(e) {
     let isValid = true;
 

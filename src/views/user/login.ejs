@@ -124,3 +124,38 @@ const getError = (field) => {
     </div>
   </div>
 </section>
+
+<script>
+  document.querySelectorAll('.password-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-target');
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+      } else {
+        input.type = 'password';
+      }
+    });
+  });
+
+  const emailInp = document.getElementById('email');
+  if (emailInp) {
+    emailInp.addEventListener('input', () => {
+      const err = document.getElementById('email-error');
+      if (err && emailInp.value.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInp.value.trim())) {
+        err.textContent = '';
+      }
+    });
+  }
+
+  const passInp = document.getElementById('password');
+  if (passInp) {
+    passInp.addEventListener('input', () => {
+      const err = document.getElementById('password-error');
+      if (err && passInp.value) {
+        err.textContent = '';
+      }
+    });
+  }
+</script>

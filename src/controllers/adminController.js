@@ -8,12 +8,29 @@ const AppError = require('../utils/AppError');
 const { isAjaxRequest, sendJsonSuccess } = require('../utils/httpHelpers');
 
 exports.getLogin = (req, res) => {
+  const successMsg = req.session ? req.session.success_msg || res.locals.success_msg || null : (res.locals.success_msg || null);
+  let errorMsg = req.session ? req.session.error_msg || res.locals.error_msg || null : (res.locals.error_msg || null);
+  let validationErrors = req.session ? req.session.validationErrors || res.locals.validationErrors || [] : (res.locals.validationErrors || []);
+  const oldInput = req.session ? req.session.oldInput || res.locals.oldInput || {} : (res.locals.oldInput || {});
+
+  if (req.session) {
+    delete req.session.success_msg;
+    delete req.session.error_msg;
+    delete req.session.validationErrors;
+    delete req.session.oldInput;
+  }
+
+  if (successMsg) {
+    errorMsg = null;
+    validationErrors = [];
+  }
+
   res.render('admin/login', {
     title: 'Admin Login - Livora',
-    errors: [],
-    oldInput: {},
-    success_msg: req.session.success_msg || null,
-    error_msg: req.session.error_msg || null,
+    errors: validationErrors,
+    oldInput,
+    success_msg: successMsg,
+    error_msg: errorMsg,
     layout: false
   });
 };
@@ -200,9 +217,13 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
   delete req.session.adminOtpEmail;
   delete req.session.adminResetToken;
   delete req.session.adminResetTokenExpiry;
+  if (req.session) {
+    delete req.session.error_msg;
+    delete req.session.validationErrors;
+    req.session.success_msg = 'Password changed successfully. Please login to continue.';
+  }
 
-  req.session.success_msg = 'Password reset successfully.';
-  return res.redirect('/admin/login');
+  return req.session ? req.session.save(() => res.redirect('/admin/login')) : res.redirect('/admin/login');
 });
 
 exports.getDashboard = (req, res) => {

@@ -38,20 +38,15 @@ if (errors.isEmpty()) {
 
   // Regular form submission
   if (req.session) {
-    // req.session.error_msg = message;
-    // req.session.validationErrors = errors.array();
-
-
-const allErrors = errors.array();
-
-req.session.validationErrors = allErrors;
-req.session.error_msg = 'Please check the highlighted errors and try again.';
-
+    const allErrors = errors.array();
+    req.session.validationErrors = allErrors;
+    req.session.error_msg = 'Please check the highlighted errors and try again.';
     req.session.oldInput = req.body;
   }
 
-  // Proceed to controller to render errors
-  return next();
+  const targetUrl = redirectPath || req.get('Referrer') || req.header('Referrer') || req.originalUrl;
+  return res.redirect(targetUrl);
 };
 
 module.exports = validateRequest;
+

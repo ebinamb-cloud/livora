@@ -28,7 +28,7 @@ exports.addCategoryValidation = [
         isDeleted: false
       });
       if (existingCategory) {
-        throw new Error('Category already exists.');
+        throw new Error('Category with this name already exists.');
       }
       return true;
     }),
@@ -86,7 +86,7 @@ exports.editCategoryValidation = [
         _id: { $ne: categoryId }
       });
       if (existingCategory) {
-        throw new Error('Category already exists.');
+        throw new Error('Category with this name already exists.');
       }
       return true;
     }),

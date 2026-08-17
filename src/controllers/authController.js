@@ -241,48 +241,27 @@ exports.postResendOtp = catchAsync(async (req, res) => {
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 
-// exports.getLogin = (req, res) => {
-//   let errorMsg        = req.session.error_msg || res.locals.error_msg || null;
-//   const oldInput      = req.session.oldInput || {};
-//   let validationErrors = req.session.validationErrors || [];
-//   const successMsg    = req.session.success_msg || res.locals.success_msg || null;
-
-//   delete req.session.oldInput;
-//   delete req.session.error_msg;
-//   delete req.session.validationErrors;
-//   delete req.session.success_msg;
-
-//   if (req.query.blocked === 'true') {
-//     errorMsg = 'Your account has been blocked by the administrator.';
-//   }
-
-//   if (errorMsg && validationErrors.length === 0) {
-//     validationErrors.push({ msg: errorMsg });
-//   }
-
-//   res.render('user/login', {
-//     title: 'Login - Livora',
-//     errors: validationErrors,
-//     oldInput,
-//     success_msg: successMsg,
-//     hideHeaderFooter: true
-//   });
-// };
-
-
 exports.getLogin = (req, res) => {
-  let errorMsg = req.session.error_msg || null;
-  const successMsg = req.session.success_msg || null;
-  const oldInput = req.session.oldInput || {};
-  let validationErrors = req.session.validationErrors || [];
+  let errorMsg = req.session?.error_msg || res.locals.error_msg || null;
+  const successMsg = req.session?.success_msg || res.locals.success_msg || null;
+  const oldInput = req.session?.oldInput || res.locals.oldInput || {};
+  let validationErrors = req.session?.validationErrors || res.locals.validationErrors || [];
 
-  delete req.session.error_msg;
-  delete req.session.success_msg;
-  delete req.session.oldInput;
-  delete req.session.validationErrors;
+  if (req.session) {
+    delete req.session.error_msg;
+    delete req.session.success_msg;
+    delete req.session.oldInput;
+    delete req.session.validationErrors;
+  }
 
   if (req.query.blocked === 'true') {
     errorMsg = 'Your account has been blocked by the administrator.';
+  }
+
+  // If password was successfully changed or other success event occurred, clear stale login error messages
+  if (successMsg) {
+    errorMsg = null;
+    validationErrors = [];
   }
 
   if (errorMsg && validationErrors.length === 0) {
@@ -294,38 +273,10 @@ exports.getLogin = (req, res) => {
     errors: validationErrors,
     oldInput,
     success_msg: successMsg,
+    error_msg: errorMsg,
     hideHeaderFooter: true
   });
 };
-
-// exports.postLogin = catchAsync(async (req, res, next) => {
-//   const { email, password, rememberMe } = req.body;
-
-//   try {
-//     const user = await authService.loginUser(email, password);
-
-//     // Issue JWT cookie
-   
-
-//     req.session.success_msg = 'Logged in successfully.';
-
-//     const redirectUrl = req.session.returnTo || '/home';
-//     delete req.session.returnTo;
-
-//     return res.redirect(redirectUrl);
-//   } catch (error) {
-//     if (error.isOperational) {
-//       req.session.error_msg = error.message;
-//       req.session.oldInput  = { email };
-//       return res.redirect('/login');
-//     }
-//     next(error);
-//   }
-// });
-
-
-// ─── Forgot Password ──────────────────────────────────────────────────────────
-
 
 exports.postLogin = catchAsync(async (req, res, next) => {
   const { email, password, rememberMe } = req.body;
@@ -480,7 +431,9 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
     user.otpExpiry = null;
     await user.save();
 
-    req.session.success_msg = 'Password reset successfully. Please log in with your new password.';
+    delete req.session.error_msg;
+    delete req.session.validationErrors;
+    req.session.success_msg = 'Password changed successfully. Please login to continue.';
     return req.session.save((err) => {
       if (err) return next(err);
       res.redirect('/login');
