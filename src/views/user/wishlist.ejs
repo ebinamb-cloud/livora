@@ -19,6 +19,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <% products.forEach(product => { %>
           <% 
+            const isUnavailable = product.isDeleted === true || product.isListed === false || (product.category && (product.category.isDeleted === true || product.category.isListed === false));
             const hasOffer = product.offerPrice > 0 && product.offerPrice < product.price;
             const displayPrice = hasOffer ? product.offerPrice : product.price;
           %>
@@ -32,10 +33,17 @@
                   <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-6xl">L</div>
                 <% } %>
 
+                <!-- CURRENTLY UNAVAILABLE Bar at bottom of image -->
+                <% if (isUnavailable) { %>
+                  <div class="absolute bottom-0 inset-x-0 bg-slate-900/90 text-white text-center py-3 text-[11px] font-bold uppercase tracking-widest z-20 shadow-md backdrop-blur-sm">
+                    CURRENTLY UNAVAILABLE
+                  </div>
+                <% } %>
+
                 <!-- Remove Button -->
                 <button 
                   onclick="removeFromWishlist('<%= product._id %>')" 
-                  class="absolute top-3 right-3 p-2 rounded-full bg-white/90 hover:bg-rose-50 text-slate-400 hover:text-rose-600 shadow-md backdrop-blur-sm transition"
+                  class="absolute top-3 right-3 p-2 rounded-full bg-white/90 hover:bg-rose-50 text-slate-400 hover:text-rose-600 shadow-md backdrop-blur-sm transition z-30"
                   title="Remove from Wishlist"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
@@ -60,7 +68,14 @@
 
             <!-- Action Button -->
             <div class="p-5 pt-0">
-              <% if (product.stock > 0) { %>
+              <% if (isUnavailable) { %>
+                <button 
+                  disabled 
+                  class="w-full bg-slate-100 text-slate-400 py-2.5 rounded-full text-xs font-semibold cursor-not-allowed text-center"
+                >
+                  Currently Unavailable
+                </button>
+              <% } else if (product.stock > 0) { %>
                 <button 
                   type="button"
                   data-product='<%= JSON.stringify({

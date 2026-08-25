@@ -32,7 +32,6 @@
   <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
     <form id="search-form" action="/admin/categories" method="GET">
       <input type="hidden" name="sort" value="<%= sort || 'newest' %>">
-      <input type="hidden" name="showDeleted" value="<%= showDeleted ? 'true' : 'false' %>">
       <input type="hidden" name="page" value="1">
 
       <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
@@ -63,7 +62,7 @@
           </button>
 
           <% if (search) { %>
-            <a href="/admin/categories?sort=<%= sort %>&showDeleted=<%= showDeleted %>" class="px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-500 rounded-xl text-sm font-semibold transition duration-200 flex items-center gap-1.5">
+            <a href="/admin/categories?sort=<%= sort %>" class="px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-500 rounded-xl text-sm font-semibold transition duration-200 flex items-center gap-1.5">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -97,7 +96,7 @@
                 _sortOpts.forEach(opt => {
                   const active = sort === opt.value;
               %>
-                <a href="/admin/categories?search=<%= encodeURIComponent(search || '') %>&sort=<%= opt.value %>&showDeleted=<%= showDeleted %>&page=1"
+                <a href="/admin/categories?search=<%= encodeURIComponent(search || '') %>&sort=<%= opt.value %>&page=1"
                    class="flex items-center justify-between px-4 py-2.5 text-sm transition duration-150 <%= active ? 'bg-[#F6F3FF] text-[#7C6AD8] font-bold' : 'text-slate-600 hover:text-[#7C6AD8] hover:bg-[#F6F3FF]/60' %>">
                   <span><%= opt.label %></span>
                   <% if (active) { %>
@@ -240,7 +239,7 @@
                     </svg>
                   </div>
                   <h3 class="text-base font-bold text-slate-800">
-                    <%= showDeleted ? 'No deleted categories found' : 'No categories found' %>
+                    No categories found
                   </h3>
                   <p class="text-xs text-slate-400">
                     <% if (search) { %>
@@ -268,7 +267,7 @@
           <!-- Previous -->
           <% if (currentPage > 1) { %>
             <a
-              href="/admin/categories?page=<%= currentPage - 1 %>&sort=<%= sort %>&showDeleted=<%= showDeleted %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              href="/admin/categories?page=<%= currentPage - 1 %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
@@ -291,7 +290,7 @@
             const _endPg   = Math.min(totalPages, currentPage + 2);
           %>
           <% if (_startPg > 1) { %>
-            <a href="/admin/categories?page=1&sort=<%= sort %>&showDeleted=<%= showDeleted %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+            <a href="/admin/categories?page=1&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
                class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition">1</a>
             <% if (_startPg > 2) { %>
               <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
@@ -302,7 +301,7 @@
             <% if (_pg === currentPage) { %>
               <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
             <% } else { %>
-              <a href="/admin/categories?page=<%= _pg %>&sort=<%= sort %>&showDeleted=<%= showDeleted %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              <a href="/admin/categories?page=<%= _pg %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
                  class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
             <% } %>
           <% } %>
@@ -311,14 +310,14 @@
             <% if (_endPg < totalPages - 1) { %>
               <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
             <% } %>
-            <a href="/admin/categories?page=<%= totalPages %>&sort=<%= sort %>&showDeleted=<%= showDeleted %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+            <a href="/admin/categories?page=<%= totalPages %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
                class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= totalPages %></a>
           <% } %>
 
           <!-- Next -->
           <% if (currentPage < totalPages) { %>
             <a
-              href="/admin/categories?page=<%= currentPage + 1 %>&sort=<%= sort %>&showDeleted=<%= showDeleted %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              href="/admin/categories?page=<%= currentPage + 1 %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1"
             >
               Next

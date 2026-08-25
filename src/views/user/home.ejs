@@ -113,6 +113,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         <% featuredProducts.forEach(prod => { %>
           <%
+            const isProdUnavailable = prod.isDeleted === true || prod.isListed === false || (prod.category && (prod.category.isDeleted === true || prod.category.isListed === false));
             const hasOffer = prod.offerPrice > 0 && prod.offerPrice < prod.price;
             const displayPrice = hasOffer ? prod.offerPrice : prod.price;
             const discountPct = hasOffer ? Math.round(((prod.price - prod.offerPrice) / prod.price) * 100) : 0;
@@ -129,16 +130,23 @@
               <% } %>
 
               <!-- Discount Badge -->
-              <% if (discountPct > 0) { %>
+              <% if (discountPct > 0 && !isProdUnavailable) { %>
                 <span class="absolute top-4 left-4 bg-rose-500 text-white text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full shadow-md z-10">
                   <%= discountPct %>% OFF
                 </span>
               <% } %>
 
               <!-- Out of Stock Badge -->
-              <% if (isOutOfStock) { %>
+              <% if (isOutOfStock && !isProdUnavailable) { %>
                 <div class="absolute inset-0 bg-black/30 z-10 flex items-center justify-center">
                   <span class="bg-slate-900/80 text-white text-xs uppercase font-bold tracking-wider px-4 py-2 rounded-full">Out of Stock</span>
+                </div>
+              <% } %>
+
+              <!-- CURRENTLY UNAVAILABLE Bar at bottom of image -->
+              <% if (isProdUnavailable) { %>
+                <div class="absolute bottom-0 inset-x-0 bg-slate-900/90 text-white text-center py-3.5 text-xs font-bold uppercase tracking-widest z-20 shadow-md backdrop-blur-sm">
+                  CURRENTLY UNAVAILABLE
                 </div>
               <% } %>
 

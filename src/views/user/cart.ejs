@@ -12,24 +12,27 @@
     </div>
 
     <!-- Unavailable Items Warning Banner -->
-    <% if (totals && totals.hasUnavailable) { %>
-      <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-        </svg>
-        <span>Some items in your cart are unavailable. Please remove unavailable items to proceed to checkout.</span>
-      </div>
-    <% } else if (totals && totals.hasOutOfStock) { %>
-      <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-amber-600 flex-shrink-0">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-        </svg>
-        <span>Some items in your cart are currently out of stock.</span>
-      </div>
-    <% } %>
+    <div id="cart-warning-banner">
+      <% if (totals && totals.hasUnavailable) { %>
+        <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+          </svg>
+          <span>Some items in your cart are no longer available. Please remove them before proceeding to checkout.</span>
+        </div>
+      <% } else if (totals && totals.hasOutOfStock) { %>
+        <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-amber-600 flex-shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+          </svg>
+          <span>Some items in your cart are currently out of stock. Please adjust or remove them before proceeding to checkout.</span>
+        </div>
+      <% } %>
+    </div>
 
-    <% if (cart && cart.items && cart.items.length > 0) { %>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div id="cart-main-container">
+      <% if (cart && cart.items && cart.items.length > 0) { %>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
         <!-- Cart Items List (2 cols on desktop) -->
         <div class="lg:col-span-2 space-y-4">
@@ -60,10 +63,42 @@
             <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border <%= isUnavailable ? 'border-rose-200 bg-rose-50/30' : 'border-slate-100' %> flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative" id="cart-item-row-<%= item._id %>">
 
               <!-- Left: Image & Info -->
+              <% 
+                const itemImage = (function() {
+                  if (!product) return null;
+                  const selectedColor = (item.color || '').trim().toLowerCase();
+                  
+                  if (selectedColor && Array.isArray(product.colorImages) && product.colorImages.length > 0) {
+                    const colorMatch = product.colorImages.find(ci => (ci.color || '').trim().toLowerCase() === selectedColor);
+                    if (colorMatch && Array.isArray(colorMatch.images) && colorMatch.images.length > 0) {
+                      const firstImg = colorMatch.images[0];
+                      if (firstImg && firstImg.url) return firstImg.url;
+                      if (typeof firstImg === 'string') return firstImg;
+                    }
+                  }
+
+                  if (selectedColor && Array.isArray(product.colorVariants) && product.colorVariants.length > 0) {
+                    const legacyMatch = product.colorVariants.find(cv => (cv.color || '').trim().toLowerCase() === selectedColor);
+                    if (legacyMatch && Array.isArray(legacyMatch.images) && legacyMatch.images.length > 0) {
+                      const firstImg = legacyMatch.images[0];
+                      if (firstImg && firstImg.url) return firstImg.url;
+                      if (typeof firstImg === 'string') return firstImg;
+                    }
+                  }
+
+                  if (Array.isArray(product.images) && product.images.length > 0) {
+                    const defaultImg = product.images[0];
+                    if (defaultImg && defaultImg.url) return defaultImg.url;
+                    if (typeof defaultImg === 'string') return defaultImg;
+                  }
+
+                  return null;
+                })();
+              %>
               <div class="flex items-center gap-4 flex-1">
                 <div class="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
-                  <% if (product && product.images && product.images.length > 0) { %>
-                    <img src="<%= product.images[0].url %>" alt="<%= product.name %>" class="w-full h-full object-cover">
+                  <% if (itemImage) { %>
+                    <img src="<%= itemImage %>" alt="<%= product ? product.name : 'Product' %>" class="w-full h-full object-cover">
                   <% } else { %>
                     <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-4xl">L</div>
                   <% } %>
@@ -219,7 +254,7 @@
             </div>
 
             <!-- Checkout CTA -->
-            <div>
+            <div id="checkout-cta-container">
               <% if (totals.canCheckout) { %>
                 <a 
                   href="/checkout" 
@@ -264,6 +299,7 @@
         </div>
       </div>
     <% } %>
+    </div>
 
   </div>
 </div>
@@ -326,7 +362,10 @@
   }
 
   document.getElementById('confirm-remove-btn').addEventListener('click', async () => {
-    if (!targetProductId) return;
+    if (!targetItemId && !targetProductId) return;
+    const itemIdToRemove = targetItemId;
+    const productIdToRemove = targetProductId;
+
     try {
       const response = await fetch('/cart/remove', {
         method: 'POST',
@@ -335,58 +374,130 @@
           'X-Requested-With': 'XMLHttpRequest'
         },
         body: JSON.stringify({ 
-          productId: targetProductId,
-          itemId: targetItemId
+          productId: productIdToRemove,
+          itemId: itemIdToRemove
         })
       });
 
       const data = await response.json();
       closeRemoveModal();
+
       if (response.ok && data.success) {
-        showToast(data.message || 'Item removed.', 'success');
+        showToast(data.message || 'Item removed from cart.', 'success');
         // Update header cart badge
         if (typeof updateHeaderCartBadge === 'function' && data.cartCount !== undefined) {
           updateHeaderCartBadge(data.cartCount);
         }
         
-        // Remove item row element
-        const row = document.getElementById(`cart-item-row-${targetItemId}`);
+        // Remove item row element from DOM immediately
+        const row = (itemIdToRemove ? document.getElementById(`cart-item-row-${itemIdToRemove}`) : null) || 
+                    (productIdToRemove ? document.querySelector(`[data-product-id="${productIdToRemove}"]`)?.closest('[id^="cart-item-row-"]') : null);
         if (row) {
-          row.style.transition = 'all 0.3s ease';
-          row.style.opacity = '0';
-          row.style.transform = 'translateY(10px)';
-          setTimeout(() => {
-            row.remove();
-            // If cart is empty now, reload to show empty state
-            const remainingRows = document.querySelectorAll('[id^="cart-item-row-"]');
-            if (remainingRows.length === 0) {
-              window.location.reload();
-            }
-          }, 300);
+          row.remove();
         }
 
-        // Summary updates
-        if (data.totals) {
-          document.getElementById('summary-subtotal').innerText = `₹${data.totals.subtotal.toLocaleString('en-IN')}`;
-          document.getElementById('summary-grandtotal').innerText = `₹${data.totals.grandTotal.toLocaleString('en-IN')}`;
+        const remainingRows = document.querySelectorAll('[id^="cart-item-row-"]');
+        if (remainingRows.length === 0) {
+          const warningContainer = document.getElementById('cart-warning-banner');
+          if (warningContainer) warningContainer.innerHTML = '';
+          const mainContainer = document.getElementById('cart-main-container');
+          if (mainContainer) {
+            mainContainer.innerHTML = `
+              <div class="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-100 max-w-xl mx-auto space-y-5">
+                <div class="w-20 h-20 bg-[#F6F3FF] text-[#7C6AD8] rounded-full flex items-center justify-center mx-auto">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-10 h-10">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                  </svg>
+                </div>
+                <h2 class="font-['Playfair_Display'] text-2xl font-semibold text-slate-900">
+                  Your cart is empty.
+                </h2>
+                <p class="text-slate-500 text-sm">
+                  Looks like you haven't added any bridal gowns or accessories to your cart yet.
+                </p>
+                <div class="pt-2">
+                  <a href="/shop" class="inline-block bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-8 py-3.5 rounded-full text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 transition">
+                    Continue Shopping
+                  </a>
+                </div>
+              </div>`;
+          }
+        } else if (data.totals) {
+          // Summary & Revalidation updates
+          const subtotalElem = document.getElementById('summary-subtotal');
+          if (subtotalElem) subtotalElem.innerText = `₹${data.totals.subtotal.toLocaleString('en-IN')}`;
+          
+          const grandTotalElem = document.getElementById('summary-grandtotal');
+          if (grandTotalElem) grandTotalElem.innerText = `₹${data.totals.grandTotal.toLocaleString('en-IN')}`;
+          
           const shipElem = document.getElementById('summary-shipping');
           if (shipElem) shipElem.innerText = data.totals.shipping === 0 ? 'FREE' : `₹${data.totals.shipping}`;
+          
           const discountContainer = document.getElementById('summary-discount');
           if (discountContainer) {
             if (data.totals.productDiscount > 0) {
               discountContainer.innerText = `- ₹${data.totals.productDiscount.toLocaleString('en-IN')}`;
+              if (discountContainer.parentElement) discountContainer.parentElement.style.display = '';
+            } else if (discountContainer.parentElement) {
+              discountContainer.parentElement.style.display = 'none';
+            }
+          }
+
+          // Dynamic Warning Banner Revalidation
+          const warningContainer = document.getElementById('cart-warning-banner');
+          if (warningContainer) {
+            if (data.totals.hasUnavailable) {
+              warningContainer.innerHTML = `
+                <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                  </svg>
+                  <span>Some items in your cart are no longer available. Please remove them before proceeding to checkout.</span>
+                </div>`;
+            } else if (data.totals.hasOutOfStock) {
+              warningContainer.innerHTML = `
+                <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-amber-600 flex-shrink-0">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                  </svg>
+                  <span>Some items in your cart are currently out of stock. Please adjust or remove them before proceeding to checkout.</span>
+                </div>`;
             } else {
-              discountContainer.parentElement.remove();
+              warningContainer.innerHTML = '';
+            }
+          }
+
+          // Dynamic Checkout CTA Button Enablement
+          const ctaContainer = document.getElementById('checkout-cta-container');
+          if (ctaContainer) {
+            if (data.totals.canCheckout) {
+              ctaContainer.innerHTML = `
+                <a 
+                  href="/checkout" 
+                  class="w-full block text-center bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-4 rounded-full font-semibold shadow-lg shadow-[#7C6AD8]/20 transition"
+                >
+                  Proceed to Checkout
+                </a>`;
+            } else {
+              ctaContainer.innerHTML = `
+                <button 
+                  disabled 
+                  class="w-full bg-slate-200 text-slate-400 py-4 rounded-full font-semibold cursor-not-allowed text-center"
+                >
+                  Checkout Unavailable
+                </button>
+                <p class="text-xs text-rose-500 text-center mt-2 font-medium">
+                  Resolve cart issues before checking out.
+                </p>`;
             }
           }
         }
-
       } else {
-        showToast(data.message || 'Failed to remove item.', 'error');
+        showToast(data.message || 'Unable to remove item from cart. Please try again.', 'error');
       }
     } catch (err) {
       closeRemoveModal();
-      showToast('Error removing item.', 'error');
+      showToast('Unable to remove item from cart. Please try again.', 'error');
     }
   });
 

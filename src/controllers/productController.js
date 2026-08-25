@@ -42,7 +42,6 @@ function parseVariantRows(body) {
 async function parseColorImages(body, files) {
   const colorMap = {};
 
-  // Handle newly uploaded files for each color
   if (Array.isArray(files)) {
     for (const file of files) {
       const match = file.fieldname.match(/^colorImages_(\d+)$/);
@@ -58,7 +57,6 @@ async function parseColorImages(body, files) {
     }
   }
 
-  // Handle existing images retained in edit (submitted as "publicId|url")
   Object.keys(body).forEach(key => {
     const match = key.match(/^existingColorImages_(\d+)$/);
     if (match) {
@@ -86,7 +84,6 @@ async function parseColorImages(body, files) {
   return colorImages;
 }
 
-// ── GET /admin/products ──────────────────────────────────────
 exports.getProducts = async (req, res) => {
   try {
     const page  = parseInt(req.query.page, 10) || 1;
@@ -117,7 +114,6 @@ exports.getProducts = async (req, res) => {
   }
 };
 
-// ── GET /admin/products/add ──────────────────────────────────
 exports.getAddProduct = async (req, res) => {
   try {
     const categories = await Category.find({ isDeleted: false, isListed: true }).sort({ name: 1 });
@@ -133,26 +129,45 @@ exports.getAddProduct = async (req, res) => {
   }
 };
 
+/**
+ * Helper to check image counts per unique color (2 to 5 images required per color).
+ */
+function checkColorImageCounts(variantRows, colorImages) {
+  const colorsSet = new Set();
+  variantRows.forEach(r => { if (r.color) colorsSet.add(r.color.trim()); });
+  for (const color of colorsSet) {
+    const cImgObj = colorImages.find(c => (c.color || '').toLowerCase() === color.toLowerCase());
+    const count = cImgObj ? (cImgObj.images || []).length : 0;
+    if (count < 2 || count > 5) {
+      return `Color "${color}" requires between 2 and 5 images. Currently: ${count}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Helper to render edit view with validation/business errors.
+ */
+function renderEditError(res, { product, categories, variantRows, colorImages, validationErrors, errorMsg, body }) {
+  return res.status(400).render('admin/products/edit', {
+    title: 'Edit Product - Livora Admin',
+    product,
+    categories,
+    validationErrors,
+    oldInput: { ...body },
+    variantRows,
+    colorImages,
+    error_msg: errorMsg,
+    layout: 'layouts/admin-layout'
+  });
+}
+
 // ── POST /admin/products/add ─────────────────────────────────
 exports.postAddProduct = async (req, res) => {
-  console.log("--- POST /admin/products/add reached ---");
   try {
+    const { name, category, description, price, offerPrice, status, stock } = req.body;
 
-  console.log('--- POST /admin/products/add REQUEST BODY START ---');
-  console.dir(req.body, { depth: null });
-  console.log('--- REQUEST BODY END ---');
-
-  // // ==== IMAGE DEBUG LOGS ====
-  // console.log('========== IMAGE DEBUG ==========' );
-  // console.log('req.files:', req.files);
-  // console.log('req.files length:', Array.isArray(req.files) ? req.files.length : (req.files ? Object.keys(req.files).length : 0));
-  // console.log('req.body keys:', Object.keys(req.body));
-  // console.log('================================');
-
-  const { name, category, description, price, offerPrice, status, stock } = req.body;
-
-  const variantRows = parseVariantRows(req.body);
-  console.log('Parsed variantRows:', variantRows);
+    const variantRows = parseVariantRows(req.body);
     if (variantRows.length === 0) {
       req.session.error_msg = 'Add at least one variant combination.';
       req.session.oldInput  = req.body;
@@ -160,25 +175,16 @@ exports.postAddProduct = async (req, res) => {
     }
 
     let filesForParsing = req.files || [];
-// If files are submitted under generic 'productImages' field, map them to the first color index expected by parseColorImages
-if (filesForParsing.length && filesForParsing[0].fieldname === 'productImages') {
-  filesForParsing = filesForParsing.map(f => ({ ...f, fieldname: 'colorImages_0' }));
-}
-const colorImages = await parseColorImages(req.body, filesForParsing);
+    if (filesForParsing.length && filesForParsing[0].fieldname === 'productImages') {
+      filesForParsing = filesForParsing.map(f => ({ ...f, fieldname: 'colorImages_0' }));
+    }
+    const colorImages = await parseColorImages(req.body, filesForParsing);
 
-    // Validate unique colors count of images
-    const colorsSet = new Set();
-    variantRows.forEach(r => { if (r.color) colorsSet.add(r.color.trim()); });
-    const uniqueColors = Array.from(colorsSet);
-
-    for (const color of uniqueColors) {
-      const cImgObj = colorImages.find(c => (c.color || '').toLowerCase() === color.toLowerCase());
-      const count = cImgObj ? (cImgObj.images || []).length : 0;
-      if (count < 2 || count > 5) {
-        req.session.error_msg = `Color "${color}" requires between 2 and 5 images. Currently: ${count}`;
-        req.session.oldInput  = req.body;
-        return res.redirect('/admin/products/add');
-      }
+    const imageCountErr = checkColorImageCounts(variantRows, colorImages);
+    if (imageCountErr) {
+      req.session.error_msg = imageCountErr;
+      req.session.oldInput  = req.body;
+      return res.redirect('/admin/products/add');
     }
 
     const mainImages = (colorImages.length > 0 && colorImages[0].images.length > 0)
@@ -222,11 +228,9 @@ exports.getEditProduct = async (req, res) => {
 
     const categories = await Category.find({ isDeleted: false, isListed: true }).sort({ name: 1 });
 
-    // Extract variantRows and colorImages for the edit view
     const variantRows = product.variantRows || [];
     const colorImages = product.colorImages || [];
 
-    // Render edit page without side‑effects
     res.render('admin/products/edit', {
       title: 'Edit Product - Livora Admin',
       product,
@@ -256,83 +260,55 @@ exports.postEditProduct = async (req, res) => {
     const variantRows = parseVariantRows(req.body);
     const colorImages = await parseColorImages(req.body, req.files || []);
 
-    // Preserve old input on validation error
     if (!errors.isEmpty()) {
-      const oldInput = { ...req.body };
-      return res.status(400).render('admin/products/edit', {
-        title: 'Edit Product - Livora Admin',
-        product,
-        categories,
+      return renderEditError(res, {
+        product, categories, variantRows, colorImages, body: req.body,
         validationErrors: errors.array(),
-        oldInput,
-        variantRows,
-        colorImages,
-        error_msg: 'Please check the highlighted errors and try again.',
-        layout: 'layouts/admin-layout'
+        errorMsg: 'Please check the highlighted errors and try again.'
       });
     }
 
-    // Duplicate variant detection
     if (productService.hasDuplicateVariantRows(variantRows)) {
-      const oldInput = { ...req.body };
-      return res.status(400).render('admin/products/edit', {
-        title: 'Edit Product - Livora Admin',
-        product,
-        categories,
+      return renderEditError(res, {
+        product, categories, variantRows, colorImages, body: req.body,
         validationErrors: [{ path: 'variants', msg: 'This variant combination already exists.' }],
-        oldInput,
-        variantRows,
-        colorImages,
-        error_msg: 'This variant combination already exists.',
-        layout: 'layouts/admin-layout'
+        errorMsg: 'This variant combination already exists.'
       });
     }
 
     const { name, category, description, price, offerPrice, status, stock } = req.body;
 
-    // Validate color image counts per color
-    const colorsSet = new Set();
-    variantRows.forEach(r => { if (r.color) colorsSet.add(r.color.trim()); });
-    const uniqueColors = Array.from(colorsSet);
+    const imageCountErr = checkColorImageCounts(variantRows, colorImages);
+    if (imageCountErr) {
+      return renderEditError(res, {
+        product, categories, variantRows, colorImages, body: req.body,
+        validationErrors: [{ path: 'colorImages', msg: imageCountErr }],
+        errorMsg: imageCountErr
+      });
+    }
 
-    for (const color of uniqueColors) {
-      const cImgObj = colorImages.find(c => (c.color || '').toLowerCase() === color.toLowerCase());
-      const count = cImgObj ? (cImgObj.images || []).length : 0;
-      if (count < 2 || count > 5) {
-        return res.status(400).render('admin/products/edit', {
-          title: 'Edit Product - Livora Admin',
-          product,
-          categories,
-          validationErrors: [{ path: 'colorImages', msg: `Color "${color}" requires between 2 and 5 images. Currently: ${count}` }],
-          oldInput: { ...req.body },
-          variantRows,
-          colorImages,
-          error_msg: `Color "${color}" requires between 2 and 5 images. Currently: ${count}`,
-          layout: 'layouts/admin-layout'
+    const publicIdsToDelete = [];
+    if (Array.isArray(product.colorImages)) {
+      product.colorImages.forEach(origGroup => {
+        const newGroup = colorImages.find(g => (g.color || '').toLowerCase() === (origGroup.color || '').toLowerCase());
+        if (!newGroup) return;
+        const keepUrls = newGroup.images.map(img => img.url);
+        (origGroup.images || []).forEach(img => {
+          if (!keepUrls.includes(img.url) && img.publicId) {
+            publicIdsToDelete.push(img.publicId);
+          }
         });
+      });
+    }
+
+    for (const pid of publicIdsToDelete) {
+      try {
+        await cloudinaryService.deleteByPublicId(pid);
+      } catch (delErr) {
+        console.error('Failed to delete Cloudinary image', pid, delErr);
       }
     }
-         const publicIdsToDelete = [];
-        if (Array.isArray(product.colorImages)) {
-          product.colorImages.forEach(origGroup => {
-            const newGroup = colorImages.find(g => (g.color || '').toLowerCase() === (origGroup.color || '').toLowerCase());
-            if (!newGroup) return; // Skip if color not in submission
-            const keepUrls = newGroup.images.map(img => img.url);
-            (origGroup.images || []).forEach(img => {
-              if (!keepUrls.includes(img.url) && img.publicId) {
-                publicIdsToDelete.push(img.publicId);
-              }
-            });
-          });
-        }
-        // Delete removed images from Cloudinary
-        for (const pid of publicIdsToDelete) {
-          try {
-            await cloudinaryService.deleteByPublicId(pid);
-          } catch (delErr) {
-            console.error('Failed to delete Cloudinary image', pid, delErr);
-          }
-        }
+
     const mainImages = (colorImages.length > 0 && colorImages[0].images.length > 0)
       ? colorImages[0].images
       : product.images;
@@ -363,7 +339,6 @@ exports.postEditProduct = async (req, res) => {
 };
 
 
-// ── PATCH / POST /admin/products/delete/:id (Soft Delete) ────
 exports.softDeleteProduct = async (req, res) => {
   try {
     const product = await productService.softDeleteProduct(req.params.id);
@@ -384,14 +359,13 @@ exports.softDeleteProduct = async (req, res) => {
   } catch (err) {
     console.error('Error soft deleting product:', err);
     if (isAjaxRequest(req)) {
-      return res.status(500).json({ success: false, message: 'Server error while deleting product.' });
+      return res.status(500).json({ success: false, message: 'Unable to delete product. Please try again.' });
     }
-    req.session.error_msg = 'Failed to delete product.';
+    req.session.error_msg = 'Unable to delete product. Please try again.';
     res.redirect(req.get('Referrer') || '/admin/products');
   }
 };
 
-// ── PATCH / POST /admin/products/restore/:id ─────────────────
 exports.restoreProduct = async (req, res) => {
   try {
     const product = await productService.restoreProduct(req.params.id);
@@ -412,9 +386,9 @@ exports.restoreProduct = async (req, res) => {
   } catch (err) {
     console.error('Error restoring product:', err);
     if (isAjaxRequest(req)) {
-      return res.status(500).json({ success: false, message: 'Server error while restoring product.' });
+      return res.status(500).json({ success: false, message: 'Unable to restore product. Please try again.' });
     }
-    req.session.error_msg = 'Failed to restore product.';
+    req.session.error_msg = 'Unable to restore product. Please try again.';
     res.redirect(req.get('Referrer') || '/admin/products');
   }
 };

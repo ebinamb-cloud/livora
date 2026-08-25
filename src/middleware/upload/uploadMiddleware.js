@@ -3,8 +3,6 @@ const path = require('path');
 const fs = require('fs');
 
 const createStorage = (subfolder, prefix) => {
-  // Use memory storage; we will upload to Cloudinary later in controllers.
-  // subfolder and prefix are retained for potential use in Cloudinary folder naming.
   return multer.memoryStorage();
 };
 
@@ -69,8 +67,7 @@ exports.uploadCategoryImage = (req, res, next) => {
 };
 
 exports.uploadProductImages = (req, res, next) => {
-  // Use .any() so both 'productImages' and 'variantImages_N' fields
-  // (one per color-group index) are captured in a single multipart upload.
+  
   const uploadAny = productUpload.any();
   uploadAny(req, res, function (err) {
     if (err instanceof multer.MulterError) {

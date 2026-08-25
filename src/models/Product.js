@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 
-// ── Flat variant row: one Color + Fabric + Size + Stock combination ────────────
 const variantRowSchema = new mongoose.Schema(
   {
     color:  { type: String, default: '' },
@@ -24,7 +23,6 @@ const colorImageSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// ── Legacy size entry (kept for backward compat with old colorVariants data) ──
 const variantSizeSchema = new mongoose.Schema(
   {
     size:   { type: String, default: '' },
@@ -38,7 +36,6 @@ const variantSizeSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// ── Legacy color-group schema (kept for backward compat only) ─────────────────
 const colorVariantSchema = new mongoose.Schema(
   {
     color:  { type: String, default: '' },
@@ -49,7 +46,6 @@ const colorVariantSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// ── Flat variant stock record (auto-derived; used by cart/wishlist/order) ─────
 const variantStockSchema = new mongoose.Schema(
   {
     color:  { type: String, default: '' },
@@ -66,7 +62,6 @@ const variantStockSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// ── Product Schema ─────────────────────────────────────────────────────────────
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -117,21 +112,16 @@ const productSchema = new mongoose.Schema(
       default: []
     },
 
-    // ── NEW: flat variant rows (each = independent Color + Fabric + Size + Stock) ──
     variantRows:  { type: [variantRowSchema],  default: [] },
 
-    // ── NEW: per-color image galleries ───────────────────────────────────────────
     colorImages:  { type: [colorImageSchema],  default: [] },
 
-    // ── Legacy flat arrays (derived from variantRows; kept for cart/wishlist compat) ─
     colors:  { type: [String], default: [] },
     sizes:   { type: [String], default: [] },
     fabrics: { type: [String], default: [] },
 
-    // ── Legacy grouped variant structure (kept for backward compat only) ──────────
     colorVariants: { type: [colorVariantSchema], default: [] },
 
-    // ── Flat variant stock records — auto-derived on save ────────────────────────
     variantStocks: { type: [variantStockSchema], default: [] },
 
     isListed:  { type: Boolean, default: true },
@@ -148,7 +138,6 @@ productSchema.pre('save', function () {
   let   flatStocks = [];
 
   if (this.variantRows && this.variantRows.length > 0) {
-    // ── New flat-row path ────────────────────────────────────────────────────
     for (const row of this.variantRows) {
       const color  = row.color  || '';
       const fabric = row.fabric || '';
@@ -159,7 +148,6 @@ productSchema.pre('save', function () {
       if (fabric) fabricsSet.add(fabric);
       if (size)   sizesSet.add(size);
 
-      // Auto-fix status
       let status = row.status || 'Active';
       if (status === 'Active'       && stock === 0) status = 'Out of Stock';
       if (status === 'Out of Stock' && stock > 0)   status = 'Active';
@@ -168,7 +156,6 @@ productSchema.pre('save', function () {
       flatStocks.push({ color, fabric, size, stock, status, sku: '' });
     }
   } else if (this.colorVariants && this.colorVariants.length > 0) {
-    // ── Legacy grouped-card path (backward compat) ───────────────────────────
     for (const group of this.colorVariants) {
       const color  = group.color  || '';
       const fabric = group.fabric || '';
@@ -192,12 +179,10 @@ productSchema.pre('save', function () {
   this.sizes   = Array.from(sizesSet);
   this.fabrics = Array.from(fabricsSet);
 
-  // Sync main images array with first available color gallery if present
   if (this.colorImages && this.colorImages.length > 0 && this.colorImages[0].images && this.colorImages[0].images.length > 0) {
     this.images = [...this.colorImages[0].images];
   }
 
-  // Recalculate total product stock
   this.stock = flatStocks.reduce(
     (sum, v) => sum + (v.status !== 'Disabled' ? v.stock : 0),
     0

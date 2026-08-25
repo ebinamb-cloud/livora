@@ -123,7 +123,7 @@ exports.getCart = async (req, res) => {
     });
   } catch (err) {
     console.error('Error loading cart:', err);
-    req.session.error_msg = 'Failed to load shopping cart.';
+    req.session.error_msg = 'Unable to load your shopping cart. Please try again later.';
     res.redirect('/home');
   }
 };
@@ -137,9 +137,9 @@ exports.addToCart = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(productId)) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'Invalid product.' });
+        return res.status(400).json({ success: false, message: 'This product is currently unavailable.' });
       }
-      req.session.error_msg = 'Invalid product selected.';
+      req.session.error_msg = 'This product is currently unavailable.';
       return res.redirect('/shop');
     }
 
@@ -423,11 +423,14 @@ exports.removeFromCart = async (req, res) => {
     const userId = req.user._id;
     const { productId, itemId } = req.body;
 
-    if (!mongoose.Types.ObjectId.isValid(productId)) {
+    const hasValidProductId = productId && mongoose.Types.ObjectId.isValid(productId);
+    const hasValidItemId = itemId && mongoose.Types.ObjectId.isValid(itemId);
+
+    if (!hasValidProductId && !hasValidItemId) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'Invalid product.' });
+        return res.status(400).json({ success: false, message: 'Invalid product or item selection.' });
       }
-      req.session.error_msg = 'Invalid product.';
+      req.session.error_msg = 'Invalid product or item selection.';
       return res.redirect('/cart');
     }
 

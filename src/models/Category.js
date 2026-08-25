@@ -34,7 +34,6 @@ const categorySchema = new mongoose.Schema(
   }
 );
 
-// Case-insensitive index on name
 categorySchema.index({ name: 1 });
 
 module.exports = mongoose.model('Category', categorySchema);

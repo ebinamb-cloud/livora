@@ -8,16 +8,17 @@ const mongoose = require('mongoose');
 
 const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
 
+const SORT_MAP = {
+  oldest:    { createdAt: 1 },
+  name_asc:  { name: 1 },
+  name_desc: { name: -1 },
+  listed:    { isListed: -1, createdAt: -1 },
+  unlisted:  { isListed: 1, createdAt: -1 },
+  newest:    { createdAt: -1 }
+};
+
 function getSortObject(sortKey) {
-  switch (sortKey) {
-    case 'oldest':    return { createdAt: 1 };
-    case 'name_asc':  return { name: 1 };
-    case 'name_desc': return { name: -1 };
-    case 'listed':    return { isListed: -1, createdAt: -1 };
-    case 'unlisted':  return { isListed: 1, createdAt: -1 };
-    case 'newest':
-    default:          return { createdAt: -1 };
-  }
+  return SORT_MAP[sortKey] || SORT_MAP.newest;
 }
 
 /**
@@ -106,20 +107,6 @@ exports.hasDuplicateVariantRows = (variantRows) => {
   }
   return false;
 };
-  /**
-   * Check for duplicate variant combinations in an array of variant rows.
-   * Returns true if any duplicate exists.
-   * @param {Array} variantRows - Array of objects with color, fabric, size.
-   */
-  exports.hasDuplicateVariantRows = (variantRows) => {
-    const seen = new Set();
-    for (const row of variantRows) {
-      const key = `${row.color?.trim().toLowerCase() || ''}|${row.fabric?.trim().toLowerCase() || ''}|${row.size?.trim().toLowerCase() || ''}`;
-      if (seen.has(key)) return true;
-      seen.add(key);
-    }
-    return false;
-  };
 
 /**
  * Soft delete a product.
@@ -129,7 +116,8 @@ exports.softDeleteProduct = async (id) => {
   return await Product.findByIdAndUpdate(
     id,
     { $set: { isDeleted: true, isListed: false } },
-    { new: true }
+    // { new: true }
+    { returnDocument: 'after' }
   );
 };
 
@@ -141,7 +129,8 @@ exports.restoreProduct = async (id) => {
   return await Product.findByIdAndUpdate(
     id,
     { $set: { isDeleted: false, isListed: true } },
-    { new: true }
+    // { new: true }
+    { returnDocument: 'after' }
   );
 };
 

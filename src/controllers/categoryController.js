@@ -1,25 +1,21 @@
 const Category = require('../models/Category');
 const { isAjaxRequest } = require('../utils/httpHelpers');
 const cloudinaryService = require('../services/cloudinaryService');
-const path = require('path');
-const fs = require('fs');
 
 const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
 
-// ── Sort helper ─────────────────────────────────────────────
-function getSortObject(sortKey) {
-  switch (sortKey) {
-    case 'oldest':    return { createdAt: 1 };
-    case 'name_asc':  return { name: 1 };
-    case 'name_desc': return { name: -1 };
-    case 'listed':    return { isListed: -1, createdAt: -1 };
-    case 'unlisted':  return { isListed: 1, createdAt: -1 };
-    case 'newest':
-    default:          return { createdAt: -1 };
-  }
-}
+const SORT_MAP = {
+  oldest:    { createdAt: 1 },
+  name_asc:  { name: 1 },
+  name_desc: { name: -1 },
+  listed:    { isListed: -1, createdAt: -1 },
+  unlisted:  { isListed: 1, createdAt: -1 },
+  newest:    { createdAt: -1 }
+};
 
-// GET /admin/categories
+function getSortObject(sortKey) {
+  return SORT_MAP[sortKey] || SORT_MAP.newest;
+}
 exports.getCategories = async (req, res) => {
   try {
     const page = parseInt(req.query.page, 10) || 1;
@@ -27,7 +23,6 @@ exports.getCategories = async (req, res) => {
     const skip = (page - 1) * limit;
     const search = (req.query.search || '').trim();
     const sort = req.query.sort || 'newest';
-    const showDeleted = req.query.showDeleted === 'true';
 
     const query = {};
     if (search) {
@@ -54,7 +49,6 @@ exports.getCategories = async (req, res) => {
       totalCategories,
       search,
       sort,
-      showDeleted,
       limit,
       startIndex: skip,
       layout: 'layouts/admin-layout'
@@ -66,7 +60,6 @@ exports.getCategories = async (req, res) => {
   }
 };
 
-// GET /admin/categories/add
 exports.getAddCategory = (req, res) => {
   res.render('admin/categories/add', {
     title: 'Add New Category - Livora Admin',
@@ -74,7 +67,6 @@ exports.getAddCategory = (req, res) => {
   });
 };
 
-// POST /admin/categories/add
 exports.postAddCategory = async (req, res) => {
   try {
     const { name, description, status } = req.body;
@@ -104,7 +96,6 @@ exports.postAddCategory = async (req, res) => {
   }
 };
 
-// GET /admin/categories/edit/:id
 exports.getEditCategory = async (req, res) => {
   try {
     const category = await Category.findOne({ _id: req.params.id, isDeleted: false });
@@ -125,7 +116,6 @@ exports.getEditCategory = async (req, res) => {
   }
 };
 
-// POST /admin/categories/edit/:id
 exports.postEditCategory = async (req, res) => {
   try {
     const category = await Category.findOne({ _id: req.params.id, isDeleted: false });
@@ -156,7 +146,6 @@ exports.postEditCategory = async (req, res) => {
   }
 };
 
-// POST /admin/categories/delete/:id (Soft Delete)
 exports.softDeleteCategory = async (req, res) => {
   try {
     const category = await Category.findById(req.params.id);
@@ -181,14 +170,13 @@ exports.softDeleteCategory = async (req, res) => {
   } catch (err) {
     console.error('Error soft deleting category:', err);
     if (isAjaxRequest(req)) {
-      return res.status(500).json({ success: false, message: 'Server error while deleting category.' });
+      return res.status(500).json({ success: false, message: 'Unable to delete category. Please try again.' });
     }
-    req.session.error_msg = 'Failed to delete category.';
+    req.session.error_msg = 'Unable to delete category. Please try again.';
     res.redirect('/admin/categories');
   }
 };
 
-// POST /admin/categories/restore/:id
 exports.restoreCategory = async (req, res) => {
   try {
     const category = await Category.findById(req.params.id);
@@ -213,9 +201,9 @@ exports.restoreCategory = async (req, res) => {
   } catch (err) {
     console.error('Error restoring category:', err);
     if (isAjaxRequest(req)) {
-      return res.status(500).json({ success: false, message: 'Server error while restoring category.' });
+      return res.status(500).json({ success: false, message: 'Unable to restore category. Please try again.' });
     }
-    req.session.error_msg = 'Failed to restore category.';
+    req.session.error_msg = 'Unable to restore category. Please try again.';
     res.redirect('/admin/categories');
   }
 };

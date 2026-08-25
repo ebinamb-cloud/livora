@@ -73,22 +73,29 @@ exports.updateCartValidation = [
 
 exports.removeFromCartValidation = [
   body('productId')
-    .notEmpty()
-    .withMessage('Product ID is required')
-    .bail()
+    .optional({ checkFalsy: true })
     .custom((value) => {
-      if (!mongoose.Types.ObjectId.isValid(value)) {
+      if (value && !mongoose.Types.ObjectId.isValid(value)) {
         throw new Error('Invalid product ID format');
       }
       return true;
     }),
 
   body('itemId')
-    .optional()
+    .optional({ checkFalsy: true })
     .custom((value) => {
       if (value && !mongoose.Types.ObjectId.isValid(value)) {
         throw new Error('Invalid item ID format');
       }
       return true;
-    })
+    }),
+
+  body().custom((b) => {
+    const hasProduct = b.productId && mongoose.Types.ObjectId.isValid(b.productId);
+    const hasItem = b.itemId && mongoose.Types.ObjectId.isValid(b.itemId);
+    if (!hasProduct && !hasItem) {
+      throw new Error('Invalid product or item selection');
+    }
+    return true;
+  })
 ];

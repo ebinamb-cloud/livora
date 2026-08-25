@@ -2,18 +2,12 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const Wishlist = require('../models/Wishlist');
 
-// GET /home - render the user home page with dynamic categories and featured products
 exports.getHomePage = async (req, res, next) => {
   try {
-    // Fetch active and listed categories for display
-    // Fetch all categories that are not marked as deleted (ignore isListed to show every created category)
     const categories = await Category.find({ isDeleted: false }).sort({ createdAt: -1 }).lean();
-    // Debug: log fetched categories count and ids
-    console.log('HOME CATEGORIES:', categories.map(c => ({ id: c._id, name: c.name, image: c.image })));
 
 
-    // Fetch 3 latest listed and un-deleted products for featured section
-    const featuredProducts = await Product.find({ isDeleted: false, isListed: true })
+    const featuredProducts = await Product.find()
       .populate('category')
       .sort({ createdAt: -1 })
       .limit(3);

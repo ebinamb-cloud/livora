@@ -142,9 +142,20 @@
                 <!-- Product Thumbnail & Name -->
                 <td class="py-4 px-6">
                   <div class="flex items-center gap-3">
-                    <% if (product.images && product.images.length > 0) { %>
+                    <% 
+                      let prodImgUrl = null;
+                      if (product.images && product.images.length > 0) {
+                        const first = product.images[0];
+                        prodImgUrl = typeof first === 'string' ? first : (first ? first.url : null);
+                      }
+                      if (!prodImgUrl && product.colorImages && product.colorImages.length > 0 && product.colorImages[0].images && product.colorImages[0].images.length > 0) {
+                        const firstColorImg = product.colorImages[0].images[0];
+                        prodImgUrl = typeof firstColorImg === 'string' ? firstColorImg : (firstColorImg ? firstColorImg.url : null);
+                      }
+                    %>
+                    <% if (prodImgUrl) { %>
                       <img
-                        src="<%= product.images[0].url %>"
+                        src="<%= prodImgUrl %>"
                         alt="<%= product.name %>"
                         class="w-12 h-12 rounded-xl object-cover border border-slate-100 shadow-sm flex-shrink-0 <%= product.isDeleted ? 'opacity-50 grayscale' : '' %>"
                       />

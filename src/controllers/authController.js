@@ -402,7 +402,7 @@ exports.getResetPassword = async (req, res) => {
       hideHeaderFooter: true
     });
   } catch (error) {
-    req.session.error_msg = 'Something went wrong. Please try again.';
+    req.session.error_msg = 'An error occurred while resetting your password. Please try again.';
     res.redirect('/forgot-password');
   }
 };
@@ -454,23 +454,6 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
 });
 
 
-// ─── Logout ───────────────────────────────────────────────────────────────────
-
-// exports.logout = (req, res, next) => {
-//   // Clear the JWT cookie — this is the entire logout action for JWT auth
-//   clearUserCookie(res);
-
-//   // Also destroy the session to wipe flash messages and OTP state
-//   if (req.session) {
-//     req.session.destroy((err) => {
-//       if (err) console.error('Session destroy error on logout:', err);
-//       res.redirect('/login');
-//     });
-//   } else {
-//     res.redirect('/login');
-//   }
-// };
-
 exports.logout = (req, res) => {
   req.session.destroy((err) => {
     if (err) {
@@ -478,7 +461,7 @@ exports.logout = (req, res) => {
       return res.redirect('/home');
     }
 
-    res.clearCookie('connect.sid'); // or your custom session cookie name
+    res.clearCookie('connect.sid');
     return res.redirect('/login');
   });
 };
@@ -486,15 +469,26 @@ exports.logout = (req, res) => {
 
 // ─── Google OAuth Callback ────────────────────────────────────────────────────
 
-exports.googleCallback = (req, res, next) => {
-  // req.user is set by Passport's authenticate() in the route
-  const user = req.user;
+exports.handleGoogleCallback = (req, res, next) => {
+  const passport = require('passport');
+  passport.authenticate('google', (err, user, info) => {
+    if (err) return next(err);
 
-  // Issue JWT cookie — no session auth keys needed
- 
+    if (!user) {
+      req.session.error_msg = info?.message || 'Google login failed.';
+      return req.session.save(() => res.redirect('/login'));
+    }
+
+    req.user = user;
+    return exports.googleCallback(req, res, next);
+  })(req, res, next);
+};
+
+exports.googleCallback = (req, res, next) => {
   req.session.success_msg = 'Logged in successfully.';
   const redirectUrl = req.session.returnTo || '/home';
   delete req.session.returnTo;
 
   return res.redirect(redirectUrl);
 };
+

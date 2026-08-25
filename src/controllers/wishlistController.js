@@ -8,9 +8,6 @@ exports.getWishlist = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    const activeCategories = await Category.find({ isDeleted: false, isListed: true }).select('_id');
-    const activeCategoryIds = activeCategories.map((c) => c._id.toString());
-
     let wishlist = await Wishlist.findOne({ user: userId }).populate({
       path: 'products',
       populate: { path: 'category' }
@@ -21,19 +18,14 @@ exports.getWishlist = async (req, res) => {
       await wishlist.save();
     }
 
-    // Filter active products only
-    const activeProducts = wishlist.products.filter(
-      (product) =>
-        product &&
-        !product.isDeleted &&
-        product.isListed &&
-        product.category &&
-        activeCategoryIds.includes(product.category._id.toString())
+    // Include all non-null products (unlisted/deleted products will display as unavailable)
+    const productsInWishlist = wishlist.products.filter(
+      (product) => product !== null
     );
 
     res.render('user/wishlist', {
       title: 'My Wishlist - Livora Bridal',
-      products: activeProducts,
+      products: productsInWishlist,
       user: res.locals.user
     });
   } catch (err) {
@@ -51,18 +43,18 @@ exports.toggleWishlist = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(productId)) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'Invalid product.' });
+        return res.status(400).json({ success: false, message: 'This product is currently unavailable.' });
       }
-      req.session.error_msg = 'Invalid product.';
+      req.session.error_msg = 'This product is currently unavailable.';
       return res.redirect('/shop');
     }
 
     const product = await Product.findById(productId);
     if (!product || product.isDeleted || !product.isListed) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'Product is unavailable.' });
+        return res.status(400).json({ success: false, message: 'This product is currently unavailable.' });
       }
-      req.session.error_msg = 'Product is unavailable.';
+      req.session.error_msg = 'This product is currently unavailable.';
       return res.redirect('/shop');
     }
 

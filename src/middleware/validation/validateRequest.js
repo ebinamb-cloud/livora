@@ -9,9 +9,7 @@ const { validationResult } = require('express-validator');
  * @returns Express middleware function
  */
 const validateRequest = (redirectPath) => (req, res, next) => {
-  // const errors = validationResult(req);
-  // if (errors.isEmpty()) return next();
-
+ 
 
 const errors = validationResult(req);
 
@@ -26,7 +24,6 @@ if (errors.isEmpty()) {
 
   const message = errors.array()[0].msg;
 
-  // AJAX / fetch request
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
@@ -36,7 +33,6 @@ if (errors.isEmpty()) {
     return res.status(400).json({ success: false, message });
   }
 
-  // Regular form submission
   if (req.session) {
     const allErrors = errors.array();
     req.session.validationErrors = allErrors;

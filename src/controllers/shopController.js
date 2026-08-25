@@ -41,7 +41,7 @@ exports.getShopPage = async (req, res) => {
         : [req.query.categories];
     }
 
-    // Active & listed categories only
+    // Active & listed categories only for filter options
     const activeCategories = await Category.find({
       isDeleted: false,
       isListed: true
@@ -49,24 +49,12 @@ exports.getShopPage = async (req, res) => {
 
     const activeCategoryIds = activeCategories.map((c) => c._id.toString());
 
-    // Filter query base: Product must be listed & un-deleted
-    const query = {
-      isDeleted: false,
-      isListed: true,
-      category: { $in: activeCategoryIds }
-    };
+    // Filter query base for user-side shop page
+    const query = {};
 
     // Category Filter
     if (selectedCategories.length > 0) {
-      const validCategoryIds = selectedCategories.filter((id) =>
-        activeCategoryIds.includes(id)
-      );
-      if (validCategoryIds.length > 0) {
-        query.category = { $in: validCategoryIds };
-      } else {
-        // If filter selected categories that are no longer valid, return empty result safely
-        query.category = null;
-      }
+      query.category = { $in: selectedCategories };
     }
 
     // Price Filter
@@ -80,7 +68,8 @@ exports.getShopPage = async (req, res) => {
     if (search) {
       const searchRegex = new RegExp(escapeRegex(search), 'i');
 
-      const matchingCategoryIds = activeCategories
+      const allCategories = await Category.find().select('_id name');
+      const matchingCategoryIds = allCategories
         .filter((cat) => searchRegex.test(cat.name))
         .map((cat) => cat._id);
 
@@ -98,7 +87,7 @@ exports.getShopPage = async (req, res) => {
     const totalPages = Math.ceil(totalProducts / limit) || 1;
 
     const products = await Product.find(query)
-      .populate('category', 'name')
+      .populate('category', 'name isDeleted isListed')
       .sort(getSortObject(sort))
       .skip(skip)
       .limit(limit);
@@ -109,8 +98,6 @@ exports.getShopPage = async (req, res) => {
         await prod.save();
       }
     }
-
-
 
     // Wishlist items for user
     let wishlistProductIds = [];
@@ -161,7 +148,7 @@ exports.getShopPage = async (req, res) => {
     });
   } catch (err) {
     console.error('Error fetching shop page:', err);
-    req.session.error_msg = 'Failed to load shop products.';
+    req.session.error_msg = 'Unable to load shop products. Please try again later.';
     res.redirect('/home');
   }
 };
@@ -178,18 +165,16 @@ exports.getProductDetails = async (req, res) => {
 
     const product = await Product.findById(id).populate('category');
 
-    // Visibility Check: Deleted, unlisted, or invalid category
-    if (
-      !product ||
-      product.isDeleted ||
-      !product.isListed ||
-      !product.category ||
-      product.category.isDeleted ||
-      !product.category.isListed
-    ) {
+    if (!product) {
       req.session.error_msg = 'This product is currently unavailable.';
       return res.redirect('/shop');
     }
+
+    // Exact boolean availability check
+    const isUnavailable =
+      product.isDeleted === true ||
+      product.isListed === false ||
+      (product.category && (product.category.isDeleted === true || product.category.isListed === false));
 
     // Self-healing check: populate variantStocks if empty
     if (!product.variantStocks || product.variantStocks.length === 0) {
@@ -208,20 +193,10 @@ exports.getProductDetails = async (req, res) => {
       );
     }
 
-    // Active Category IDs for related products check
-    const activeCategories = await Category.find({
-      isDeleted: false,
-      isListed: true
-    }).select('_id');
-    const activeCategoryIds = activeCategories.map((c) => c._id);
-
-    // Related Products (Same category or same brand, active & listed, limit 4-8)
+    // Related Products (Same category or same brand, limit 6)
     const relatedProducts = await Product.find({
       _id: { $ne: product._id },
-      isDeleted: false,
-      isListed: true,
-      category: { $in: activeCategoryIds },
-      $or: [{ category: product.category._id }, { brand: product.brand }]
+      $or: [{ category: product.category?._id }, { brand: product.brand }]
     })
       .populate('category', 'name')
       .limit(6);
@@ -254,6 +229,7 @@ exports.getProductDetails = async (req, res) => {
     res.render('user/product-details', {
       title: `${product.name} - Livora Bridal`,
       product,
+      isUnavailable,
       discountPercentage,
       relatedProducts,
       coupons,

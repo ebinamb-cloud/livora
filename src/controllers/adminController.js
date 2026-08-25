@@ -1,5 +1,5 @@
+const crypto = require('crypto');
 const mongoose = require('mongoose');
-const { validationResult } = require('express-validator');
 const adminService = require('../services/adminService');
 const otpService = require('../services/otpService');
 const emailService = require('../services/emailService');
@@ -8,10 +8,10 @@ const AppError = require('../utils/AppError');
 const { isAjaxRequest, sendJsonSuccess } = require('../utils/httpHelpers');
 
 exports.getLogin = (req, res) => {
-  const successMsg = req.session ? req.session.success_msg || res.locals.success_msg || null : (res.locals.success_msg || null);
-  let errorMsg = req.session ? req.session.error_msg || res.locals.error_msg || null : (res.locals.error_msg || null);
-  let validationErrors = req.session ? req.session.validationErrors || res.locals.validationErrors || [] : (res.locals.validationErrors || []);
-  const oldInput = req.session ? req.session.oldInput || res.locals.oldInput || {} : (res.locals.oldInput || {});
+  const successMsg = req.session?.success_msg || res.locals.success_msg || null;
+  let errorMsg = req.session?.error_msg || res.locals.error_msg || null;
+  let validationErrors = req.session?.validationErrors || res.locals.validationErrors || [];
+  const oldInput = req.session?.oldInput || res.locals.oldInput || {};
 
   if (req.session) {
     delete req.session.success_msg;
@@ -48,7 +48,7 @@ exports.postLogin = catchAsync(async (req, res, next) => {
       req.session.adminEmail = admin.email;
       req.session.adminLoggedIn = true;
       req.session.success_msg = 'Logged in successfully.';
-      
+
       return req.session.save((err) => {
         if (err) return next(err);
         res.redirect('/admin/dashboard');
@@ -64,17 +64,16 @@ exports.postLogin = catchAsync(async (req, res, next) => {
   }
 });
 
-exports.logout = (req, res, next) => {
+exports.logout = (req, res) => {
   delete req.session.adminId;
   delete req.session.adminEmail;
   delete req.session.adminLoggedIn;
 
-  // We should only destroy the admin session cookie, and leave user cookie alone
   req.session.destroy((err) => {
     if (err) {
       console.error('Session destroy error on admin logout:', err);
     }
-    res.clearCookie('livora.admin.sid'); // Assuming this is the cookie name for admin
+    res.clearCookie('livora.admin.sid');
     res.redirect('/admin/login');
   });
 };
@@ -84,13 +83,13 @@ exports.getForgotPassword = (req, res) => {
     title: 'Admin Forgot Password - Livora',
     errors: [],
     oldInput: {},
-    success_msg: req.session.success_msg || null,
-    error_msg: req.session.error_msg || null,
+    success_msg: req.session?.success_msg || null,
+    error_msg: req.session?.error_msg || null,
     layout: false
   });
 };
 
-exports.postForgotPassword = catchAsync(async (req, res, next) => {
+exports.postForgotPassword = catchAsync(async (req, res) => {
   const { email } = req.body;
 
   const user = await adminService.findAdminByEmail(email);
@@ -101,9 +100,9 @@ exports.postForgotPassword = catchAsync(async (req, res, next) => {
   }
 
   const otp = otpService.generateOtp();
-  
+
   req.session.adminResetOtp = otp;
-  req.session.adminResetOtpExpiry = otpService.generateOtpExpiry(2); 
+  req.session.adminResetOtpExpiry = otpService.generateOtpExpiry(2);
   req.session.adminOtpEmail = email;
 
   try {
@@ -120,7 +119,7 @@ exports.postForgotPassword = catchAsync(async (req, res, next) => {
 });
 
 exports.getVerifyOtp = (req, res) => {
-  if (!req.session.adminOtpEmail) {
+  if (!req.session?.adminOtpEmail) {
     req.session.error_msg = 'Session expired. Please try again.';
     return res.redirect('/admin/forgot-password');
   }
@@ -140,33 +139,32 @@ exports.getVerifyOtp = (req, res) => {
   });
 };
 
-exports.verifyOtp = catchAsync(async (req, res, next) => {
+exports.verifyOtp = catchAsync(async (req, res) => {
   const { otp } = req.body;
-  const email = req.session.adminOtpEmail;
+  const email = req.session?.adminOtpEmail;
   if (!email) {
     throw new AppError('Session expired. Please try again.', 400);
   }
 
   const { isValid, message } = otpService.validateOtp(
-      req.session.adminResetOtp, 
-      otp, 
-      req.session.adminResetOtpExpiry
+    req.session.adminResetOtp,
+    otp,
+    req.session.adminResetOtpExpiry
   );
 
   if (!isValid) {
-      throw new AppError(message, 400);
+    throw new AppError(message, 400);
   }
 
-  const crypto = require('crypto');
   const resetToken = crypto.randomBytes(32).toString('hex');
   req.session.adminResetToken = resetToken;
-  req.session.adminResetTokenExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
+  req.session.adminResetTokenExpiry = new Date(Date.now() + 10 * 60 * 1000);
 
   return sendJsonSuccess(res, 'OTP verified', { redirectUrl: '/admin/reset-password' });
 });
 
 exports.resendOtp = catchAsync(async (req, res) => {
-  const email = req.session.adminOtpEmail;
+  const email = req.session?.adminOtpEmail;
   if (!email) {
     throw new AppError('Session expired. Please start over.', 400);
   }
@@ -186,7 +184,7 @@ exports.resendOtp = catchAsync(async (req, res) => {
 });
 
 exports.getResetPassword = (req, res) => {
-  if (!req.session.adminResetToken || new Date() > new Date(req.session.adminResetTokenExpiry)) {
+  if (!req.session?.adminResetToken || new Date() > new Date(req.session.adminResetTokenExpiry)) {
     req.session.error_msg = 'Reset session is invalid or has expired.';
     return res.redirect('/admin/forgot-password');
   }
@@ -203,7 +201,7 @@ exports.getResetPassword = (req, res) => {
 exports.postResetPassword = catchAsync(async (req, res, next) => {
   const { password } = req.body;
 
-  if (!req.session.adminResetToken || new Date() > new Date(req.session.adminResetTokenExpiry)) {
+  if (!req.session?.adminResetToken || new Date() > new Date(req.session.adminResetTokenExpiry)) {
     req.session.error_msg = 'Reset session is invalid or has expired.';
     return res.redirect('/admin/forgot-password');
   }
@@ -211,19 +209,21 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
   const email = req.session.adminOtpEmail;
 
   await adminService.resetAdminPassword(email, password);
-  
+
   delete req.session.adminResetOtp;
   delete req.session.adminResetOtpExpiry;
   delete req.session.adminOtpEmail;
   delete req.session.adminResetToken;
   delete req.session.adminResetTokenExpiry;
-  if (req.session) {
-    delete req.session.error_msg;
-    delete req.session.validationErrors;
-    req.session.success_msg = 'Password changed successfully. Please login to continue.';
-  }
+  delete req.session.error_msg;
+  delete req.session.validationErrors;
 
-  return req.session ? req.session.save(() => res.redirect('/admin/login')) : res.redirect('/admin/login');
+  req.session.success_msg = 'Password changed successfully. Please login to continue.';
+
+  req.session.save((err) => {
+    if (err) return next(err);
+    res.redirect('/admin/login');
+  });
 });
 
 exports.getDashboard = (req, res) => {
@@ -233,13 +233,13 @@ exports.getDashboard = (req, res) => {
   });
 };
 
-exports.getUsers = catchAsync(async (req, res, next) => {
-  const page = parseInt(req.query.page) || 1;
+exports.getUsers = catchAsync(async (req, res) => {
+  const page = parseInt(req.query.page, 10) || 1;
   const limit = 5;
   const search = req.query.search || '';
   const sort = req.query.sort || 'newest';
 
-  const { users, total, totalPages } = await adminService.getUsers(search, sort, page, limit);
+  const { users, totalPages } = await adminService.getUsers(search, sort, page, limit);
   const stats = await adminService.getUserStats();
 
   const safeCurrentPage = Math.min(page, Math.max(1, totalPages));
@@ -260,38 +260,36 @@ exports.getUsers = catchAsync(async (req, res, next) => {
   });
 });
 
-exports.blockUser = catchAsync(async (req, res, next) => {
+exports.blockUser = catchAsync(async (req, res) => {
   const userId = req.params.id;
 
   if (!mongoose.Types.ObjectId.isValid(userId)) {
-      throw new AppError('Invalid User ID.', 400);
+    throw new AppError('Invalid User ID.', 400);
   }
 
   await adminService.blockUser(userId, mongoose.connection.db);
 
   if (isAjaxRequest(req)) {
-      return sendJsonSuccess(res, 'User blocked successfully.');
+    return sendJsonSuccess(res, 'User blocked successfully.');
   }
-  
+
   req.session.success_msg = 'User blocked successfully.';
   res.redirect('/admin/users');
 });
 
-exports.unblockUser = catchAsync(async (req, res, next) => {
+exports.unblockUser = catchAsync(async (req, res) => {
   const userId = req.params.id;
 
   if (!mongoose.Types.ObjectId.isValid(userId)) {
-      throw new AppError('Invalid User ID.', 400);
+    throw new AppError('Invalid User ID.', 400);
   }
 
   await adminService.unblockUser(userId);
 
   if (isAjaxRequest(req)) {
-      return sendJsonSuccess(res, 'User unblocked successfully.');
+    return sendJsonSuccess(res, 'User unblocked successfully.');
   }
 
   req.session.success_msg = 'User unblocked successfully.';
   res.redirect('/admin/users');
 });
-
-
