@@ -93,8 +93,8 @@ const stockValidator = () =>
       const strVal = String(v).trim();
       if (!/^\d+$/.test(strVal)) throw new Error('Stock must be a whole number.');
       const intVal = parseInt(strVal, 10);
-      if (isNaN(intVal) || intVal < 0 || intVal > 50000) {
-        throw new Error('Stock must be between 0 and 50,000.');
+      if (isNaN(intVal) || intVal < 5 || intVal > 50000) {
+        throw new Error('Stock must be between 5 and 50,000.');
       }
       return true;
     });

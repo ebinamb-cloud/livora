@@ -1,0 +1,465 @@
+<%# Admin Inventory & Stock Management View — Livora %>
+
+<%
+  const _sortLabels = {
+    newest:        'Newest First',
+    oldest:        'Oldest First',
+    name_asc:      'Product A-Z',
+    name_desc:     'Product Z-A',
+    stock_asc:     'Stock Low → High',
+    stock_desc:    'Stock High → Low'
+  };
+%>
+
+<div class="space-y-6 animate-fade-in">
+
+  <%# Page Header %>
+  <div>
+    <h1 class="font-['Playfair_Display'] text-3xl font-normal text-slate-900">Inventory & Stock Management</h1>
+    <p class="text-sm text-slate-500 mt-1">Monitor product and variant stock levels, update inventory, and manage availability.</p>
+  </div>
+
+  <%# Flash Messages %>
+  <% if (typeof success_msg !== 'undefined' && success_msg) { %>
+    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+      <svg class="w-5 h-5 flex-shrink-0 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
+      </svg>
+      <span><%= success_msg %></span>
+    </div>
+  <% } %>
+
+  <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+      <svg class="w-5 h-5 flex-shrink-0 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0 1 16 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+      </svg>
+      <span><%= error_msg %></span>
+    </div>
+  <% } %>
+
+  <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold space-y-1">
+      <% errors.forEach(err => { %>
+        <p>• <%= err.msg %></p>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <%# Search, Filter & Sort Form Card %>
+  <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+    <form id="search-form" action="/admin/inventory" method="GET">
+      <input type="hidden" name="sort" value="<%= sort %>">
+      <input type="hidden" name="stockStatus" value="<%= stockStatus %>">
+      <input type="hidden" name="category" value="<%= category %>">
+      <input type="hidden" name="page" value="1">
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <%# Search input %>
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-slate-400">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            name="search"
+            id="search-input"
+            value="<%= search %>"
+            placeholder="Search by product name or category..."
+            autocomplete="off"
+            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 focus:border-[#7C6AD8]/50 focus:bg-white hover:border-slate-300 transition duration-200"
+          >
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="submit" class="px-5 py-3 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 hover:shadow-[#7C6AD8]/30 transition duration-200 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            Search
+          </button>
+          <% if (search || stockStatus !== 'all' || category !== 'all' || sort !== 'newest') { %>
+            <a href="/admin/inventory" class="px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-500 rounded-xl text-sm font-semibold transition duration-200 flex items-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Clear
+            </a>
+          <% } %>
+        </div>
+      </div>
+    </form>
+
+    <%# Sub-toolbar for Filters & Sort %>
+    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <p class="text-sm text-slate-500">
+        Showing <span class="font-semibold text-slate-800"><%= inventory.length %></span>
+        of <span class="font-semibold text-slate-800"><%= totalItems %></span> inventory items
+        <% if (search) { %><span class="text-[#7C6AD8] font-medium"> — "<%= search %>"</span><% } %>
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <%# Stock Status Filter Dropdown %>
+        <select onchange="window.location.href='/admin/inventory?search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&category=<%= category %>&stockStatus=' + this.value + '&page=1'"
+          class="px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 transition duration-200 cursor-pointer">
+          <option value="all" <%= stockStatus === 'all' ? 'selected' : '' %>>All Stock Statuses</option>
+          <option value="in_stock" <%= stockStatus === 'in_stock' ? 'selected' : '' %>>In Stock (> 5)</option>
+          <option value="low_stock" <%= stockStatus === 'low_stock' ? 'selected' : '' %>>Low Stock (1 - 5)</option>
+          <option value="out_of_stock" <%= stockStatus === 'out_of_stock' ? 'selected' : '' %>>Out of Stock (0)</option>
+        </select>
+
+        <%# Category Filter Dropdown %>
+        <select onchange="window.location.href='/admin/inventory?search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&stockStatus=<%= stockStatus %>&category=' + this.value + '&page=1'"
+          class="px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 transition duration-200 cursor-pointer">
+          <option value="all" <%= category === 'all' ? 'selected' : '' %>>All Categories</option>
+          <% if (categories && categories.length > 0) { %>
+            <% categories.forEach(cat => { %>
+              <option value="<%= cat._id %>" <%= category === cat._id.toString() ? 'selected' : '' %>><%= cat.name %></option>
+            <% }) %>
+          <% } %>
+        </select>
+
+        <%# Sort Dropdown %>
+        <div class="relative inline-block text-left sort-dropdown-container">
+          <button type="button" onclick="toggleSortDropdown()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl text-sm font-medium shadow-sm transition duration-200 whitespace-nowrap">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-slate-400 shrink-0">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+            </svg>
+            <span class="text-slate-400 font-normal">Sort:</span>
+            <span class="font-semibold text-slate-800"><%= _sortLabels[sort] || 'Newest First' %></span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400 transition-transform duration-200" id="sort-chevron">
+              <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+            </svg>
+          </button>
+
+          <div id="sort-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-100 shadow-xl z-30 py-1.5 origin-top-right transform scale-95 opacity-0 transition-all duration-150">
+            <%
+              const _sortOpts = [
+                { label: 'Newest First',      value: 'newest'     },
+                { label: 'Oldest First',      value: 'oldest'     },
+                { label: 'Product A-Z',       value: 'name_asc'   },
+                { label: 'Product Z-A',       value: 'name_desc'  },
+                { label: 'Stock Low → High',  value: 'stock_asc'  },
+                { label: 'Stock High → Low', value: 'stock_desc' },
+              ];
+              _sortOpts.forEach(opt => {
+                const active = sort === opt.value;
+            %>
+              <a href="/admin/inventory?search=<%= encodeURIComponent(search || '') %>&sort=<%= opt.value %>&stockStatus=<%= stockStatus %>&category=<%= category %>&page=1"
+                 class="flex items-center justify-between px-4 py-2.5 text-sm transition duration-150 <%= active ? 'bg-[#F6F3FF] text-[#7C6AD8] font-bold' : 'text-slate-600 hover:text-[#7C6AD8] hover:bg-[#F6F3FF]/60' %>">
+                <span><%= opt.label %></span>
+                <% if (active) { %>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-[#7C6AD8]">
+                    <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                  </svg>
+                <% } %>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# Inventory Table %>
+  <div id="inventory-table-container" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400 font-bold">
+            <th class="px-6 py-4 text-center w-16">No.</th>
+            <th class="px-6 py-4">Product</th>
+            <th class="px-6 py-4">Category</th>
+            <th class="px-6 py-4">Variant Details</th>
+            <th class="px-6 py-4 text-center">Current Stock</th>
+            <th class="px-6 py-4 text-center">Stock State</th>
+            <th class="px-6 py-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% if (inventory.length === 0) { %>
+            <tr>
+              <td colspan="7" class="px-6 py-20 text-center">
+                <div class="flex flex-col items-center">
+                  <div class="w-20 h-20 bg-[#F6F3FF] rounded-full flex items-center justify-center mb-4 text-[#7C6AD8]/60">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.2" stroke="currentColor" class="w-10 h-10">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+                    </svg>
+                  </div>
+                  <h3 class="text-base font-semibold text-slate-700 mb-1">No inventory items found</h3>
+                  <p class="text-sm text-slate-400 mb-4">Try a different search term or clear the filter.</p>
+                  <% if (search || stockStatus !== 'all' || category !== 'all') { %>
+                    <a href="/admin/inventory?sort=<%= sort %>" class="px-5 py-2.5 bg-[#F6F3FF] hover:bg-[#7C6AD8] text-[#7C6AD8] hover:text-white rounded-xl text-sm font-semibold transition duration-200">
+                      Clear Search & Filters
+                    </a>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% } else { %>
+            <% inventory.forEach((item, idx) => { %>
+              <% const serialNum = (currentPage - 1) * (typeof limit !== 'undefined' ? limit : 10) + idx + 1; %>
+              <tr class="hover:bg-slate-50/50 transition duration-150">
+                
+                <%# Serial Number %>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-semibold text-slate-500">
+                  <%= serialNum %>
+                </td>
+
+                <%# Product Name + Image %>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center gap-3">
+                    <img src="<%= item.productImage || '/images/placeholder.jpg' %>" alt="<%= item.productName %>" class="w-10 h-10 object-cover rounded-xl border border-slate-100 flex-shrink-0 shadow-sm">
+                    <span class="text-sm font-semibold text-slate-800"><%= item.productName %></span>
+                  </div>
+                </td>
+
+                <%# Category %>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+                    <%= item.categoryName %>
+                  </span>
+                </td>
+
+                <%# Variant details %>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                  <% if (item.isVariant) { %>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <% if (item.color && item.color !== '-') { %>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-800 text-[11px]"><%= item.color %></span>
+                      <% } %>
+                      <% if (item.size && item.size !== '-') { %>
+                        <span class="px-2 py-0.5 rounded bg-purple-50 font-semibold text-[#7C6AD8] text-[11px]"><%= item.size %></span>
+                      <% } %>
+                      <% if (item.fabric && item.fabric !== '-') { %>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]"><%= item.fabric %></span>
+                      <% } %>
+                    </div>
+                  <% } else { %>
+                    <span class="text-slate-400 italic text-xs">Standard Product</span>
+                  <% } %>
+                </td>
+
+                <%# Current Stock %>
+                <td class="px-6 py-4 whitespace-nowrap text-center">
+                  <span class="font-bold text-slate-900 text-sm inline-block px-3 py-1 rounded-lg bg-slate-50 border border-slate-200/60">
+                    <%= item.stock %>
+                  </span>
+                </td>
+
+                <%# Stock State Badge %>
+                <td class="px-6 py-4 whitespace-nowrap text-center">
+                  <% 
+                    let badgeStyle = 'bg-emerald-50 text-emerald-700 border-emerald-100';
+                    if (item.badge === 'Out of Stock') badgeStyle = 'bg-rose-50 text-rose-700 border-rose-100';
+                    else if (item.badge === 'Low Stock') badgeStyle = 'bg-amber-50 text-amber-700 border-amber-100';
+                  %>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border <%= badgeStyle %>">
+                    <span class="w-1.5 h-1.5 rounded-full <%= item.badge === 'Out of Stock' ? 'bg-rose-500' : (item.badge === 'Low Stock' ? 'bg-amber-500' : 'bg-emerald-500') %>"></span>
+                    <%= item.badge %>
+                  </span>
+                </td>
+
+                <%# Actions: Update Stock modal trigger %>
+                <td class="px-6 py-4 whitespace-nowrap text-right">
+                  <button type="button"
+                    onclick="openUpdateStockModal('<%= item.productId %>', '<%= item.productName %>', '<%= item.color %>', '<%= item.size %>', '<%= item.fabric %>', '<%= item.stock %>')"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F6F3FF] hover:bg-[#7C6AD8] text-[#7C6AD8] hover:text-white rounded-xl transition duration-150 text-xs font-semibold">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                    Update Stock
+                  </button>
+                </td>
+
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <% if (totalPages > 1) { %>
+      <div class="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-sm text-slate-500">
+          Page <span class="font-semibold text-slate-800"><%= currentPage %></span>
+          of <span class="font-semibold text-slate-800"><%= totalPages %></span>
+        </p>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Previous -->
+          <% if (hasPrevious) { %>
+            <a href="/admin/inventory?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&stockStatus=<%= stockStatus %>&category=<%= category %>"
+               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </span>
+          <% } %>
+
+          <!-- Page Numbers -->
+          <%
+            const _startPg = Math.max(1, currentPage - 2);
+            const _endPg   = Math.min(totalPages, currentPage + 2);
+          %>
+          <% if (_startPg > 1) { %>
+            <a href="/admin/inventory?page=1&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&stockStatus=<%= stockStatus %>&category=<%= category %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition">1</a>
+            <% if (_startPg > 2) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+          <% } %>
+
+          <% for (let _pg = _startPg; _pg <= _endPg; _pg++) { %>
+            <% if (_pg === currentPage) { %>
+              <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
+            <% } else { %>
+              <a href="/admin/inventory?page=<%= _pg %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&stockStatus=<%= stockStatus %>&category=<%= category %>"
+                 class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
+            <% } %>
+          <% } %>
+
+          <% if (_endPg < totalPages) { %>
+            <% if (_endPg < totalPages - 1) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+            <a href="/admin/inventory?page=<%= totalPages %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&stockStatus=<%= stockStatus %>&category=<%= category %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= totalPages %></a>
+          <% } %>
+
+          <!-- Next -->
+          <% if (hasNext) { %>
+            <a href="/admin/inventory?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&stockStatus=<%= stockStatus %>&category=<%= category %>"
+               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </span>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%# UPDATE STOCK MODAL %>
+<div id="update-stock-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="font-playfair text-xl font-bold text-slate-900">Update Stock Quantity</h3>
+      <button type="button" onclick="closeUpdateStockModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    
+    <p id="modal-product-title" class="text-xs font-bold text-[#7C6AD8] mb-1"></p>
+    <p id="modal-variant-info" class="text-xs text-slate-500 mb-5"></p>
+
+    <form action="/admin/inventory/update" method="POST" id="update-stock-form">
+      <input type="hidden" name="productId" id="modal-product-id">
+      <input type="hidden" name="color" id="modal-color">
+      <input type="hidden" name="size" id="modal-size">
+      <input type="hidden" name="fabric" id="modal-fabric">
+
+      <div class="mb-5">
+        <div class="p-3 mb-4 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-600">Current In-Stock Quantity:</span>
+          <span id="modal-current-stock" class="font-bold text-slate-900 text-sm"></span>
+        </div>
+
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">New Stock Quantity <span class="text-rose-500">*</span></label>
+        <input type="number" name="newStock" id="modal-new-stock" min="0" step="1" required placeholder="Enter new stock quantity..."
+          class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 focus:border-[#7C6AD8]/50 focus:bg-white hover:border-slate-300 transition duration-200">
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" onclick="closeUpdateStockModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">
+          Cancel
+        </button>
+        <button type="submit" id="save-stock-btn" class="px-5 py-2.5 rounded-xl bg-[#7C6AD8] text-white text-xs font-bold hover:bg-[#6853C3] shadow-md shadow-[#7C6AD8]/20 transition flex items-center gap-1.5">
+          <span>Update Stock</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  /* ── Sort dropdown ── */
+  window.toggleSortDropdown = function () {
+    const menu    = document.getElementById('sort-menu');
+    const chevron = document.getElementById('sort-chevron');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    if (isHidden) {
+      menu.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        menu.classList.remove('scale-95', 'opacity-0');
+        menu.classList.add('scale-100', 'opacity-100');
+      });
+      if (chevron) chevron.classList.add('rotate-180');
+    } else {
+      menu.classList.remove('scale-100', 'opacity-100');
+      menu.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => menu.classList.add('hidden'), 150);
+      if (chevron) chevron.classList.remove('rotate-180');
+    }
+  };
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.sort-dropdown-container')) {
+      const menu    = document.getElementById('sort-menu');
+      const chevron = document.getElementById('sort-chevron');
+      if (menu && !menu.classList.contains('hidden')) {
+        menu.classList.remove('scale-100', 'opacity-100');
+        menu.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => menu.classList.add('hidden'), 150);
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+    }
+  });
+
+  /* ── Update Stock Modal ── */
+  function openUpdateStockModal(productId, productName, color, size, fabric, currentStock) {
+    document.getElementById('modal-product-id').value = productId;
+    document.getElementById('modal-product-title').textContent = productName;
+    
+    const vStr = [color, size, fabric].filter(c => c && c !== '-').join(' / ');
+    document.getElementById('modal-variant-info').textContent = vStr ? 'Variant: ' + vStr : 'Product Stock';
+    
+    document.getElementById('modal-color').value = color === '-' ? '' : color;
+    document.getElementById('modal-size').value = size === '-' ? '' : size;
+    document.getElementById('modal-fabric').value = fabric === '-' ? '' : fabric;
+
+    document.getElementById('modal-current-stock').textContent = currentStock;
+    document.getElementById('modal-new-stock').value = currentStock;
+
+    document.getElementById('update-stock-modal').classList.remove('hidden');
+  }
+
+  function closeUpdateStockModal() {
+    document.getElementById('update-stock-modal').classList.add('hidden');
+  }
+</script>

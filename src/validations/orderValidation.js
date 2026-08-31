@@ -1,0 +1,58 @@
+const { body } = require('express-validator');
+const { sanitizeTextInput, validateMeaningfulText } = require('../utils/validators');
+const { CANCELLATION_REASONS, RETURN_REASONS } = require('../constants/orderStatus');
+
+const validateReasonText = (value) => {
+  if (!value) return true;
+  const str = value.trim();
+  if (str.length === 0) {
+    throw new Error('Please enter a valid reason');
+  }
+  if (!/[a-zA-Z]/.test(str)) {
+    throw new Error('Reason must contain text, not just numbers or special characters');
+  }
+  if (/(.)\1{3,}/.test(str)) {
+    throw new Error('Reason cannot consist of repeated characters');
+  }
+  return true;
+};
+
+exports.placeOrderValidation = [
+  body('addressId')
+    .trim()
+    .notEmpty().withMessage('Please select a delivery address')
+    .isMongoId().withMessage('Invalid delivery address selection')
+];
+
+exports.cancelOrderValidation = [
+  body('reasonOption')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isIn(CANCELLATION_REASONS).withMessage('Invalid cancellation reason selected'),
+
+  body('customReason')
+    .if(body('reasonOption').equals('Other'))
+    .trim()
+    .notEmpty().withMessage('Please specify your reason for cancellation')
+    .isLength({ min: 5, max: 200 }).withMessage('Custom reason must be between 5 and 200 characters')
+    .custom(sanitizeTextInput)
+    .custom(validateMeaningfulText)
+    .custom(validateReasonText)
+];
+
+exports.returnOrderValidation = [
+  body('reasonOption')
+    .trim()
+    .notEmpty().withMessage('Return reason is required')
+    .isIn(RETURN_REASONS).withMessage('Invalid return reason selected'),
+
+  body('customReason')
+    .if(body('reasonOption').equals('Other'))
+    .trim()
+    .notEmpty().withMessage('Please specify your reason for return')
+    .isLength({ min: 5, max: 300 }).withMessage('Custom reason must be between 5 and 300 characters')
+    .custom(sanitizeTextInput)
+    .custom(validateMeaningfulText)
+    .custom(validateReasonText)
+];
+

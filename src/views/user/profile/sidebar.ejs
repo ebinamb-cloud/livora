@@ -57,6 +57,15 @@
         <span class="text-sm font-semibold">Saved Address</span>
       </a>
 
+      <a href="/orders"
+        class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-200 group
+          <%= path && path.startsWith('/orders') ? 'bg-[#7C6AD8] text-white shadow-lg shadow-[#7C6AD8]/25' : 'text-slate-600 hover:bg-[#F6F3FF] hover:text-[#7C6AD8]' %>">
+        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+        </svg>
+        <span class="text-sm font-semibold">My Orders</span>
+      </a>
+
 
       <a href="/profile/change-password"
         class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-200 group

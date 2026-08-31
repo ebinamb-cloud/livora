@@ -30,6 +30,7 @@
     "nodemailer": "^9.0.3",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
+    "pdfkit": "^0.20.1",
     "streamifier": "^0.1.1"
   },
   "devDependencies": {

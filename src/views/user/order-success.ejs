@@ -1,0 +1,55 @@
+<%# Order Success Page — Livora %>
+
+<div class="min-h-screen bg-[#F6F3FF] py-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+  <div class="max-w-2xl w-full">
+    <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] p-8 sm:p-12 text-center">
+
+      <%# Success Animated Badge / Illustration %>
+      <div class="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner animate-bounce">
+        <svg class="w-12 h-12 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+        </svg>
+      </div>
+
+      <%# Title & Thank You %>
+      <h1 class="font-playfair text-3xl sm:text-4xl font-bold text-slate-900 mb-2">Thank You for Your Order!</h1>
+      <p class="text-sm text-slate-500 mb-6">Your Cash on Delivery order has been placed successfully and is being processed.</p>
+
+      <%# Order ID Card %>
+      <div class="bg-[#F6F3FF] rounded-2xl p-4 sm:p-6 mb-8 border border-[#7C6AD8]/15 inline-block w-full max-w-md">
+        <p class="text-xs font-bold text-[#7C6AD8] uppercase tracking-wider mb-1">Order Reference ID</p>
+        <p class="font-mono text-xl sm:text-2xl font-bold text-slate-900 tracking-wide select-all"><%= order.orderId %></p>
+        <p class="text-xs text-slate-400 mt-2">Order Date: <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %></p>
+      </div>
+
+      <%# Summary Grid %>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-left bg-slate-50 rounded-2xl p-5 border border-slate-100">
+        <div>
+          <p class="text-xs text-slate-400 font-semibold mb-0.5">Total Amount</p>
+          <p class="text-base font-bold text-slate-900">₹<%= order.totalAmount.toLocaleString('en-IN') %></p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-400 font-semibold mb-0.5">Payment Method</p>
+          <p class="text-base font-bold text-slate-900"><%= order.paymentMethod %></p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-400 font-semibold mb-0.5">Deliver To</p>
+          <p class="text-base font-bold text-slate-900 truncate"><%= order.shippingAddress.fullName %></p>
+        </div>
+      </div>
+
+      <%# Action Buttons %>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a href="/orders/<%= order.orderId %>"
+          class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#7C6AD8] text-white font-bold text-sm hover:bg-[#6853C3] shadow-lg shadow-[#7C6AD8]/25 transition-all">
+          View Order Details
+        </a>
+        <a href="/shop"
+          class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200 transition-all">
+          Continue Shopping
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -4,6 +4,8 @@ const adminController = require('../controllers/adminController');
 
 const categoryRoutes = require('./categoryRoutes');
 const productRoutes = require('./productRoutes');
+const adminOrderRoutes = require('./adminOrderRoutes');
+const inventoryRoutes = require('./inventoryRoutes');
 
 const {
   adminLoginValidation,
@@ -51,6 +53,8 @@ router.patch('/users/:id/unblock', adminUserActionValidation, validateRequest(),
 
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
+router.use('/orders', adminOrderRoutes);
+router.use('/inventory', inventoryRoutes);
 
 router.use((req, res) => {
   if (req.session?.adminLoggedIn) {

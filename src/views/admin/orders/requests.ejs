@@ -1,0 +1,133 @@
+<%# Admin Pending Cancellation & Return Requests View — Livora %>
+
+<div class="space-y-6">
+
+  <%# Header %>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <a href="/admin/orders" class="inline-flex items-center gap-1 text-xs font-semibold text-[#7C6AD8] hover:text-[#6853C3] mb-2 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+        </svg>
+        Back to Orders List
+      </a>
+      <h1 style="font-family: 'Playfair Display', serif;" class="text-2xl sm:text-3xl font-bold text-slate-900">
+        <%= requestType === 'cancellation' ? 'Cancellation Requests' : 'Return Requests' %>
+      </h1>
+      <p class="text-xs text-slate-500 mt-1">Review and approve or reject customer requests.</p>
+    </div>
+  </div>
+
+  <%# Flash Messages %>
+  <% if (typeof success_msg !== 'undefined' && success_msg) { %>
+    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+      <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
+      </svg>
+      <span><%= success_msg %></span>
+    </div>
+  <% } %>
+
+  <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+      <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0 1 16 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+      </svg>
+      <span><%= error_msg %></span>
+    </div>
+  <% } %>
+
+  <%# Requests Table %>
+  <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <% if (orders && orders.length > 0) { %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 uppercase text-[10px] font-bold tracking-wider">
+              <th class="py-4 px-6">Order ID</th>
+              <th class="py-4 px-6">Customer</th>
+              <th class="py-4 px-6">Product Item</th>
+              <th class="py-4 px-6">Reason</th>
+              <th class="py-4 px-6 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-xs">
+            <% orders.forEach(order => { %>
+              <% order.items.forEach(item => { %>
+                <% 
+                  const isCancelTarget = requestType === 'cancellation' && item.cancelRequest && item.cancelRequest.requested && item.cancelRequest.status === 'Pending';
+                  const isReturnTarget = requestType === 'return' && item.returnRequest && item.returnRequest.requested && item.returnRequest.status === 'Pending';
+                %>
+                <% if (isCancelTarget || isReturnTarget) { %>
+                  <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="py-4 px-6 font-mono font-bold text-slate-900">
+                      <a href="/admin/orders/<%= order.orderId %>" class="hover:text-[#7C6AD8] underline">
+                        <%= order.orderId %>
+                      </a>
+                    </td>
+
+                    <td class="py-4 px-6">
+                      <p class="font-bold text-slate-900"><%= order.shippingAddress.fullName %></p>
+                      <p class="text-[11px] text-slate-400">Ph: <%= order.shippingAddress.phone %></p>
+                    </td>
+
+                    <td class="py-4 px-6 font-semibold text-slate-800">
+                      <%= item.productName %>
+                      <span class="block text-[11px] font-normal text-slate-500">
+                        <%= [item.color, item.size, item.fabric].filter(Boolean).join(' / ') || 'Standard' %>
+                      </span>
+                    </td>
+
+                    <td class="py-4 px-6 text-slate-700">
+                      <% if (requestType === 'cancellation') { %>
+                        <%= item.cancelRequest.reason || 'No reason specified' %>
+                      <% } else { %>
+                        <%= item.returnRequest.reason || 'No reason specified' %>
+                      <% } %>
+                    </td>
+
+                    <td class="py-4 px-6 text-center whitespace-nowrap">
+                      <div class="flex items-center justify-center gap-2">
+                        <% if (requestType === 'cancellation') { %>
+                          <form action="/admin/orders/cancellation/<%= order.orderId %>/items/<%= item._id %>/approve" method="POST">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 shadow-sm transition">
+                              Approve
+                            </button>
+                          </form>
+                          <form action="/admin/orders/cancellation/<%= order.orderId %>/items/<%= item._id %>/reject" method="POST">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 shadow-sm transition">
+                              Reject
+                            </button>
+                          </form>
+                        <% } else { %>
+                          <form action="/admin/orders/return/<%= order.orderId %>/items/<%= item._id %>/approve" method="POST">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 shadow-sm transition">
+                              Approve Return
+                            </button>
+                          </form>
+                          <form action="/admin/orders/return/<%= order.orderId %>/items/<%= item._id %>/reject" method="POST">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 shadow-sm transition">
+                              Reject
+                            </button>
+                          </form>
+                        <% } %>
+                      </div>
+                    </td>
+                  </tr>
+                <% } %>
+              <% }) %>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <div class="text-center py-16 px-4">
+        <h3 class="font-playfair text-xl font-bold text-slate-900 mb-1">
+          No pending <%= requestType === 'cancellation' ? 'cancellation' : 'return' %> requests found.
+        </h3>
+        <p class="text-xs text-slate-400">All customer requests have been processed.</p>
+      </div>
+    <% } %>
+  </div>
+
+</div>

@@ -1,0 +1,489 @@
+<%# Order Details Page — Livora %>
+
+<div class="min-h-screen bg-[#F6F3FF] py-10 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto space-y-8">
+
+    <%# Breadcrumb & Header %>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <a href="/orders" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7C6AD8] hover:text-[#6853C3] mb-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+          </svg>
+          Back to My Orders
+        </a>
+        <div class="flex items-center gap-3">
+          <h1 class="font-playfair text-2xl sm:text-3xl font-bold text-slate-900">Order #<%= order.orderId %></h1>
+          <% 
+            let statusBg = 'bg-blue-100 text-blue-700';
+            if (order.orderStatus === 'Delivered') statusBg = 'bg-emerald-100 text-emerald-700';
+            else if (order.orderStatus === 'Cancelled') statusBg = 'bg-rose-100 text-rose-700';
+            else if (order.orderStatus === 'Returned') statusBg = 'bg-slate-100 text-slate-700';
+            else if (order.orderStatus === 'Shipped') statusBg = 'bg-purple-100 text-purple-700';
+            else if (order.orderStatus === 'Out for Delivery') statusBg = 'bg-amber-100 text-amber-700';
+          %>
+          <span class="px-3 py-1 rounded-full text-xs font-bold <%= statusBg %>">
+            <%= order.orderStatus %>
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Placed on <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="/orders/<%= order.orderId %>/invoice" target="_blank"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs hover:border-[#7C6AD8] hover:text-[#7C6AD8] shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          Download Invoice PDF
+        </a>
+      </div>
+    </div>
+
+    <%# Flash Messages & Validation Error Banner %>
+    <% if (typeof success_msg !== 'undefined' && success_msg) { %>
+      <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
+        </svg>
+        <span><%= success_msg %></span>
+      </div>
+    <% } %>
+
+    <% if (typeof error_msg !== 'undefined' && error_msg && (!typeof activeModal !== 'undefined' || !activeModal)) { %>
+      <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0 1 16 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+        </svg>
+        <span><%= error_msg %></span>
+      </div>
+    <% } %>
+
+    <% if (typeof errors !== 'undefined' && errors && errors.length > 0 && (typeof activeModal === 'undefined' || !activeModal)) { %>
+      <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold space-y-1">
+        <% errors.forEach(err => { %>
+          <p>• <%= err.msg %></p>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <%# Top Grid: Address & Order Overview %>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <%# Delivery Address Card (Saved Snapshot) %>
+      <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] p-6">
+        <h3 class="font-playfair text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100 flex items-center gap-2">
+          <svg class="w-5 h-5 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+          </svg>
+          Delivery Address
+        </h3>
+        <% const addr = order.shippingAddress; %>
+        <div class="text-xs text-slate-600 space-y-1.5 leading-relaxed">
+          <p class="font-bold text-slate-900 text-sm"><%= addr.fullName %></p>
+          <p class="text-slate-500 font-medium">Phone: <%= addr.phone %></p>
+          <% if (addr.alternatePhone) { %>
+            <p class="text-slate-400">Alt Phone: <%= addr.alternatePhone %></p>
+          <% } %>
+          <p class="pt-1"><%= addr.house %>, <%= addr.street %></p>
+          <% if (addr.landmark) { %><p>Landmark: <%= addr.landmark %></p><% } %>
+          <p><%= addr.city %>, <%= addr.district %>, <%= addr.state %> - <span class="font-semibold"><%= addr.pincode %></span></p>
+        </div>
+      </div>
+
+      <%# Payment & Status Overview %>
+      <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] p-6">
+        <h3 class="font-playfair text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100 flex items-center gap-2">
+          <svg class="w-5 h-5 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          Payment Information
+        </h3>
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Payment Method:</span>
+            <span class="font-bold text-slate-900"><%= order.paymentMethod %></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Payment Status:</span>
+            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-700 font-bold text-[11px]"><%= order.paymentStatus %></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Overall Order Status:</span>
+            <span class="font-bold text-slate-900"><%= order.orderStatus %></span>
+          </div>
+        </div>
+      </div>
+
+      <%# Order Level Actions Card %>
+      <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] p-6 flex flex-col justify-between">
+        <div>
+          <h3 class="font-playfair text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-100">Order Options</h3>
+          <p class="text-xs text-slate-500 mb-4">Request updates for eligible items across this entire order.</p>
+        </div>
+
+        <div class="space-y-3">
+          <% 
+            const activeNonCancelled = order.items.filter(i => i.status !== 'Cancelled');
+            const canCancelEntireOrder = activeNonCancelled.length > 0 && activeNonCancelled.every(i => i.status === 'Pending' && (!i.cancelRequest || !i.cancelRequest.requested));
+
+            const activeNonReturned = order.items.filter(i => i.status !== 'Returned' && i.status !== 'Cancelled');
+            const canReturnEntireOrder = activeNonReturned.length > 0 && activeNonReturned.every(i => i.status === 'Delivered' && (!i.returnRequest || !i.returnRequest.requested));
+          %>
+          <% if (canCancelEntireOrder) { %>
+            <button onclick="openModal('cancel-order-modal')"
+              class="w-full py-2.5 px-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-100 transition">
+              Cancel Entire Order
+            </button>
+          <% } %>
+
+          <% if (canReturnEntireOrder) { %>
+            <button onclick="openModal('return-order-modal')"
+              class="w-full py-2.5 px-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold hover:bg-amber-100 transition">
+              Return Entire Order
+            </button>
+          <% } %>
+
+          <% if (!canCancelEntireOrder && !canReturnEntireOrder) { %>
+            <div class="p-3 rounded-xl bg-slate-100 text-slate-600 text-xs font-medium text-center">
+              No further overall order actions available. Manage items individually below.
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+    </div>
+
+    <%# Ordered Items Table %>
+    <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="font-playfair text-xl font-bold text-slate-900">Ordered Items (<%= order.items.length %>)</h2>
+        <span class="text-xs text-slate-400 font-medium">Individual product status and options</span>
+      </div>
+
+      <div class="divide-y divide-slate-100">
+        <% order.items.forEach(item => { %>
+          <div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div class="flex items-center gap-4 min-w-0">
+              <img src="<%= item.productImage || '/images/placeholder.jpg' %>" alt="<%= item.productName %>" class="w-16 h-16 object-cover rounded-xl border border-slate-100 flex-shrink-0">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 mb-1"><%= item.productName %></h4>
+                <p class="text-xs text-slate-500 mb-1">
+                  <% const vStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / '); %>
+                  Variant: <%= vStr ? vStr : 'Standard' %>
+                </p>
+                <p class="text-xs font-semibold text-slate-700">
+                  Unit Price: ₹<%= item.offerPrice.toLocaleString('en-IN') %> × <%= item.quantity %>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 w-full md:w-auto">
+              <div class="text-left md:text-right">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Item Total</span>
+                <span class="text-sm font-bold text-slate-900">₹<%= item.itemTotal.toLocaleString('en-IN') %></span>
+                <% 
+                  const activeReturnStatus = item.returnStatus && item.returnStatus !== 'None'
+                    ? item.returnStatus
+                    : (item.returnRequest && item.returnRequest.status === 'Approved' ? 'Return Approved' : null);
+
+                  const displayStatus = activeReturnStatus || item.status;
+
+                  let itemBadge = 'bg-blue-100 text-blue-700';
+                  if (displayStatus === 'Delivered') itemBadge = 'bg-emerald-100 text-emerald-700';
+                  else if (displayStatus === 'Cancelled') itemBadge = 'bg-rose-100 text-rose-700';
+                  else if (displayStatus === 'Return Approved') itemBadge = 'bg-purple-100 text-purple-700';
+                  else if (displayStatus === 'Pickup Initiated') itemBadge = 'bg-indigo-100 text-indigo-700';
+                  else if (displayStatus === 'Picked Up') itemBadge = 'bg-sky-100 text-sky-700';
+                  else if (displayStatus === 'Refund Processed') itemBadge = 'bg-teal-100 text-teal-700';
+                  else if (displayStatus === 'Shipped') itemBadge = 'bg-indigo-100 text-indigo-700';
+                  else if (displayStatus === 'Out for Delivery') itemBadge = 'bg-amber-100 text-amber-700';
+                %>
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold mt-1 <%= itemBadge %>">
+                  <%= displayStatus %>
+                </span>
+              </div>
+
+              <div class="flex flex-col items-end gap-2">
+                <% if (item.cancelRequest && item.cancelRequest.requested) { %>
+                  <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                    Cancellation Requested (<%= item.cancelRequest.status %>)
+                  </div>
+                <% } else if (item.status === 'Pending') { %>
+                  <button onclick="openModal('cancel-item-modal-<%= item._id %>')"
+                    class="px-3.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition">
+                    Cancel Product
+                  </button>
+                <% } %>
+
+                <% if (activeReturnStatus && activeReturnStatus !== 'Refund Processed') { %>
+                  <div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-semibold text-right">
+                    Return Processing • <%= activeReturnStatus %>
+                  </div>
+                <% } else if (activeReturnStatus === 'Refund Processed') { %>
+                  <div class="p-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-semibold text-right">
+                    Return Complete • Refund Processed
+                  </div>
+                <% } else if (item.returnRequest && item.returnRequest.requested) { %>
+                  <div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-semibold">
+                    Return Requested (<%= item.returnRequest.status %>)
+                  </div>
+                <% } else if (item.status === 'Delivered') { %>
+                  <button onclick="openModal('return-item-modal-<%= item._id %>')"
+                    class="px-3.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition">
+                    Return Product
+                  </button>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <%# Summary Footer %>
+      <div class="bg-slate-50/70 p-6 border-t border-slate-100 flex flex-col items-end">
+        <div class="w-full max-w-xs space-y-2 text-xs">
+          <div class="flex justify-between text-slate-600">
+            <span>Subtotal</span>
+            <span class="font-semibold text-slate-800">₹<%= order.subtotal.toLocaleString('en-IN') %></span>
+          </div>
+          <% if (order.discount > 0) { %>
+            <div class="flex justify-between text-emerald-600">
+              <span>Discount</span>
+              <span class="font-semibold">- ₹<%= order.discount.toLocaleString('en-IN') %></span>
+            </div>
+          <% } %>
+          <div class="flex justify-between text-slate-600">
+            <span>Shipping</span>
+            <span class="font-semibold text-slate-800"><%= order.shippingFee > 0 ? '₹' + order.shippingFee : 'FREE' %></span>
+          </div>
+          <div class="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-slate-200">
+            <span>Final Amount</span>
+            <span class="text-[#7C6AD8] font-playfair text-lg">₹<%= order.totalAmount.toLocaleString('en-IN') %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<%# Helper for modal errors %>
+<%
+const getError = (field) => {
+  return typeof errors !== 'undefined' && errors ? errors.find(err => err.path === field) : null;
+};
+%>
+
+<%# ── MODALS FOR CANCEL & RETURN ── %>
+
+<%# Cancel Entire Order Modal %>
+<% const isCancelOrderOpen = (typeof activeModal !== 'undefined' && activeModal === 'cancel-order'); %>
+<div id="cancel-order-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 <%= isCancelOrderOpen ? '' : 'hidden' %> flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+    <h3 class="font-playfair text-xl font-bold text-slate-900 mb-2">Cancel Entire Order</h3>
+    <p class="text-xs text-slate-500 mb-4">Request cancellation for eligible pending items in order #<%= order.orderId %>.</p>
+
+    <form action="/orders/<%= order.orderId %>/cancel" method="POST">
+      <input type="hidden" name="modalType" value="cancel-order">
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-2">Select Reason <span class="text-rose-500">*</span></label>
+        <div class="space-y-2">
+          <% (cancellationReasons || []).forEach((rOpt, idx) => { %>
+            <% const isChecked = (typeof oldInput !== 'undefined' && oldInput.reasonOption) ? (oldInput.reasonOption === rOpt) : (idx === 0); %>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="radio" name="reasonOption" value="<%= rOpt %>" <%= isChecked ? 'checked' : '' %>
+                onchange="toggleCustomArea(this, 'cancel-order-custom-area')" class="text-[#7C6AD8] focus:ring-[#7C6AD8]">
+              <%= rOpt %>
+            </label>
+          <% }) %>
+        </div>
+        <% if (getError('reasonOption')) { %>
+          <p class="text-xs text-rose-500 font-semibold mt-1.5">• <%= getError('reasonOption').msg %></p>
+        <% } %>
+      </div>
+
+      <% const showCancelOrderCustom = (typeof oldInput !== 'undefined' && oldInput.reasonOption === 'Other') || getError('customReason'); %>
+      <div id="cancel-order-custom-area" class="mb-4 <%= showCancelOrderCustom ? '' : 'hidden' %>">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Please specify your reason <span class="text-rose-500">*</span></label>
+        <textarea name="customReason" rows="3" placeholder="Explain your reason for cancellation..."
+          class="w-full p-3 rounded-xl border <%= getError('customReason') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200' %> text-xs focus:border-[#7C6AD8] outline-none"><%= typeof oldInput !== 'undefined' && oldInput.customReason ? oldInput.customReason : '' %></textarea>
+        <% if (getError('customReason')) { %>
+          <p class="text-xs text-rose-500 font-semibold mt-1">• <%= getError('customReason').msg %></p>
+        <% } %>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" onclick="closeModal('cancel-order-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200">
+          Close
+        </button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-md">
+          Request Cancellation
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%# Return Entire Order Modal %>
+<% const isReturnOrderOpen = (typeof activeModal !== 'undefined' && activeModal === 'return-order'); %>
+<div id="return-order-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 <%= isReturnOrderOpen ? '' : 'hidden' %> flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+    <h3 class="font-playfair text-xl font-bold text-slate-900 mb-2">Request Order Return</h3>
+    <p class="text-xs text-slate-500 mb-4">Request return for delivered items in order #<%= order.orderId %>.</p>
+
+    <form action="/orders/<%= order.orderId %>/return" method="POST">
+      <input type="hidden" name="modalType" value="return-order">
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-2">Select Return Reason <span class="text-rose-500">*</span></label>
+        <div class="space-y-2">
+          <% (returnReasons || []).forEach((rOpt, idx) => { %>
+            <% const isChecked = (typeof oldInput !== 'undefined' && oldInput.reasonOption) ? (oldInput.reasonOption === rOpt) : (idx === 0); %>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="radio" name="reasonOption" value="<%= rOpt %>" <%= isChecked ? 'checked' : '' %>
+                onchange="toggleCustomArea(this, 'return-order-custom-area')" class="text-[#7C6AD8] focus:ring-[#7C6AD8]">
+              <%= rOpt %>
+            </label>
+          <% }) %>
+        </div>
+        <% if (getError('reasonOption')) { %>
+          <p class="text-xs text-rose-500 font-semibold mt-1.5">• <%= getError('reasonOption').msg %></p>
+        <% } %>
+      </div>
+
+      <% const showReturnOrderCustom = (typeof oldInput !== 'undefined' && oldInput.reasonOption === 'Other') || getError('customReason'); %>
+      <div id="return-order-custom-area" class="mb-4 <%= showReturnOrderCustom ? '' : 'hidden' %>">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Please specify your reason <span class="text-rose-500">*</span></label>
+        <textarea name="customReason" rows="3" placeholder="Describe the issue in detail..."
+          class="w-full p-3 rounded-xl border <%= getError('customReason') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200' %> text-xs focus:border-[#7C6AD8] outline-none"><%= typeof oldInput !== 'undefined' && oldInput.customReason ? oldInput.customReason : '' %></textarea>
+        <% if (getError('customReason')) { %>
+          <p class="text-xs text-rose-500 font-semibold mt-1">• <%= getError('customReason').msg %></p>
+        <% } %>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" onclick="closeModal('return-order-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200">
+          Cancel
+        </button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 shadow-md">
+          Submit Return Request
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%# Item Specific Modals %>
+<% order.items.forEach(item => { %>
+  <% if (item.status === 'Pending') { %>
+    <% const isCancelItemOpen = (typeof activeModal !== 'undefined' && activeModal === 'cancel-item' && typeof activeItemId !== 'undefined' && activeItemId == item._id); %>
+    <div id="cancel-item-modal-<%= item._id %>" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 <%= isCancelItemOpen ? '' : 'hidden' %> flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <h3 class="font-playfair text-lg font-bold text-slate-900 mb-2">Cancel Product</h3>
+        <p class="text-xs text-slate-500 mb-4">Request cancellation for "<%= item.productName %>"?</p>
+
+        <form action="/orders/<%= order.orderId %>/cancel-item/<%= item._id %>" method="POST">
+          <input type="hidden" name="modalType" value="cancel-item">
+          <input type="hidden" name="itemId" value="<%= item._id %>">
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-slate-700 mb-2">Select Reason <span class="text-rose-500">*</span></label>
+            <div class="space-y-2">
+              <% (cancellationReasons || []).forEach((rOpt, idx) => { %>
+                <% const isChecked = (isCancelItemOpen && typeof oldInput !== 'undefined' && oldInput.reasonOption) ? (oldInput.reasonOption === rOpt) : (idx === 0); %>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="radio" name="reasonOption" value="<%= rOpt %>" <%= isChecked ? 'checked' : '' %>
+                    onchange="toggleCustomArea(this, 'cancel-item-custom-area-<%= item._id %>')" class="text-[#7C6AD8] focus:ring-[#7C6AD8]">
+                  <%= rOpt %>
+                </label>
+              <% }) %>
+            </div>
+            <% if (isCancelItemOpen && getError('reasonOption')) { %>
+              <p class="text-xs text-rose-500 font-semibold mt-1.5">• <%= getError('reasonOption').msg %></p>
+            <% } %>
+          </div>
+
+          <% const showCancelItemCustom = isCancelItemOpen && ((typeof oldInput !== 'undefined' && oldInput.reasonOption === 'Other') || getError('customReason')); %>
+          <div id="cancel-item-custom-area-<%= item._id %>" class="mb-4 <%= showCancelItemCustom ? '' : 'hidden' %>">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Please specify your reason <span class="text-rose-500">*</span></label>
+            <textarea name="customReason" rows="2" class="w-full p-3 rounded-xl border <%= (isCancelItemOpen && getError('customReason')) ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200' %> text-xs outline-none focus:border-[#7C6AD8]"><%= (isCancelItemOpen && typeof oldInput !== 'undefined' && oldInput.customReason) ? oldInput.customReason : '' %></textarea>
+            <% if (isCancelItemOpen && getError('customReason')) { %>
+              <p class="text-xs text-rose-500 font-semibold mt-1">• <%= getError('customReason').msg %></p>
+            <% } %>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" onclick="closeModal('cancel-item-modal-<%= item._id %>')" class="px-4 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-xl">Cancel</button>
+            <button type="submit" class="px-5 py-2 bg-rose-600 text-white text-xs font-semibold rounded-xl">Submit Cancellation</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (item.status === 'Delivered') { %>
+    <% const isReturnItemOpen = (typeof activeModal !== 'undefined' && activeModal === 'return-item' && typeof activeItemId !== 'undefined' && activeItemId == item._id); %>
+    <div id="return-item-modal-<%= item._id %>" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 <%= isReturnItemOpen ? '' : 'hidden' %> flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <h3 class="font-playfair text-lg font-bold text-slate-900 mb-2">Return Product</h3>
+        <p class="text-xs text-slate-500 mb-4">Request return for "<%= item.productName %>"?</p>
+
+        <form action="/orders/<%= order.orderId %>/return-item/<%= item._id %>" method="POST">
+          <input type="hidden" name="modalType" value="return-item">
+          <input type="hidden" name="itemId" value="<%= item._id %>">
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-slate-700 mb-2">Select Reason <span class="text-rose-500">*</span></label>
+            <div class="space-y-2">
+              <% (returnReasons || []).forEach((rOpt, idx) => { %>
+                <% const isChecked = (isReturnItemOpen && typeof oldInput !== 'undefined' && oldInput.reasonOption) ? (oldInput.reasonOption === rOpt) : (idx === 0); %>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="radio" name="reasonOption" value="<%= rOpt %>" <%= isChecked ? 'checked' : '' %>
+                    onchange="toggleCustomArea(this, 'return-item-custom-area-<%= item._id %>')" class="text-[#7C6AD8] focus:ring-[#7C6AD8]">
+                  <%= rOpt %>
+                </label>
+              <% }) %>
+            </div>
+            <% if (isReturnItemOpen && getError('reasonOption')) { %>
+              <p class="text-xs text-rose-500 font-semibold mt-1.5">• <%= getError('reasonOption').msg %></p>
+            <% } %>
+          </div>
+
+          <% const showReturnItemCustom = isReturnItemOpen && ((typeof oldInput !== 'undefined' && oldInput.reasonOption === 'Other') || getError('customReason')); %>
+          <div id="return-item-custom-area-<%= item._id %>" class="mb-4 <%= showReturnItemCustom ? '' : 'hidden' %>">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Please specify your reason <span class="text-rose-500">*</span></label>
+            <textarea name="customReason" rows="2" class="w-full p-3 rounded-xl border <%= (isReturnItemOpen && getError('customReason')) ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200' %> text-xs outline-none focus:border-[#7C6AD8]"><%= (isReturnItemOpen && typeof oldInput !== 'undefined' && oldInput.customReason) ? oldInput.customReason : '' %></textarea>
+            <% if (isReturnItemOpen && getError('customReason')) { %>
+              <p class="text-xs text-rose-500 font-semibold mt-1">• <%= getError('customReason').msg %></p>
+            <% } %>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" onclick="closeModal('return-item-modal-<%= item._id %>')" class="px-4 py-2 bg-slate-100 text-slate-600 text-xs font-semibold rounded-xl">Cancel</button>
+            <button type="submit" class="px-5 py-2 bg-amber-600 text-white text-xs font-semibold rounded-xl">Submit Return</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  <% } %>
+<% }) %>
+
+<script>
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  }
+
+  function toggleCustomArea(radio, targetId) {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    if (radio.value === 'Other') {
+      target.classList.remove('hidden');
+    } else {
+      target.classList.add('hidden');
+    }
+  }
+</script>

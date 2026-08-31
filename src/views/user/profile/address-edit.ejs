@@ -1,6 +1,6 @@
 <%#
   /address/edit/:id — Standalone Edit Address Page
-  No sidebar. Large centered form pre-filled with existing address data.
+  Supports from=checkout parameter to return seamlessly.
 %>
 
 <div class="min-h-screen bg-[#F6F3FF]">
@@ -13,7 +13,11 @@
         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
         </svg>
-        <a href="/address" class="hover:text-[#7C6AD8] transition-colors">My Addresses</a>
+        <% if (typeof from !== 'undefined' && from === 'checkout') { %>
+          <a href="/checkout" class="hover:text-[#7C6AD8] transition-colors">Checkout</a>
+        <% } else { %>
+          <a href="/address" class="hover:text-[#7C6AD8] transition-colors">My Addresses</a>
+        <% } %>
         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
         </svg>
@@ -27,11 +31,19 @@
   <%# ── Main Content ── %>
   <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
-    <%# Flash error (Moved to global layout) %>
+    <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+      <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0 1 16 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+        </svg>
+        <span><%= error_msg %></span>
+      </div>
+    <% } %>
 
     <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] overflow-hidden">
 
-      <form action="/address/edit/<%= address._id %>" method="POST" id="edit-address-form" novalidate>
+      <form action="/address/edit/<%= address._id %><%= typeof from !== 'undefined' && from ? '?from=' + from : '' %>" method="POST" id="edit-address-form">
+        <input type="hidden" name="from" value="<%= typeof from !== 'undefined' ? from : '' %>">
 
 <%
 const getError = (field) => {
@@ -55,8 +67,6 @@ const getError = (field) => {
                 class="input-field <%= getError('fullName') ? 'error' : '' %>">
               <% if(getError('fullName')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('fullName').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -71,8 +81,6 @@ const getError = (field) => {
                 class="input-field <%= getError('phone') ? 'error' : '' %>">
               <% if(getError('phone')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('phone').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -104,8 +112,6 @@ const getError = (field) => {
               </div>
               <% if(getError('pincode')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('pincode').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
               <p id="pincodeMsg" class="text-xs mt-1 hidden"></p>
             </div>
@@ -129,8 +135,6 @@ const getError = (field) => {
                 class="input-field <%= getError('house') ? 'error' : '' %>">
               <% if(getError('house')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('house').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -145,8 +149,6 @@ const getError = (field) => {
                 class="input-field <%= getError('street') ? 'error' : '' %>">
               <% if(getError('street')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('street').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -161,8 +163,6 @@ const getError = (field) => {
                 class="input-field <%= getError('landmark') ? 'error' : '' %>">
               <% if(getError('landmark')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('landmark').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -177,8 +177,6 @@ const getError = (field) => {
                 class="input-field <%= getError('city') ? 'error' : '' %>">
               <% if(getError('city')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('city').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -190,12 +188,10 @@ const getError = (field) => {
               </label>
               <input type="text" name="district" id="district"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.district ? oldInput.district : address.district %>"
-                placeholder="Auto-filled from PIN code"
-                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed <%= getError('district') ? 'error' : '' %>" readonly>
+                placeholder="District name"
+                class="input-field <%= getError('district') ? 'error' : '' %>">
               <% if(getError('district')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('district').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -205,17 +201,12 @@ const getError = (field) => {
                 State <span class="text-rose-400">*</span>
                 <span id="stateBadge" class="ml-1 text-[10px] font-bold text-[#7C6AD8] bg-[#F6F3FF] px-1.5 py-0.5 rounded-full <%= address.state ? '' : 'hidden' %>">Auto-filled</span>
               </label>
-              <%# Readonly display input %>
-              <input type="text" id="stateDisplay"
+              <input type="text" name="state" id="state"
                 value="<%= typeof oldInput !== 'undefined' && oldInput.state ? oldInput.state : (address.state || '') %>"
-                placeholder="Auto-filled from PIN code"
-                class="input-field bg-slate-50 text-slate-500 cursor-not-allowed <%= getError('state') ? 'error' : '' %>" readonly>
-              <%# Hidden input carries the value for form submission %>
-              <input type="hidden" name="state" id="state" value="<%= typeof oldInput !== 'undefined' && oldInput.state ? oldInput.state : (address.state || '') %>">
+                placeholder="State name"
+                class="input-field <%= getError('state') ? 'error' : '' %>">
               <% if(getError('state')) { %>
                 <p class="field-error text-xs text-rose-500 mt-1"><%= getError('state').msg %></p>
-              <% } else { %>
-                <p class="field-error hidden text-xs text-rose-500 mt-1"></p>
               <% } %>
             </div>
 
@@ -273,7 +264,7 @@ const getError = (field) => {
 
         <%# Actions %>
         <div class="px-8 py-6 flex flex-col sm:flex-row justify-end gap-3 bg-slate-50/60">
-          <a href="/address"
+          <a href="<%= typeof from !== 'undefined' && from === 'checkout' ? '/checkout' : '/address' %>"
             class="px-7 py-3 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-white hover:shadow-sm transition-all text-center">
             Cancel
           </a>
@@ -311,7 +302,7 @@ const getError = (field) => {
 </style>
 
 <script>
-  // ── Address Type toggle ──────────────────────────
+  // Address Type toggle
   document.querySelectorAll('.addr-type-radio').forEach(function(radio) {
     radio.addEventListener('change', function() {
       document.querySelectorAll('.addr-type-btn').forEach(function(btn) {
@@ -322,14 +313,13 @@ const getError = (field) => {
     });
   });
 
-  // ── Pincode Auto-fill ────────────────────────────
+  // Pincode Auto-fill helper
   var pincodeInput  = document.getElementById('pincode');
   var pincodeStatus = document.getElementById('pincodeStatus');
   var pincodeMsg    = document.getElementById('pincodeMsg');
   var districtInput = document.getElementById('district');
   var districtBadge = document.getElementById('districtBadge');
-  var stateDisplay  = document.getElementById('stateDisplay');
-  var stateHidden   = document.getElementById('state');
+  var stateInput    = document.getElementById('state');
   var stateBadge    = document.getElementById('stateBadge');
 
   var pincodeTimer = null;
@@ -354,18 +344,9 @@ const getError = (field) => {
     }
   }
 
-  function clearLocationFields() {
-    districtInput.value = '';
-    districtBadge.classList.add('hidden');
-    stateDisplay.value  = '';
-    stateHidden.value   = '';
-    stateBadge.classList.add('hidden');
-  }
-
   async function fetchPincodeData(pin) {
     setStatus('Fetching location...', 'text-slate-400');
     setPincodeMsg('', '');
-    clearLocationFields();
 
     try {
       var res  = await fetch('https://api.postalpincode.in/pincode/' + pin);
@@ -374,7 +355,6 @@ const getError = (field) => {
       if (!data || !data[0] || data[0].Status === 'Error' || !data[0].PostOffice || data[0].PostOffice.length === 0) {
         setStatus('', '');
         setPincodeMsg('Invalid pincode.', 'text-rose-500');
-        clearLocationFields();
         return;
       }
 
@@ -382,133 +362,30 @@ const getError = (field) => {
       var district   = postOffice.District || '';
       var state      = postOffice.State    || '';
 
-      districtInput.value = district;
-      districtBadge.classList.remove('hidden');
-      stateDisplay.value  = state;
-      stateHidden.value   = state;
-      stateBadge.classList.remove('hidden');
+      if (districtInput) districtInput.value = district;
+      if (districtBadge) districtBadge.classList.remove('hidden');
+      if (stateInput) stateInput.value = state;
+      if (stateBadge) stateBadge.classList.remove('hidden');
 
       setStatus('', '');
       setPincodeMsg('Location found.', 'text-emerald-600');
     } catch (err) {
       setStatus('', '');
-      setPincodeMsg('Unable to fetch address details.', 'text-rose-500');
-      clearLocationFields();
+      setPincodeMsg('Unable to fetch location details.', 'text-rose-500');
     }
   }
 
-  pincodeInput.addEventListener('input', function() {
-    var val = pincodeInput.value.replace(/\D/g, '');
-    pincodeInput.value = val;
+  if (pincodeInput) {
+    pincodeInput.addEventListener('input', function() {
+      var val = pincodeInput.value.replace(/\D/g, '');
+      pincodeInput.value = val;
 
-    clearTimeout(pincodeTimer);
-    setPincodeMsg('', '');
-    setStatus('', '');
-
-    if (val.length === 6) {
-      pincodeTimer = setTimeout(function() {
-        fetchPincodeData(val);
-      }, 300);
-    } else if (val.length > 0 && val.length < 6) {
-      clearLocationFields();
-    } else if (val.length === 0) {
-      clearLocationFields();
-    }
-  });
-
-  // ── Client-side Validation ───────────────────────
-  function showError(fieldId, msg) {
-    var field = document.getElementById(fieldId);
-    if (!field) return;
-    var errEl = field.closest('div').querySelector('.field-error');
-    field.classList.add('error');
-    if (errEl) {
-      errEl.textContent = msg;
-      errEl.classList.remove('hidden');
-    }
+      clearTimeout(pincodeTimer);
+      if (val.length === 6) {
+        pincodeTimer = setTimeout(function() {
+          fetchPincodeData(val);
+        }, 300);
+      }
+    });
   }
-
-  function clearError(fieldId) {
-    var field = document.getElementById(fieldId);
-    if (!field) return;
-    var errEl = field.closest('div').querySelector('.field-error');
-    field.classList.remove('error');
-    if (errEl) errEl.classList.add('hidden');
-  }
-
-  ['fullName','phone','pincode','house','street','landmark','city'].forEach(function(id) {
-    var el = document.getElementById(id);
-    if (el) el.addEventListener('input', function() { clearError(id); });
-  });
-
-  document.getElementById('edit-address-form').addEventListener('submit', function(e) {
-    var valid = true;
-
-    var fullName = document.getElementById('fullName').value.trim();
-    var phone    = document.getElementById('phone').value.trim();
-    var pincode  = document.getElementById('pincode').value.trim();
-    var house    = document.getElementById('house').value.trim();
-    var street   = document.getElementById('street').value.trim();
-    var city     = document.getElementById('city').value.trim();
-    var district = document.getElementById('district').value.trim();
-    var state    = document.getElementById('state').value.trim();
-    var landmark = document.getElementById('landmark') ? document.getElementById('landmark').value.trim() : '';
-
-    var hasAlphaNum = /[a-zA-Z0-9]/;
-
-    if (!fullName || fullName.length < 2) {
-      showError('fullName', 'Please enter a valid full name (min 2 characters).');
-      valid = false;
-    } else if (!hasAlphaNum.test(fullName)) {
-      showError('fullName', 'This field cannot contain only special characters.');
-      valid = false;
-    }
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      showError('phone', 'Enter a valid 10-digit Indian mobile number.');
-      valid = false;
-    }
-    if (!/^\d{6}$/.test(pincode)) {
-      showError('pincode', 'Enter a valid 6-digit PIN code.');
-      valid = false;
-    }
-    if (!house) {
-      showError('house', 'House / Building name is required.');
-      valid = false;
-    } else if (!hasAlphaNum.test(house)) {
-      showError('house', 'This field cannot contain only special characters.');
-      valid = false;
-    }
-    if (!street) {
-      showError('street', 'Street / Road / Area is required.');
-      valid = false;
-    } else if (!hasAlphaNum.test(street)) {
-      showError('street', 'This field cannot contain only special characters.');
-      valid = false;
-    }
-    if (landmark && !hasAlphaNum.test(landmark)) {
-      showError('landmark', 'This field cannot contain only special characters.');
-      valid = false;
-    }
-    if (!city) {
-      showError('city', 'City is required.');
-      valid = false;
-    } else if (!hasAlphaNum.test(city)) {
-      showError('city', 'This field cannot contain only special characters.');
-      valid = false;
-    }
-    if (!district) {
-      showError('district', 'Please enter a valid 6-digit PIN code to auto-fill District.');
-      valid = false;
-    }
-    if (!state) {
-      showError('stateDisplay', 'Please enter a valid 6-digit PIN code to auto-fill State.');
-      valid = false;
-    }
-
-    if (!valid) {
-      e.preventDefault();
-      var firstErr = document.querySelector('.input-field.error');
-      if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  });
 </script>

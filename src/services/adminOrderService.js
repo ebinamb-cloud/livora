@@ -1,0 +1,467 @@
+const Order = require('../models/Order');
+const User = require('../models/User');
+const Product = require('../models/Product');
+const AppError = require('../utils/AppError');
+const { ORDER_STATUS, RETURN_STATUS, RETURN_TRANSITIONS, REQUEST_STATUS } = require('../constants/orderStatus');
+const { calculateOrderStatus, restoreProductVariantStock, deductProductVariantStock } = require('./orderService');
+const mongoose = require('mongoose');
+
+const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+
+const SORT_MAP = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  amount_asc: { totalAmount: 1 },
+  amount_desc: { totalAmount: -1 },
+  id_asc: { orderId: 1 },
+  id_desc: { orderId: -1 }
+};
+
+/**
+ * Fetch paginated & filtered orders for Admin
+ */
+exports.getAdminOrders = async ({ search = '', sort = 'newest', status = 'all', page = 1, limit = 10 }) => {
+  const skip = (page - 1) * limit;
+  const query = {};
+
+  if (status && status !== 'all') {
+    query.$or = [
+      { orderStatus: status },
+      { 'items.status': status },
+      { 'items.returnStatus': status }
+    ];
+  }
+
+  if (search && search.trim().length > 0) {
+    const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
+    
+    // Search matching users
+    const matchingUsers = await User.find({
+      $or: [{ name: searchRegex }, { email: searchRegex }, { phone: searchRegex }]
+    }).select('_id');
+
+    const userIds = matchingUsers.map((u) => u._id);
+
+    const searchConditions = [
+      { orderId: searchRegex },
+      { user: { $in: userIds } },
+      { 'shippingAddress.fullName': searchRegex },
+      { 'shippingAddress.phone': searchRegex }
+    ];
+
+    if (query.$or) {
+      query.$and = [{ $or: query.$or }, { $or: searchConditions }];
+      delete query.$or;
+    } else {
+      query.$or = searchConditions;
+    }
+  }
+
+  const sortObj = SORT_MAP[sort] || SORT_MAP.newest;
+
+  const totalOrders = await Order.countDocuments(query);
+  const totalPages = Math.ceil(totalOrders / limit) || 1;
+
+  const orders = await Order.find(query)
+    .populate('user', 'name email phone')
+    .sort(sortObj)
+    .skip(skip)
+    .limit(limit);
+
+  return {
+    orders,
+    totalOrders,
+    totalPages,
+    currentPage: page,
+    limit
+  };
+};
+
+/**
+ * Fetch single order by Order ID or ObjectId for Admin
+ */
+exports.getAdminOrderById = async (identifier, shouldPopulate = true) => {
+  let query = {};
+
+  if (mongoose.Types.ObjectId.isValid(identifier)) {
+    query.$or = [{ _id: identifier }, { orderId: identifier }];
+  } else {
+    query.orderId = identifier;
+  }
+
+  let orderQuery = Order.findOne(query);
+  if (shouldPopulate) {
+    orderQuery = orderQuery
+      .populate('user', 'name email phone')
+      .populate('items.product', 'name price images');
+  }
+
+  const order = await orderQuery;
+  if (!order) {
+    throw new AppError('Order not found.', 404);
+  }
+
+  return order;
+};
+
+/**
+ * Check if the return/exchange period (7 days) for a delivered item has expired
+ */
+exports.isReturnPeriodExpired = (item) => {
+  if (!item || item.status !== ORDER_STATUS.DELIVERED) return false;
+
+  let deliveredDate = item.deliveredAt;
+  if (!deliveredDate && item.statusHistory) {
+    const delEntry = item.statusHistory.find((e) => e.newStatus === ORDER_STATUS.DELIVERED);
+    if (delEntry) deliveredDate = delEntry.changedAt;
+  }
+  if (!deliveredDate) return false;
+
+  const expiryDate = new Date(deliveredDate);
+  expiryDate.setDate(expiryDate.getDate() + 7);
+
+  return new Date() > expiryDate;
+};
+
+/**
+ * Update Individual Item Status
+ */
+exports.updateAdminItemStatus = async (identifier, itemId, newStatus) => {
+  const order = await exports.getAdminOrderById(identifier, false);
+
+  const allowedStatuses = Object.values(ORDER_STATUS);
+  if (!allowedStatuses.includes(newStatus)) {
+    throw new AppError('Invalid order status value.', 400);
+  }
+
+  let item = order.items.id(itemId);
+  if (!item && itemId) {
+    const idStr = itemId.toString();
+    item = order.items.find(
+      (i) => (i._id && i._id.toString() === idStr) ||
+             (i.product && (i.product.toString() === idStr || (i.product._id && i.product._id.toString() === idStr)))
+    );
+  }
+  if (!item && order.items && order.items.length > 0) {
+    item = order.items[0];
+  }
+
+  if (!item) {
+    throw new AppError('Order item not found.', 404);
+  }
+
+  const oldStatus = item.status;
+  item.status = newStatus;
+
+  if (newStatus === ORDER_STATUS.CANCELLED) {
+    if (!item.cancelRequest) item.cancelRequest = { requested: false };
+    item.cancelRequest.status = REQUEST_STATUS.APPROVED;
+    item.cancellationReason = item.cancelRequest.reason || 'Cancelled by Admin';
+    item.cancelledAt = new Date();
+    try {
+      await restoreProductVariantStock(
+        item.product ? (item.product._id || item.product) : null,
+        item.color,
+        item.size,
+        item.fabric,
+        item.quantity
+      );
+    } catch (err) {
+      console.error('Non-fatal stock restoration warning:', err.message);
+    }
+  }
+
+  if (newStatus === ORDER_STATUS.DELIVERED && !item.deliveredAt) {
+    item.deliveredAt = new Date();
+  }
+
+  if (!item.statusHistory) item.statusHistory = [];
+  item.statusHistory.push({
+    previousStatus: oldStatus,
+    newStatus: newStatus,
+    changedAt: new Date(),
+    undone: false
+  });
+
+  order.markModified('items');
+  order.orderStatus = calculateOrderStatus(order.items);
+  if (order.orderStatus === ORDER_STATUS.DELIVERED) {
+    order.paymentStatus = 'Paid';
+  }
+
+  await order.save();
+  return order;
+};
+
+/**
+ * Update Overall Order Status (Applies to all non-final items)
+ */
+exports.updateOrderStatus = async (identifier, newStatus) => {
+  const order = await exports.getAdminOrderById(identifier);
+
+  const allowedStatuses = Object.values(ORDER_STATUS);
+  if (!allowedStatuses.includes(newStatus)) {
+    throw new AppError('Invalid order status value.', 400);
+  }
+
+  const statusDate = new Date();
+
+  for (const item of order.items) {
+    if (item.status !== ORDER_STATUS.CANCELLED && item.status !== ORDER_STATUS.RETURNED && item.status !== ORDER_STATUS.DELIVERED) {
+      const oldStatus = item.status;
+      item.status = newStatus;
+
+      if (!item.statusHistory) item.statusHistory = [];
+      item.statusHistory.push({
+        previousStatus: oldStatus,
+        newStatus: newStatus,
+        changedAt: statusDate,
+        undone: false
+      });
+
+      if (newStatus === ORDER_STATUS.CANCELLED) {
+        item.cancellationReason = 'Cancelled by Admin';
+        item.cancelledAt = statusDate;
+        await restoreProductVariantStock(
+          item.product ? (item.product._id || item.product) : null,
+          item.color,
+          item.size,
+          item.fabric,
+          item.quantity
+        );
+      }
+    }
+  }
+
+  order.orderStatus = calculateOrderStatus(order.items);
+  if (order.orderStatus === ORDER_STATUS.DELIVERED) {
+    order.paymentStatus = 'Paid';
+  }
+
+  await order.save();
+  return order;
+};
+
+/**
+ * Admin Approve Cancellation Request
+ */
+exports.approveCancellation = async (identifier, itemId) => {
+  const order = await exports.getAdminOrderById(identifier);
+  const item = order.items.id(itemId);
+
+  if (!item) {
+    throw new AppError('Order item not found.', 404);
+  }
+
+  if (!item.cancelRequest || !item.cancelRequest.requested) {
+    throw new AppError('No cancellation request found for this item.', 400);
+  }
+
+  if (item.cancelRequest.status !== REQUEST_STATUS.PENDING) {
+    throw new AppError(`Cancellation request has already been ${item.cancelRequest.status.toLowerCase()}.`, 400);
+  }
+
+  const oldStatus = item.status;
+  item.cancelRequest.status = REQUEST_STATUS.APPROVED;
+  item.status = ORDER_STATUS.CANCELLED;
+  item.cancellationReason = item.cancelRequest.reason;
+  item.cancelledAt = new Date();
+
+  if (!item.statusHistory) item.statusHistory = [];
+  item.statusHistory.push({
+    previousStatus: oldStatus,
+    newStatus: ORDER_STATUS.CANCELLED,
+    changedAt: new Date(),
+    undone: false
+  });
+
+  // Restore stock exactly once
+  await restoreProductVariantStock(
+    item.product ? (item.product._id || item.product) : null,
+    item.color,
+    item.size,
+    item.fabric,
+    item.quantity
+  );
+
+  order.orderStatus = calculateOrderStatus(order.items);
+  await order.save();
+  return order;
+};
+
+/**
+ * Admin Reject Cancellation Request
+ */
+exports.rejectCancellation = async (identifier, itemId) => {
+  const order = await exports.getAdminOrderById(identifier);
+  const item = order.items.id(itemId);
+
+  if (!item) {
+    throw new AppError('Order item not found.', 404);
+  }
+
+  if (!item.cancelRequest || !item.cancelRequest.requested) {
+    throw new AppError('No cancellation request found for this item.', 400);
+  }
+
+  if (item.cancelRequest.status !== REQUEST_STATUS.PENDING) {
+    throw new AppError(`Cancellation request has already been ${item.cancelRequest.status.toLowerCase()}.`, 400);
+  }
+
+  item.cancelRequest.status = REQUEST_STATUS.REJECTED;
+  await order.save();
+  return order;
+};
+
+/**
+ * Stage 1: Admin Approve Return Request (Sets returnRequest.status to Approved and returnStatus to Return Approved)
+ */
+exports.approveReturn = async (identifier, itemId) => {
+  const order = await exports.getAdminOrderById(identifier);
+  const item = order.items.id(itemId);
+
+  if (!item) {
+    throw new AppError('Order item not found.', 404);
+  }
+
+  if (!item.returnRequest || !item.returnRequest.requested) {
+    throw new AppError('No return request found for this item.', 400);
+  }
+
+  if (item.returnRequest.status !== REQUEST_STATUS.PENDING) {
+    throw new AppError(`Return request has already been ${item.returnRequest.status.toLowerCase()}.`, 400);
+  }
+
+  item.returnRequest.status = REQUEST_STATUS.APPROVED;
+  item.returnStatus = RETURN_STATUS.APPROVED;
+  item.returnReason = item.returnRequest.reason;
+
+  order.markModified('items');
+  order.orderStatus = calculateOrderStatus(order.items);
+  await order.save();
+  return order;
+};
+
+/**
+ * Update Item Return Status (Return Approved -> Pickup Initiated -> Picked Up -> Refund Processed)
+ */
+exports.updateAdminReturnStatus = async (identifier, itemId, newReturnStatus) => {
+  const order = await exports.getAdminOrderById(identifier, false);
+
+  let item = order.items.id(itemId);
+  if (!item && itemId) {
+    const idStr = itemId.toString();
+    item = order.items.find(
+      (i) => (i._id && i._id.toString() === idStr) ||
+             (i.product && (i.product.toString() === idStr || (i.product._id && i.product._id.toString() === idStr)))
+    );
+  }
+  if (!item && order.items && order.items.length > 0) {
+    item = order.items[0];
+  }
+
+  if (!item) {
+    throw new AppError('Order item not found.', 404);
+  }
+
+  const isApprovedReturn =
+    (item.returnRequest && item.returnRequest.status === REQUEST_STATUS.APPROVED) ||
+    (item.returnStatus && item.returnStatus !== RETURN_STATUS.NONE);
+
+  if (!isApprovedReturn) {
+    throw new AppError('This item does not have an approved return request.', 400);
+  }
+
+  if (item.returnStatus === RETURN_STATUS.REFUND_PROCESSED) {
+    throw new AppError('This item has been returned and its status cannot be changed.', 400);
+  }
+
+  if (item.returnStatus === newReturnStatus) {
+    return order;
+  }
+
+  const currentReturnStatus =
+    !item.returnStatus || item.returnStatus === RETURN_STATUS.NONE
+      ? RETURN_STATUS.APPROVED
+      : item.returnStatus;
+
+  const validReturnStatuses = [
+    RETURN_STATUS.APPROVED,
+    RETURN_STATUS.PICKUP_INITIATED,
+    RETURN_STATUS.PICKED_UP,
+    RETURN_STATUS.REFUND_PROCESSED
+  ];
+
+  if (!validReturnStatuses.includes(newReturnStatus)) {
+    throw new AppError('Invalid return status value.', 400);
+  }
+
+  item.returnStatus = newReturnStatus;
+
+  if (newReturnStatus === RETURN_STATUS.REFUND_PROCESSED) {
+    item.returnedAt = new Date();
+    try {
+      await restoreProductVariantStock(
+        item.product ? (item.product._id || item.product) : null,
+        item.color,
+        item.size,
+        item.fabric,
+        item.quantity
+      );
+    } catch (stockErr) {
+      console.error('Non-fatal stock restoration warning:', stockErr.message);
+    }
+  }
+
+  order.markModified('items');
+  order.orderStatus = calculateOrderStatus(order.items);
+  await order.save();
+  return order;
+};
+
+/**
+ * Admin Reject Return Request
+ */
+exports.rejectReturn = async (identifier, itemId) => {
+  const order = await exports.getAdminOrderById(identifier);
+  const item = order.items.id(itemId);
+
+  if (!item) {
+    throw new AppError('Order item not found.', 404);
+  }
+
+  if (!item.returnRequest || !item.returnRequest.requested) {
+    throw new AppError('No return request found for this item.', 400);
+  }
+
+  if (item.returnRequest.status !== REQUEST_STATUS.PENDING) {
+    throw new AppError(`Return request has already been ${item.returnRequest.status.toLowerCase()}.`, 400);
+  }
+
+  item.returnRequest.status = REQUEST_STATUS.REJECTED;
+  await order.save();
+  return order;
+};
+
+/**
+ * Fetch pending cancellation and return requests
+ */
+exports.getPendingRequests = async (type = 'all') => {
+  let query = {};
+  if (type === 'cancellation') {
+    query['items.cancelRequest.status'] = REQUEST_STATUS.PENDING;
+  } else if (type === 'return') {
+    query['items.returnRequest.status'] = REQUEST_STATUS.PENDING;
+  } else {
+    query.$or = [
+      { 'items.cancelRequest.status': REQUEST_STATUS.PENDING },
+      { 'items.returnRequest.status': REQUEST_STATUS.PENDING }
+    ];
+  }
+
+  const orders = await Order.find(query)
+    .populate('user', 'name email phone')
+    .sort({ updatedAt: -1 });
+
+  return orders;
+};

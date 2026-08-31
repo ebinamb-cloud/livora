@@ -1,0 +1,382 @@
+<%# Admin Order Management Listing — Livora %>
+
+<%
+  const _sortLabels = {
+    newest:      'Newest First',
+    oldest:      'Oldest First',
+    amount_desc: 'Amount: High → Low',
+    amount_asc:  'Amount: Low → High',
+    id_asc:      'Order ID (A-Z)',
+    id_desc:     'Order ID (Z-A)'
+  };
+%>
+
+<div class="space-y-6 animate-fade-in">
+
+  <%# Page Header %>
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-['Playfair_Display'] text-3xl font-normal text-slate-900">
+        Order Management
+      </h1>
+      <p class="text-sm text-slate-500 mt-1">View, track, filter, and manage customer orders.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/admin/orders/cancellation-requests" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition shadow-sm">
+        Cancellation Requests
+      </a>
+      <a href="/admin/orders/return-requests" class="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition shadow-sm">
+        Return Requests
+      </a>
+    </div>
+  </div>
+
+  <%# Flash Messages %>
+  <% if (typeof success_msg !== 'undefined' && success_msg) { %>
+    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+      <svg class="w-5 h-5 flex-shrink-0 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
+      </svg>
+      <span><%= success_msg %></span>
+    </div>
+  <% } %>
+
+  <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+      <svg class="w-5 h-5 flex-shrink-0 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0 1 16 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+      </svg>
+      <span><%= error_msg %></span>
+    </div>
+  <% } %>
+
+  <%# Search, Filter & Sort Form Card %>
+  <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+    <form id="search-form" action="/admin/orders" method="GET">
+      <input type="hidden" name="sort" value="<%= sort %>">
+      <input type="hidden" name="status" value="<%= status %>">
+      <input type="hidden" name="page" value="1">
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <%# Search input %>
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-slate-400">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            name="search"
+            id="search-input"
+            value="<%= search %>"
+            placeholder="Search by Order ID, customer name, or email..."
+            autocomplete="off"
+            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 focus:border-[#7C6AD8]/50 focus:bg-white hover:border-slate-300 transition duration-200"
+          >
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="submit" class="px-5 py-3 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 hover:shadow-[#7C6AD8]/30 transition duration-200 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            Search
+          </button>
+          <% if (search || status !== 'all' || sort !== 'newest') { %>
+            <a href="/admin/orders" class="px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-500 rounded-xl text-sm font-semibold transition duration-200 flex items-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Clear
+            </a>
+          <% } %>
+        </div>
+      </div>
+    </form>
+
+    <%# Sub-toolbar for Filters & Sort %>
+    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <p class="text-sm text-slate-500">
+        Showing <span class="font-semibold text-slate-800"><%= orders.length %></span>
+        of <span class="font-semibold text-slate-800"><%= totalOrders %></span> orders
+        <% if (search) { %><span class="text-[#7C6AD8] font-medium"> — "<%= search %>"</span><% } %>
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <%# Status Filter Dropdown %>
+        <select onchange="window.location.href='/admin/orders?search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=' + this.value + '&page=1'"
+          class="px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 transition duration-200 cursor-pointer">
+          <option value="all" <%= status === 'all' ? 'selected' : '' %>>All Order Statuses</option>
+          <option value="Pending" <%= status === 'Pending' ? 'selected' : '' %>>Pending</option>
+          <option value="Shipped" <%= status === 'Shipped' ? 'selected' : '' %>>Shipped</option>
+          <option value="Out for Delivery" <%= status === 'Out for Delivery' ? 'selected' : '' %>>Out for Delivery</option>
+          <option value="Delivered" <%= status === 'Delivered' ? 'selected' : '' %>>Delivered</option>
+          <option value="Cancelled" <%= status === 'Cancelled' ? 'selected' : '' %>>Cancelled</option>
+          <option value="Return Approved" <%= status === 'Return Approved' ? 'selected' : '' %>>Return Approved</option>
+          <option value="Pickup Initiated" <%= status === 'Pickup Initiated' ? 'selected' : '' %>>Pickup Initiated</option>
+          <option value="Picked Up" <%= status === 'Picked Up' ? 'selected' : '' %>>Picked Up</option>
+          <option value="Refund Processed" <%= status === 'Refund Processed' ? 'selected' : '' %>>Refund Processed</option>
+        </select>
+
+        <%# Sort Dropdown %>
+        <div class="relative inline-block text-left sort-dropdown-container">
+          <button type="button" onclick="toggleSortDropdown()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl text-sm font-medium shadow-sm transition duration-200 whitespace-nowrap">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-slate-400 shrink-0">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+            </svg>
+            <span class="text-slate-400 font-normal">Sort:</span>
+            <span class="font-semibold text-slate-800"><%= _sortLabels[sort] || 'Newest First' %></span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400 transition-transform duration-200" id="sort-chevron">
+              <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+            </svg>
+          </button>
+
+          <div id="sort-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-100 shadow-xl z-30 py-1.5 origin-top-right transform scale-95 opacity-0 transition-all duration-150">
+            <%
+              const _sortOpts = [
+                { label: 'Newest First',         value: 'newest'      },
+                { label: 'Oldest First',         value: 'oldest'      },
+                { label: 'Amount: High → Low',   value: 'amount_desc' },
+                { label: 'Amount: Low → High',   value: 'amount_asc'  },
+                { label: 'Order ID (A-Z)',       value: 'id_asc'      },
+                { label: 'Order ID (Z-A)',       value: 'id_desc'     }
+              ];
+              _sortOpts.forEach(opt => {
+                const active = sort === opt.value;
+            %>
+              <a href="/admin/orders?search=<%= encodeURIComponent(search || '') %>&sort=<%= opt.value %>&status=<%= status %>&page=1"
+                 class="flex items-center justify-between px-4 py-2.5 text-sm transition duration-150 <%= active ? 'bg-[#F6F3FF] text-[#7C6AD8] font-bold' : 'text-slate-600 hover:text-[#7C6AD8] hover:bg-[#F6F3FF]/60' %>">
+                <span><%= opt.label %></span>
+                <% if (active) { %>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-[#7C6AD8]">
+                    <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                  </svg>
+                <% } %>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# Orders Table Container %>
+  <div id="orders-table-container" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400 font-bold">
+            <th class="px-6 py-4 text-center w-16">No.</th>
+            <th class="px-6 py-4">Order ID</th>
+            <th class="px-6 py-4">Date</th>
+            <th class="px-6 py-4">Customer Details</th>
+            <th class="px-6 py-4 text-right">Total Amount</th>
+            <th class="px-6 py-4 text-center">Status</th>
+            <th class="px-6 py-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% if (!orders || orders.length === 0) { %>
+            <tr>
+              <td colspan="7" class="px-6 py-20 text-center">
+                <div class="flex flex-col items-center">
+                  <div class="w-20 h-20 bg-[#F6F3FF] rounded-full flex items-center justify-center mb-4 text-[#7C6AD8]/60">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.2" stroke="currentColor" class="w-10 h-10">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"/>
+                    </svg>
+                  </div>
+                  <h3 class="text-base font-semibold text-slate-700 mb-1">No orders found</h3>
+                  <p class="text-sm text-slate-400 mb-4">Try a different search query or clear your active filters.</p>
+                  <% if (search || status !== 'all' || sort !== 'newest') { %>
+                    <a href="/admin/orders" class="px-5 py-2.5 bg-[#F6F3FF] hover:bg-[#7C6AD8] text-[#7C6AD8] hover:text-white rounded-xl text-sm font-semibold transition duration-200">
+                      Clear Filters & Search
+                    </a>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% } else { %>
+            <% orders.forEach((order, idx) => { %>
+              <% const serialNum = (currentPage - 1) * 10 + idx + 1; %>
+              <tr class="hover:bg-slate-50/50 transition duration-150">
+                
+                <%# Serial Number %>
+                <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-semibold text-slate-500">
+                  <%= serialNum %>
+                </td>
+
+                <%# Order ID %>
+                <td class="px-6 py-4 whitespace-nowrap font-mono font-bold text-slate-900 text-sm">
+                  <%= order.orderId %>
+                </td>
+
+                <%# Date %>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-medium">
+                  <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %>
+                </td>
+
+                <%# User Details %>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-800"><%= order.shippingAddress.fullName || (order.user ? order.user.name : 'Customer') %></p>
+                    <p class="text-xs text-slate-400"><%= order.user ? order.user.email : '-' %></p>
+                    <p class="text-xs text-slate-500 font-medium">Ph: <%= order.shippingAddress.phone %></p>
+                  </div>
+                </td>
+
+                <%# Total Amount %>
+                <td class="px-6 py-4 whitespace-nowrap text-right font-bold text-slate-900 text-sm">
+                  ₹<%= order.totalAmount.toLocaleString('en-IN') %>
+                </td>
+
+                <%# Status Badge %>
+                <td class="px-6 py-4 whitespace-nowrap text-center">
+                  <% 
+                    let statusBg = 'bg-blue-50 text-blue-700 border-blue-100';
+                    if (order.orderStatus === 'Delivered') statusBg = 'bg-emerald-50 text-emerald-700 border-emerald-100';
+                    else if (order.orderStatus === 'Cancelled') statusBg = 'bg-rose-50 text-rose-700 border-rose-100';
+                    else if (order.orderStatus === 'Returned') statusBg = 'bg-slate-100 text-slate-700 border-slate-200';
+                    else if (order.orderStatus === 'Out for Delivery') statusBg = 'bg-amber-50 text-amber-700 border-amber-100';
+                    else if (order.orderStatus === 'Shipped') statusBg = 'bg-purple-50 text-purple-700 border-purple-100';
+                    else if (order.orderStatus === 'Return Approved') statusBg = 'bg-indigo-50 text-indigo-700 border-indigo-100';
+                    else if (order.orderStatus === 'Pickup Initiated') statusBg = 'bg-purple-50 text-purple-700 border-purple-100';
+                    else if (order.orderStatus === 'Picked Up') statusBg = 'bg-indigo-50 text-indigo-700 border-indigo-100';
+                    else if (order.orderStatus === 'Refund Processed') statusBg = 'bg-teal-50 text-teal-700 border-teal-100';
+                  %>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border <%= statusBg %>">
+                    <%= order.orderStatus %>
+                  </span>
+                </td>
+
+                <%# Actions %>
+                <td class="px-6 py-4 whitespace-nowrap text-right">
+                  <a href="/admin/orders/<%= order.orderId %>"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F6F3FF] text-[#7C6AD8] hover:bg-[#7C6AD8] hover:text-white text-xs font-semibold transition duration-150">
+                    View Details
+                  </a>
+                </td>
+
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <% if (totalPages > 1) { %>
+      <div class="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-sm text-slate-500">
+          Page <span class="font-semibold text-slate-800"><%= currentPage %></span>
+          of <span class="font-semibold text-slate-800"><%= totalPages %></span>
+        </p>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Previous -->
+          <% if (hasPrevious) { %>
+            <a href="/admin/orders?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
+               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </span>
+          <% } %>
+
+          <!-- Page Numbers -->
+          <%
+            const _startPg = Math.max(1, currentPage - 2);
+            const _endPg   = Math.min(totalPages, currentPage + 2);
+          %>
+          <% if (_startPg > 1) { %>
+            <a href="/admin/orders?page=1&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition">1</a>
+            <% if (_startPg > 2) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+          <% } %>
+
+          <% for (let _pg = _startPg; _pg <= _endPg; _pg++) { %>
+            <% if (_pg === currentPage) { %>
+              <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
+            <% } else { %>
+              <a href="/admin/orders?page=<%= _pg %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
+                 class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
+            <% } %>
+          <% } %>
+
+          <% if (_endPg < totalPages) { %>
+            <% if (_endPg < totalPages - 1) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+            <a href="/admin/orders?page=<%= totalPages %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= totalPages %></a>
+          <% } %>
+
+          <!-- Next -->
+          <% if (hasNext) { %>
+            <a href="/admin/orders?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
+               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </span>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<script>
+  /* ── Sort dropdown ── */
+  window.toggleSortDropdown = function () {
+    const menu    = document.getElementById('sort-menu');
+    const chevron = document.getElementById('sort-chevron');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    if (isHidden) {
+      menu.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        menu.classList.remove('scale-95', 'opacity-0');
+        menu.classList.add('scale-100', 'opacity-100');
+      });
+      if (chevron) chevron.classList.add('rotate-180');
+    } else {
+      menu.classList.remove('scale-100', 'opacity-100');
+      menu.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => menu.classList.add('hidden'), 150);
+      if (chevron) chevron.classList.remove('rotate-180');
+    }
+  };
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.sort-dropdown-container')) {
+      const menu    = document.getElementById('sort-menu');
+      const chevron = document.getElementById('sort-chevron');
+      if (menu && !menu.classList.contains('hidden')) {
+        menu.classList.remove('scale-100', 'opacity-100');
+        menu.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => menu.classList.add('hidden'), 150);
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+    }
+  });
+</script>

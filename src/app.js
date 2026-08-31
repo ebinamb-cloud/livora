@@ -20,6 +20,8 @@ const adminRoutes = require('./routes/adminRoutes');
 const shopRoutes = require('./routes/shopRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const wishlistRoutes = require('./routes/wishlistRoutes');
+const checkoutRoutes = require('./routes/checkoutRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -119,14 +121,8 @@ app.use('/wishlist', wishlistRoutes);
 app.use('/profile', profileRoutes);
 app.use('/address', addressRoutes);
 
-// Protected placeholder routes
-app.use(
-  ['/orders', '/checkout'],
-  isAuthenticated,
-  (req, res) => {
-    res.redirect('/home');
-  }
-);
+app.use('/checkout', checkoutRoutes);
+app.use('/orders', orderRoutes);
 
 // ---------------- 404 ----------------
 

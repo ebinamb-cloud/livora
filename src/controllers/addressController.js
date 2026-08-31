@@ -4,6 +4,7 @@ const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 
 exports.getAddAddressPage = (req, res) => {
+  const from = req.query.from || req.body.from || '';
   const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
 
@@ -18,6 +19,7 @@ exports.getAddAddressPage = (req, res) => {
 
   res.render('user/profile/address-new', {
     title: 'Add Address - Livora',
+    from,
     oldInput,
     errors,
     success_msg,
@@ -26,6 +28,7 @@ exports.getAddAddressPage = (req, res) => {
 };
 
 exports.getEditAddressPage = catchAsync(async (req, res, next) => {
+  const from = req.query.from || req.body.from || '';
   const address = await addressService.getAddressById(req.params.id, req.user._id);
   
   const oldInput = req.session.oldInput || {};
@@ -43,6 +46,7 @@ exports.getEditAddressPage = catchAsync(async (req, res, next) => {
   res.render('user/profile/address-edit', {
     title: 'Edit Address - Livora',
     address,
+    from,
     oldInput,
     errors,
     success_msg,
@@ -67,13 +71,15 @@ exports.getAddresses = catchAsync(async (req, res, next) => {
 });
 
 exports.postAddAddress = catchAsync(async (req, res, next) => {
+  const from = req.query.from || req.body.from || '';
   const { fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault } = req.body;
 
   const isValidLocation = await validateAddressWithGoogle(pincode, city, district, state, country);
   if (!isValidLocation) {
     req.session.error_msg = 'The entered address does not match the selected location. Please enter a valid address.';
     req.session.oldInput = req.body;
-    return res.redirect('/address/new');
+    const redirectTarget = from === 'checkout' ? '/address/new?from=checkout' : '/address/new';
+    return res.redirect(redirectTarget);
   }
 
   await addressService.createAddress(req.user._id, {
@@ -81,10 +87,14 @@ exports.postAddAddress = catchAsync(async (req, res, next) => {
   });
 
   req.session.success_msg = 'Address added successfully.';
+  if (from === 'checkout') {
+    return res.redirect('/checkout');
+  }
   res.redirect('/address');
 });
 
 exports.postEditAddress = catchAsync(async (req, res, next) => {
+  const from = req.query.from || req.body.from || '';
   const addressId = req.params.id;
   const { fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault } = req.body;
 
@@ -92,7 +102,8 @@ exports.postEditAddress = catchAsync(async (req, res, next) => {
   if (!isValidLocation) {
     req.session.error_msg = 'The entered address does not match the selected location. Please enter a valid address.';
     req.session.oldInput = req.body;
-    return res.redirect(`/address/edit/${addressId}`);
+    const redirectTarget = from === 'checkout' ? `/address/edit/${addressId}?from=checkout` : `/address/edit/${addressId}`;
+    return res.redirect(redirectTarget);
   }
 
   await addressService.updateAddress(addressId, req.user._id, {
@@ -100,6 +111,9 @@ exports.postEditAddress = catchAsync(async (req, res, next) => {
   });
 
   req.session.success_msg = 'Address updated successfully.';
+  if (from === 'checkout') {
+    return res.redirect('/checkout');
+  }
   res.redirect('/address');
 });
 

@@ -18,7 +18,6 @@ exports.getWishlist = async (req, res) => {
       await wishlist.save();
     }
 
-    // Include all non-null products (unlisted/deleted products will display as unavailable)
     const productsInWishlist = wishlist.products.filter(
       (product) => product !== null
     );

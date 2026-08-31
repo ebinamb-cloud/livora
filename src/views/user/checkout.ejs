@@ -1,0 +1,191 @@
+<%# Checkout Page — Livora %>
+
+<div class="min-h-screen bg-[#F6F3FF] py-10 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto">
+    
+    <%# Page Header %>
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-medium text-[#7C6AD8] uppercase tracking-widest mb-1">Checkout</p>
+        <h1 class="font-playfair text-3xl sm:text-4xl font-bold text-slate-900">Complete Your Order</h1>
+      </div>
+      <a href="/cart" class="inline-flex items-center gap-2 text-sm font-semibold text-[#7C6AD8] hover:text-[#6853C3] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+        </svg>
+        Return to Shopping Cart
+      </a>
+    </div>
+
+    <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+      <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+        <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0 1 16 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+        </svg>
+        <span><%= error_msg %></span>
+      </div>
+    <% } %>
+
+    <form action="/checkout/place-order" method="POST">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <%# LEFT COLUMN: Address & Payment Selection %>
+        <div class="lg:col-span-7 space-y-8">
+
+          <%# Address Section %>
+          <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] p-6 sm:p-8">
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-[#7C6AD8]/10 text-[#7C6AD8] font-bold text-sm flex items-center justify-center">1</span>
+                <h2 class="font-playfair text-xl font-bold text-slate-900">Delivery Address</h2>
+              </div>
+              <a href="/address/new?from=checkout" id="checkout-add-address-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C6AD8]/10 text-[#7C6AD8] text-xs font-semibold hover:bg-[#7C6AD8] hover:text-white transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add New Address
+              </a>
+            </div>
+
+            <% if (addresses && addresses.length > 0) { %>
+              <div class="space-y-4">
+                <% addresses.forEach((address, idx) => { %>
+                  <label class="relative flex items-start p-5 rounded-2xl border-2 cursor-pointer transition-all duration-200 hover:border-[#7C6AD8]/50 <%= address.isDefault ? 'border-[#7C6AD8] bg-[#F6F3FF]/40' : 'border-slate-200 bg-white' %>">
+                    <input type="radio" name="addressId" value="<%= address._id %>" <%= (address.isDefault || idx === 0) ? 'checked' : '' %> class="mt-1 w-4 h-4 text-[#7C6AD8] focus:ring-[#7C6AD8] border-slate-300">
+                    <div class="ml-4 flex-1">
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2">
+                          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider"><%= address.addressType %></span>
+                          <span class="font-bold text-slate-900 text-sm"><%= address.fullName %></span>
+                          <% if (address.isDefault) { %>
+                            <span class="px-2 py-0.5 rounded-full bg-[#7C6AD8] text-white text-[10px] font-bold">Default</span>
+                          <% } %>
+                        </div>
+                        <a href="/address/edit/<%= address._id %>?from=checkout" class="text-xs font-bold text-[#7C6AD8] hover:underline">Edit</a>
+                      </div>
+                      <p class="text-xs text-slate-500 font-medium mb-1 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                        </svg>
+                        <%= address.phone %>
+                      </p>
+                      <p class="text-xs text-slate-600 leading-relaxed">
+                        <%= address.house %>, <%= address.street %>, <%= address.city %>, <%= address.district %>, <%= address.state %> - <span class="font-semibold"><%= address.pincode %></span>
+                      </p>
+                    </div>
+                  </label>
+                <% }) %>
+              </div>
+            <% } else { %>
+              <div class="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl p-6">
+                <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                </svg>
+                <p class="text-sm font-semibold text-slate-700 mb-1">Please add an address before placing your order.</p>
+                <p class="text-xs text-slate-400 mb-4">No address found on your account.</p>
+                <a href="/address/new?from=checkout" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C6AD8] text-white text-xs font-semibold hover:bg-[#6853C3] shadow-md transition">
+                  Add Address
+                </a>
+              </div>
+            <% } %>
+          </div>
+
+          <%# Payment Method Section %>
+          <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] p-6 sm:p-8">
+            <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+              <span class="w-8 h-8 rounded-full bg-[#7C6AD8]/10 text-[#7C6AD8] font-bold text-sm flex items-center justify-center">2</span>
+              <h2 class="font-playfair text-xl font-bold text-slate-900">Payment Method</h2>
+            </div>
+
+            <div class="space-y-4">
+              <label class="flex items-center justify-between p-5 rounded-2xl border-2 border-[#7C6AD8] bg-[#F6F3FF]/40 cursor-pointer">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="paymentMethod" value="Cash on Delivery" checked class="w-4 h-4 text-[#7C6AD8] focus:ring-[#7C6AD8] border-slate-300">
+                  <div>
+                    <p class="font-bold text-slate-900 text-sm">Cash on Delivery (COD)</p>
+                    <p class="text-xs text-slate-500">Pay with cash upon delivery of your order.</p>
+                  </div>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Available</span>
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+        <%# RIGHT COLUMN: Product & Price Summary %>
+        <div class="lg:col-span-5 space-y-8">
+          <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.08)] p-6 sm:p-8 sticky top-6">
+            <h2 class="font-playfair text-xl font-bold text-slate-900 mb-6 pb-4 border-b border-slate-100">Order Summary</h2>
+
+            <%# Items list %>
+            <div class="space-y-4 max-h-80 overflow-y-auto pr-1 mb-6">
+              <% cart.items.forEach(item => { %>
+                <% const p = item.product; %>
+                <% if (p && !p.isDeleted && p.isListed) { %>
+                  <% const unitPrice = p.offerPrice && p.offerPrice > 0 ? p.offerPrice : p.price; %>
+                  <div class="flex items-center gap-4 py-3 border-b border-slate-100 last:border-0">
+                    <img src="<%= (p.images && p.images.length > 0 && p.images[0].url) ? p.images[0].url : '/images/placeholder.jpg' %>" alt="<%= p.name %>" class="w-16 h-16 object-cover rounded-xl border border-slate-100">
+                    <div class="flex-1 min-w-0">
+                      <h4 class="text-xs font-bold text-slate-900 truncate mb-1"><%= p.name %></h4>
+                      <p class="text-[11px] text-slate-500 mb-1">
+                        <% const varStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / '); %>
+                        <%= varStr ? varStr : 'Standard' %>
+                      </p>
+                      <p class="text-xs text-slate-600 font-semibold">
+                        Qty: <%= item.quantity %> × ₹<%= unitPrice.toLocaleString('en-IN') %>
+                      </p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm font-bold text-slate-900">
+                        ₹<%= (unitPrice * item.quantity).toLocaleString('en-IN') %>
+                      </p>
+                    </div>
+                  </div>
+                <% } %>
+              <% }) %>
+            </div>
+
+            <%# Price Calculation Breakdown %>
+            <div class="space-y-3 pt-4 border-t border-slate-100 text-sm">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span class="font-semibold text-slate-800">₹<%= totals.subtotal.toLocaleString('en-IN') %></span>
+              </div>
+
+              <% if (totals.productDiscount > 0) { %>
+                <div class="flex justify-between text-emerald-600">
+                  <span>Product Discount</span>
+                  <span class="font-semibold">- ₹<%= totals.productDiscount.toLocaleString('en-IN') %></span>
+                </div>
+              <% } %>
+
+              <div class="flex justify-between text-slate-600">
+                <span>Shipping Charge</span>
+                <span class="font-semibold text-slate-800">
+                  <%= totals.shipping > 0 ? '₹' + totals.shipping : 'FREE' %>
+                </span>
+              </div>
+
+              <div class="flex justify-between text-base font-bold text-slate-900 pt-3 border-t border-slate-200">
+                <span>Grand Total</span>
+                <span class="text-[#7C6AD8] font-playfair text-xl">₹<%= totals.grandTotal.toLocaleString('en-IN') %></span>
+              </div>
+            </div>
+
+            <%# Submit Button %>
+            <div class="mt-8">
+              <button type="submit" <%= (!addresses || addresses.length === 0) ? 'disabled' : '' %>
+                class="w-full py-4 px-6 rounded-2xl bg-[#7C6AD8] text-white font-bold text-base hover:bg-[#6853C3] shadow-lg shadow-[#7C6AD8]/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                <span>Place Order (Cash on Delivery)</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </form>
+
+  </div>
+</div>

@@ -5,22 +5,19 @@ const { validationResult } = require('express-validator');
  * - For AJAX/JSON requests: responds with 400 JSON error.
  * - For form submissions: saves error to session, preserves oldInput, redirects back.
  *
- * @param {string} [redirectPath] - Optional path to redirect to on error (overrides referrer).
+ * @param {string|function} [redirectPath] - Optional path or resolver function to redirect to on error.
  * @returns Express middleware function
  */
 const validateRequest = (redirectPath) => (req, res, next) => {
- 
+  const errors = validationResult(req);
 
-const errors = validationResult(req);
-
-if (errors.isEmpty()) {
-  if (req.session) {
-    delete req.session.validationErrors;
-    delete req.session.oldInput;
+  if (errors.isEmpty()) {
+    if (req.session) {
+      delete req.session.validationErrors;
+      delete req.session.oldInput;
+    }
+    return next();
   }
-
-  return next();
-}
 
   const message = errors.array()[0].msg;
 
@@ -36,13 +33,26 @@ if (errors.isEmpty()) {
   if (req.session) {
     const allErrors = errors.array();
     req.session.validationErrors = allErrors;
-    req.session.error_msg = 'Please check the highlighted errors and try again.';
     req.session.oldInput = req.body;
+
+    if (req.body.modalType) {
+      req.session.activeModal = req.body.modalType;
+      delete req.session.error_msg;
+    } else {
+      req.session.error_msg = message || 'Please check the highlighted errors and try again.';
+    }
+
+    if (req.params.itemId || req.body.itemId) {
+      req.session.activeItemId = req.params.itemId || req.body.itemId;
+    }
   }
 
-  const targetUrl = redirectPath || req.get('Referrer') || req.header('Referrer') || req.originalUrl;
+  let targetUrl = typeof redirectPath === 'function' ? redirectPath(req) : redirectPath;
+  if (!targetUrl) {
+    targetUrl = req.get('Referrer') || req.header('Referrer') || req.originalUrl;
+  }
+
   return res.redirect(targetUrl);
 };
 
 module.exports = validateRequest;
-

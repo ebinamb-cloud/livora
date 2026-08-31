@@ -1,0 +1,195 @@
+const orderService = require('../services/orderService');
+const catchAsync = require('../utils/catchAsync');
+const { CANCELLATION_REASONS, RETURN_REASONS } = require('../constants/orderStatus');
+
+exports.getOrders = catchAsync(async (req, res, next) => {
+  const searchQuery = req.query.search || req.query.q || '';
+  const orders = await orderService.getUserOrders(req.user._id, searchQuery);
+
+  const success_msg = req.session.success_msg || null;
+  delete req.session.success_msg;
+  const error_msg = req.session.error_msg || null;
+  delete req.session.error_msg;
+
+  res.render('user/orders/list', {
+    title: 'My Orders - Livora',
+    orders,
+    searchQuery,
+    success_msg,
+    error_msg
+  });
+});
+
+exports.getOrderDetails = catchAsync(async (req, res, next) => {
+  const orderId = req.params.id;
+  const order = await orderService.getOrderById(orderId, req.user._id);
+
+  const success_msg = req.session.success_msg || null;
+  delete req.session.success_msg;
+  const error_msg = req.session.error_msg || null;
+  delete req.session.error_msg;
+
+  const oldInput = req.session.oldInput || {};
+  delete req.session.oldInput;
+
+  const errors = req.session.validationErrors || [];
+  delete req.session.validationErrors;
+
+  const activeModal = req.session.activeModal || null;
+  delete req.session.activeModal;
+
+  const activeItemId = req.session.activeItemId || null;
+  delete req.session.activeItemId;
+
+  res.render('user/orders/detail', {
+    title: `Order #${order.orderId} - Livora`,
+    order,
+    cancellationReasons: CANCELLATION_REASONS,
+    returnReasons: RETURN_REASONS,
+    oldInput,
+    errors,
+    activeModal,
+    activeItemId,
+    success_msg,
+    error_msg
+  });
+});
+
+exports.postCancelOrder = catchAsync(async (req, res, next) => {
+  const orderId = req.params.id;
+  const { reasonOption, customReason } = req.body;
+  const isAjax =
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  try {
+    const updatedOrder = await orderService.cancelOrder(orderId, req.user._id, reasonOption, customReason);
+
+    if (isAjax) {
+      return res.json({
+        success: true,
+        message: 'Cancellation request submitted for order.',
+        orderStatus: updatedOrder.orderStatus
+      });
+    }
+
+    req.session.success_msg = 'Cancellation request submitted for order.';
+    res.redirect(`/orders/${updatedOrder.orderId}`);
+  } catch (err) {
+    if (isAjax) {
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        message: err.message || 'Failed to submit cancellation request.'
+      });
+    }
+    req.session.error_msg = err.message || 'Failed to submit cancellation request.';
+    res.redirect(`/orders/${orderId}`);
+  }
+});
+
+exports.postCancelItem = catchAsync(async (req, res, next) => {
+  const { id: orderId, itemId } = req.params;
+  const { reasonOption, customReason } = req.body;
+  const isAjax =
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  try {
+    const updatedOrder = await orderService.cancelOrderItem(orderId, itemId, req.user._id, reasonOption, customReason);
+
+    if (isAjax) {
+      return res.json({
+        success: true,
+        message: 'Cancellation request submitted for item.',
+        orderStatus: updatedOrder.orderStatus
+      });
+    }
+
+    req.session.success_msg = 'Cancellation request submitted for item.';
+    res.redirect(`/orders/${updatedOrder.orderId}`);
+  } catch (err) {
+    if (isAjax) {
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        message: err.message || 'Failed to submit item cancellation request.'
+      });
+    }
+    req.session.error_msg = err.message || 'Failed to submit item cancellation request.';
+    res.redirect(`/orders/${orderId}`);
+  }
+});
+
+exports.postReturnOrder = catchAsync(async (req, res, next) => {
+  const orderId = req.params.id;
+  const { reasonOption, customReason } = req.body;
+  const isAjax =
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  try {
+    const updatedOrder = await orderService.returnOrder(orderId, req.user._id, reasonOption, customReason);
+
+    if (isAjax) {
+      return res.json({
+        success: true,
+        message: 'Return request submitted successfully.',
+        orderStatus: updatedOrder.orderStatus
+      });
+    }
+
+    req.session.success_msg = 'Return request submitted successfully.';
+    res.redirect(`/orders/${updatedOrder.orderId}`);
+  } catch (err) {
+    if (isAjax) {
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        message: err.message || 'Failed to submit return request.'
+      });
+    }
+    req.session.error_msg = err.message || 'Failed to submit return request.';
+    res.redirect(`/orders/${orderId}`);
+  }
+});
+
+exports.postReturnItem = catchAsync(async (req, res, next) => {
+  const { id: orderId, itemId } = req.params;
+  const { reasonOption, customReason } = req.body;
+  const isAjax =
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  try {
+    const updatedOrder = await orderService.returnOrderItem(orderId, itemId, req.user._id, reasonOption, customReason);
+
+    if (isAjax) {
+      return res.json({
+        success: true,
+        message: 'Return request submitted for item successfully.',
+        orderStatus: updatedOrder.orderStatus
+      });
+    }
+
+    req.session.success_msg = 'Return request submitted for item successfully.';
+    res.redirect(`/orders/${updatedOrder.orderId}`);
+  } catch (err) {
+    if (isAjax) {
+      return res.status(err.statusCode || 400).json({
+        success: false,
+        message: err.message || 'Failed to submit return request for item.'
+      });
+    }
+    req.session.error_msg = err.message || 'Failed to submit return request for item.';
+    res.redirect(`/orders/${orderId}`);
+  }
+});
+
+exports.downloadInvoice = catchAsync(async (req, res, next) => {
+  const orderId = req.params.id;
+  const order = await orderService.getOrderById(orderId, req.user._id);
+
+  orderService.generateInvoicePdf(order, res);
+});
