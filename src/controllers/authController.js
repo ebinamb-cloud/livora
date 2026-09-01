@@ -284,6 +284,8 @@ exports.postLogin = catchAsync(async (req, res, next) => {
   try {
     const user = await authService.loginUser(email, password);
 
+    const returnTo = req.session ? req.session.returnTo : null;
+
     req.session.regenerate((err) => {
       if (err) return next(err);
 
@@ -299,8 +301,7 @@ exports.postLogin = catchAsync(async (req, res, next) => {
 
       req.session.success_msg = 'Logged in successfully.';
 
-      const redirectUrl = req.session.returnTo || '/home';
-      delete req.session.returnTo;
+      const redirectUrl = returnTo || '/home';
 
       req.session.save((err) => {
         if (err) return next(err);

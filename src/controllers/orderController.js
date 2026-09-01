@@ -4,7 +4,8 @@ const { CANCELLATION_REASONS, RETURN_REASONS } = require('../constants/orderStat
 
 exports.getOrders = catchAsync(async (req, res, next) => {
   const searchQuery = req.query.search || req.query.q || '';
-  const orders = await orderService.getUserOrders(req.user._id, searchQuery);
+  const sort = req.query.sort || 'newest';
+  const orders = await orderService.getUserOrders(req.user._id, searchQuery, sort);
 
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
@@ -15,6 +16,7 @@ exports.getOrders = catchAsync(async (req, res, next) => {
     title: 'My Orders - Livora',
     orders,
     searchQuery,
+    sort,
     success_msg,
     error_msg
   });

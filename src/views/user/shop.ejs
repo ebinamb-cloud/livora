@@ -426,7 +426,7 @@
         }
       } else {
         if (response.status === 401) {
-          window.location.href = '/login';
+          window.location.href = data.redirectUrl || '/login';
         } else if (response.status === 400 && data.field) {
           // Variant selection required — redirect to product details page
           showToast('Please select variants on the product page.', 'info');
@@ -469,7 +469,7 @@
         showToast(data.message, 'success');
       } else {
         if (response.status === 401) {
-          window.location.href = '/login';
+          window.location.href = data.redirectUrl || '/login';
         } else {
           showToast(data.message || 'Could not update wishlist.', 'error');
         }

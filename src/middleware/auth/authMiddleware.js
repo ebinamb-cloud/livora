@@ -46,15 +46,37 @@ exports.isAuth = async (req, res, next) => {
   }
 
   // Not authenticated — save intended destination for post-login redirect
+  let targetUrl = req.originalUrl;
+  if (req.method !== 'GET' || isAjaxRequest(req)) {
+    const referer = req.get('referer') || req.get('referrer');
+    if (referer) {
+      try {
+        const parsed = new URL(referer);
+        targetUrl = parsed.pathname + parsed.search;
+      } catch (e) {
+        // Fallback to originalUrl
+      }
+    }
+  }
+
   if (
-    req.originalUrl &&
-    !req.originalUrl.includes('/login') &&
-    !req.originalUrl.includes('/signup')
+    targetUrl &&
+    !targetUrl.includes('/login') &&
+    !targetUrl.includes('/signup') &&
+    !targetUrl.includes('/auth') &&
+    !targetUrl.includes('/logout')
   ) {
-    if (req.session) req.session.returnTo = req.originalUrl;
+    if (req.session) {
+      req.session.returnTo = targetUrl;
+    }
   }
 
   if (isAjaxRequest(req)) {
+    if (req.session) {
+      return req.session.save(() => {
+        res.status(401).json({ success: false, message: 'Unauthorized', redirectUrl: '/login' });
+      });
+    }
     return res.status(401).json({ success: false, message: 'Unauthorized', redirectUrl: '/login' });
   }
 

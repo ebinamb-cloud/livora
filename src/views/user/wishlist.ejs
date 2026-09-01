@@ -545,6 +545,10 @@
           }, 300);
         }
       } else {
+        if (response.status === 401) {
+          window.location.href = data.redirectUrl || '/login';
+          return;
+        }
         const errEl = document.getElementById('w-modal-error');
         if (errEl) errEl.innerText = data.message || 'Failed to add item to cart.';
         showToast(data.message || 'Failed to add item to cart.', 'error');

@@ -366,16 +366,25 @@ exports.createOrder = async (userId, addressId) => {
 };
 
 /**
- * Get user orders with optional Order ID search
+ * Get user orders with optional Order ID search and sorting
  */
-exports.getUserOrders = async (userId, searchQuery = '') => {
+exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest') => {
   const query = { user: userId };
 
   if (searchQuery && searchQuery.trim().length > 0) {
     query.orderId = { $regex: searchQuery.trim(), $options: 'i' };
   }
 
-  const orders = await Order.find(query).sort({ createdAt: -1 });
+  const SORT_MAP = {
+    newest: { createdAt: -1 },
+    oldest: { createdAt: 1 },
+    amount_asc: { totalAmount: 1 },
+    amount_desc: { totalAmount: -1 }
+  };
+
+  const sortOption = SORT_MAP[sort] || SORT_MAP.newest;
+
+  const orders = await Order.find(query).sort(sortOption);
   return orders;
 };
 

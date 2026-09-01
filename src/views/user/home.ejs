@@ -219,7 +219,7 @@
         showToast(data.message, 'success');
       } else {
         if (response.status === 401) {
-          window.location.href = '/login';
+          window.location.href = data.redirectUrl || '/login';
         } else {
           showToast(data.message || 'Could not update wishlist.', 'error');
         }
