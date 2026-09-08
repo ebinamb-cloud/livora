@@ -1,0 +1,314 @@
+const Coupon = require('../models/Coupon');
+const Cart = require('../models/Cart');
+const AppError = require('../utils/AppError');
+const mongoose = require('mongoose');
+
+const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+
+const SORT_MAP = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  code_asc: { code: 1 },
+  code_desc: { code: -1 },
+  expiry_asc: { expiryDate: 1 },
+  expiry_desc: { expiryDate: -1 }
+};
+
+/**
+ * Fetch paginated & filtered coupons for Admin listing (includes active and soft-deleted)
+ */
+exports.getAdminCoupons = async ({ search = '', sort = 'newest', page = 1, limit = 5 }) => {
+  const skip = (page - 1) * limit;
+  const query = {};
+
+  if (search && search.trim().length > 0) {
+    const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
+    query.$or = [
+      { code: searchRegex },
+      { description: searchRegex }
+    ];
+  }
+
+  const sortObj = SORT_MAP[sort] || SORT_MAP.newest;
+
+  const totalCoupons = await Coupon.countDocuments(query);
+  const totalPages = Math.ceil(totalCoupons / limit) || 1;
+
+  const coupons = await Coupon.find(query)
+    .sort(sortObj)
+    .skip(skip)
+    .limit(limit);
+
+  return {
+    coupons,
+    totalCoupons,
+    totalPages,
+    currentPage: page,
+    limit,
+    skip
+  };
+};
+
+/**
+ * Get coupon by ID
+ */
+exports.getCouponById = async (id) => {
+  const coupon = await Coupon.findById(id);
+  return coupon;
+};
+
+/**
+ * Admin: Create Coupon
+ */
+exports.createCoupon = async (couponData) => {
+  const {
+    code,
+    discountType = 'fixed',
+    discountValue,
+    minPurchase = 0,
+    maxDiscount = null,
+    startDate,
+    expiryDate,
+    usageLimit = null,
+    description = '',
+    status = 'active'
+  } = couponData;
+
+  const cleanCode = code.trim().toUpperCase();
+  const numericValue = parseFloat(discountValue);
+  const minPurch = parseFloat(minPurchase) || 0;
+  const maxDisc = discountType === 'percentage' && maxDiscount ? parseFloat(maxDiscount) : null;
+  const sDate = startDate ? new Date(startDate) : new Date();
+  const eDate = expiryDate ? new Date(expiryDate) : null;
+  const limitVal = (usageLimit !== null && usageLimit !== '' && usageLimit !== undefined) ? parseInt(usageLimit, 10) : null;
+
+  // Legacy fallback field
+  const discountAmount = discountType === 'fixed' ? numericValue : (maxDisc || numericValue);
+
+  const coupon = await Coupon.create({
+    code: cleanCode,
+    discountType,
+    discountValue: numericValue,
+    discountAmount,
+    maxDiscount: maxDisc,
+    minPurchase: minPurch,
+    startDate: sDate,
+    expiryDate: eDate,
+    usageLimit: limitVal,
+    description: description ? description.trim() : '',
+    isListed: status === 'active',
+    isDeleted: false
+  });
+
+  return coupon;
+};
+
+/**
+ * Admin: Update Coupon
+ */
+exports.updateCoupon = async (id, couponData) => {
+  const coupon = await Coupon.findById(id);
+  if (!coupon) {
+    throw new AppError('Coupon not found.', 404);
+  }
+
+  const {
+    code,
+    discountType = 'fixed',
+    discountValue,
+    minPurchase = 0,
+    maxDiscount = null,
+    startDate,
+    expiryDate,
+    usageLimit = null,
+    description = '',
+    status = 'active'
+  } = couponData;
+
+  const cleanCode = code.trim().toUpperCase();
+  const numericValue = parseFloat(discountValue);
+  const minPurch = parseFloat(minPurchase) || 0;
+  const maxDisc = discountType === 'percentage' && maxDiscount ? parseFloat(maxDiscount) : null;
+  const sDate = startDate ? new Date(startDate) : new Date();
+  const eDate = expiryDate ? new Date(expiryDate) : null;
+  const limitVal = (usageLimit !== null && usageLimit !== '' && usageLimit !== undefined) ? parseInt(usageLimit, 10) : null;
+
+  const discountAmount = discountType === 'fixed' ? numericValue : (maxDisc || numericValue);
+
+  coupon.code = cleanCode;
+  coupon.discountType = discountType;
+  coupon.discountValue = numericValue;
+  coupon.discountAmount = discountAmount;
+  coupon.maxDiscount = maxDisc;
+  coupon.minPurchase = minPurch;
+  coupon.startDate = sDate;
+  coupon.expiryDate = eDate;
+  coupon.usageLimit = limitVal;
+  coupon.description = description ? description.trim() : '';
+  coupon.isListed = status === 'active';
+
+  await coupon.save();
+  return coupon;
+};
+
+/**
+ * Admin: Get All Coupons (non-paginated helper if needed)
+ */
+exports.getAllCoupons = async () => {
+  return Coupon.find({ isDeleted: false }).sort({ createdAt: -1 });
+};
+
+/**
+ * Admin: Soft Delete Coupon (preserves historical order data)
+ */
+exports.deleteCoupon = async (couponId) => {
+  const coupon = await Coupon.findById(couponId);
+  if (!coupon) {
+    throw new AppError('Coupon not found.', 404);
+  }
+  if (coupon.isDeleted) {
+    throw new AppError('Coupon is already deleted.', 400);
+  }
+
+  coupon.isDeleted = true;
+  await coupon.save();
+  return coupon;
+};
+
+/**
+ * Admin: Restore Soft-Deleted Coupon
+ */
+exports.restoreCoupon = async (couponId) => {
+  const coupon = await Coupon.findById(couponId);
+  if (!coupon) {
+    throw new AppError('Coupon not found.', 404);
+  }
+  if (!coupon.isDeleted) {
+    throw new AppError('Coupon is not deleted.', 400);
+  }
+
+  coupon.isDeleted = false;
+  await coupon.save();
+  return coupon;
+};
+
+/**
+ * Validate and Apply Coupon to User Cart at Checkout
+ * Correctly distinguishes between invalid, inactive, expired, min purchase, and already applied coupons.
+ */
+exports.validateAndApplyCoupon = async (userId, couponCode, effectiveSubtotal) => {
+  if (!couponCode || !couponCode.trim()) {
+    throw new AppError('Coupon code is required.', 400);
+  }
+
+  const cleanCode = couponCode.trim().toUpperCase();
+
+  const cart = await Cart.findOne({ user: userId });
+  if (!cart) throw new AppError('Cart not found.', 404);
+
+  if (cart.couponCode) {
+    throw new AppError(
+      `A coupon ("${cart.couponCode}") is already applied to this order. Please remove the existing coupon before applying another one.`,
+      400
+    );
+  }
+
+  const coupon = await Coupon.findOne({
+    code: cleanCode,
+    isDeleted: false
+  });
+
+  if (!coupon) {
+    throw new AppError('Invalid coupon code.', 400);
+  }
+
+  if (coupon.isListed === false) {
+    throw new AppError('Coupon is currently inactive.', 400);
+  }
+
+  const now = new Date();
+  if (coupon.startDate && new Date(coupon.startDate) > now) {
+    throw new AppError('Coupon is currently inactive.', 400);
+  }
+
+  if (coupon.expiryDate && new Date(coupon.expiryDate) < now) {
+    throw new AppError('Coupon has expired.', 400);
+  }
+
+  if (coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit) {
+    throw new AppError('Coupon usage limit reached.', 400);
+  }
+
+  const minPurchaseNum = Number(coupon.minPurchase) || 0;
+  const effectiveSubtotalNum = Number(effectiveSubtotal) || 0;
+
+  if (effectiveSubtotalNum < minPurchaseNum) {
+    throw new AppError(
+      `Minimum purchase amount for this coupon is ₹${minPurchaseNum.toLocaleString('en-IN')}.`,
+      400
+    );
+  }
+
+  let calculatedDiscount = 0;
+  if (coupon.discountType === 'percentage') {
+    calculatedDiscount = (effectiveSubtotal * coupon.discountValue) / 100;
+    if (coupon.maxDiscount && coupon.maxDiscount > 0) {
+      calculatedDiscount = Math.min(calculatedDiscount, coupon.maxDiscount);
+    }
+  } else {
+    calculatedDiscount = coupon.discountValue || coupon.discountAmount || 0;
+  }
+
+  const finalDiscount = Math.min(calculatedDiscount, effectiveSubtotal);
+
+  cart.couponCode = coupon.code;
+  cart.couponDiscount = finalDiscount;
+  await cart.save();
+
+  return {
+    couponCode: coupon.code,
+    couponDiscount: finalDiscount,
+    message: `Coupon "${coupon.code}" applied successfully! You saved ₹${finalDiscount.toLocaleString('en-IN')}.`
+  };
+};
+
+/**
+ * Remove Coupon from User Cart
+ */
+exports.removeCoupon = async (userId) => {
+  const cart = await Cart.findOne({ user: userId });
+  if (!cart) throw new AppError('Cart not found.', 404);
+
+  cart.couponCode = '';
+  cart.couponDiscount = 0;
+  await cart.save();
+
+  return {
+    message: 'Coupon removed successfully.'
+  };
+};
+
+/**
+ * Soft delete a coupon.
+ */
+exports.softDeleteCoupon = async (id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  return await Coupon.findByIdAndUpdate(
+    id,
+    { $set: { isDeleted: true, isListed: false } },
+    { returnDocument: 'after' }
+  );
+};
+exports.deleteCoupon = exports.softDeleteCoupon;
+
+/**
+ * Restore a soft-deleted coupon.
+ */
+exports.restoreCoupon = async (id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  return await Coupon.findByIdAndUpdate(
+    id,
+    { $set: { isDeleted: false, isListed: true } },
+    { returnDocument: 'after' }
+  );
+};

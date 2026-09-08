@@ -40,6 +40,12 @@ exports.processReferral = async (referralCode, newUserId) => {
     const newUser = await User.findById(newUserId);
     if (!newUser) return;
 
+    // Prevent user from referring themselves
+    if (referrer._id.toString() === newUser._id.toString()) return;
+
+    // Prevent duplicate referral rewards for the same user
+    if (newUser.referredBy) return;
+
     const signupBonus = 50; 
     const referrerBonus = 100;
 

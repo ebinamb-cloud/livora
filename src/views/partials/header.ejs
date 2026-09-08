@@ -137,18 +137,20 @@
   </header>
 
   <script>
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-    const mobileMenu = document.getElementById('mobile-menu');
-    const hamburgerIcon = document.getElementById('hamburger-icon');
-    const closeIcon = document.getElementById('close-icon');
+    document.addEventListener('DOMContentLoaded', () => {
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const hamburgerIcon = document.getElementById('hamburger-icon');
+      const closeIcon = document.getElementById('close-icon');
 
-    if (mobileMenuBtn && mobileMenu) {
-      mobileMenuBtn.addEventListener('click', () => {
-        mobileMenu.classList.toggle('hidden');
-        if (hamburgerIcon) hamburgerIcon.classList.toggle('hidden');
-        if (closeIcon) closeIcon.classList.toggle('hidden');
-      });
-    }
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          mobileMenu.classList.toggle('hidden');
+          if (hamburgerIcon) hamburgerIcon.classList.toggle('hidden');
+          if (closeIcon) closeIcon.classList.toggle('hidden');
+        });
+      }
+    });
 
     function updateHeaderCartBadge(count) {
       const badge = document.getElementById('header-cart-badge');

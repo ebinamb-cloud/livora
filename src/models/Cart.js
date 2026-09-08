@@ -29,6 +29,10 @@ const cartItemSchema = new mongoose.Schema(
     addedAt: {
       type: Date,
       default: Date.now
+    },
+    isSelected: {
+      type: Boolean,
+      default: true
     }
   },
   { _id: true }
@@ -42,7 +46,17 @@ const cartSchema = new mongoose.Schema(
       required: true,
       unique: true
     },
-    items: [cartItemSchema]
+    items: [cartItemSchema],
+    couponCode: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    couponDiscount: {
+      type: Number,
+      default: 0,
+      min: 0
+    }
   },
   {
     timestamps: true

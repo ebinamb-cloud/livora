@@ -32,10 +32,23 @@
 
     <div id="cart-main-container">
       <% if (cart && cart.items && cart.items.length > 0) { %>
+        <form action="/cart/select-items" method="POST" id="cart-selection-form">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
         <!-- Cart Items List (2 cols on desktop) -->
         <div class="lg:col-span-2 space-y-4">
+
+          <!-- Select All Header -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
+            <label class="flex items-center gap-3 cursor-pointer select-none">
+              <input type="checkbox" id="select-all-checkbox" class="w-5 h-5 accent-[#7C6AD8] rounded cursor-pointer" onchange="toggleSelectAll(this)" checked>
+              <span class="text-sm font-semibold text-slate-800">Select All Items</span>
+            </label>
+            <span class="text-xs font-medium text-slate-500" id="selection-count-badge">
+              <%= totals.selectedCount || cart.items.length %> of <%= cart.items.length %> selected
+            </span>
+          </div>
+
           <% cart.items.forEach(item => { %>
             <% 
               const product = item.product;
@@ -58,9 +71,22 @@
               const unitPrice = hasOffer ? product.offerPrice : price;
               const itemTotal = unitPrice * item.quantity;
               const maxAllowed = product ? Math.min(5, varStock) : 0;
+              const isChecked = item.isSelected !== false;
             %>
 
             <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border <%= isUnavailable ? 'border-rose-200 bg-rose-50/30' : 'border-slate-100' %> flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative" id="cart-item-row-<%= item._id %>">
+
+              <!-- Checkbox -->
+              <div class="flex items-center pt-2 sm:pt-0">
+                <input 
+                  type="checkbox" 
+                  name="selectedItems" 
+                  value="<%= item._id %>" 
+                  <%= isChecked ? 'checked' : '' %>
+                  class="w-5 h-5 accent-[#7C6AD8] rounded cursor-pointer item-checkbox"
+                  onchange="updateSelectionCount()"
+                >
+              </div>
 
               <!-- Left: Image & Info -->
               <% 
@@ -255,30 +281,19 @@
 
             <!-- Checkout CTA -->
             <div id="checkout-cta-container">
-              <% if (totals.canCheckout) { %>
-                <a 
-                  href="/checkout" 
-                  class="w-full block text-center bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-4 rounded-full font-semibold shadow-lg shadow-[#7C6AD8]/20 transition"
-                >
-                  Proceed to Checkout
-                </a>
-              <% } else { %>
-                <button 
-                  disabled 
-                  class="w-full bg-slate-200 text-slate-400 py-4 rounded-full font-semibold cursor-not-allowed text-center"
-                >
-                  Checkout Unavailable
-                </button>
-                <p class="text-xs text-rose-500 text-center mt-2 font-medium">
-                  Resolve cart issues before checking out.
-                </p>
-              <% } %>
+              <button 
+                type="submit" 
+                class="w-full text-center bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-4 rounded-full font-semibold shadow-lg shadow-[#7C6AD8]/20 transition"
+              >
+                Proceed to Checkout
+              </button>
             </div>
           </div>
         </div>
 
       </div>
-    <% } else { %>
+      </form>
+      <% } else { %>
       <!-- Empty Cart State -->
       <div class="bg-white rounded-3xl p-12 text-center shadow-sm border border-slate-100 max-w-xl mx-auto space-y-5">
         <div class="w-20 h-20 bg-[#F6F3FF] text-[#7C6AD8] rounded-full flex items-center justify-center mx-auto">
@@ -341,6 +356,27 @@
 <script>
   let targetProductId = null;
   let targetItemId = null;
+
+  function toggleSelectAll(selectAllCheckbox) {
+    const checkboxes = document.querySelectorAll('.item-checkbox');
+    checkboxes.forEach(cb => {
+      cb.checked = selectAllCheckbox.checked;
+    });
+    updateSelectionCount();
+  }
+
+  function updateSelectionCount() {
+    const checkboxes = document.querySelectorAll('.item-checkbox');
+    const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+    const badge = document.getElementById('selection-count-badge');
+    if (badge) {
+      badge.innerText = `${checkedCount} of ${checkboxes.length} selected`;
+    }
+    const selectAllCb = document.getElementById('select-all-checkbox');
+    if (selectAllCb) {
+      selectAllCb.checked = (checkboxes.length > 0 && checkedCount === checkboxes.length);
+    }
+  }
 
   function handleRemoveClick(btn) {
     if (btn) {

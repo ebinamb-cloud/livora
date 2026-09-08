@@ -119,6 +119,8 @@ const userSchema = new mongoose.Schema(
         amount: { type: Number, required: true },
         type: { type: String, enum: ['credit', 'debit'], required: true },
         description: { type: String, required: true },
+        reason: { type: String, default: '', trim: true },
+        orderId: { type: String, default: null, trim: true },
         date: { type: Date, default: Date.now }
       }
     ]

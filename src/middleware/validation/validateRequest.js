@@ -45,13 +45,20 @@ const validateRequest = (redirectPath) => (req, res, next) => {
     if (req.params.itemId || req.body.itemId) {
       req.session.activeItemId = req.params.itemId || req.body.itemId;
     }
+
+    return req.session.save(() => {
+      let targetUrl = typeof redirectPath === 'function' ? redirectPath(req) : redirectPath;
+      if (!targetUrl) {
+        targetUrl = req.get('Referrer') || req.header('Referrer') || req.originalUrl;
+      }
+      return res.redirect(targetUrl);
+    });
   }
 
   let targetUrl = typeof redirectPath === 'function' ? redirectPath(req) : redirectPath;
   if (!targetUrl) {
     targetUrl = req.get('Referrer') || req.header('Referrer') || req.originalUrl;
   }
-
   return res.redirect(targetUrl);
 };
 

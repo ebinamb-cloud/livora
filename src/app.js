@@ -22,6 +22,7 @@ const cartRoutes = require('./routes/cartRoutes');
 const wishlistRoutes = require('./routes/wishlistRoutes');
 const checkoutRoutes = require('./routes/checkoutRoutes');
 const orderRoutes = require('./routes/orderRoutes');
+const walletRoutes = require('./routes/walletRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -123,6 +124,7 @@ app.use('/address', addressRoutes);
 
 app.use('/checkout', checkoutRoutes);
 app.use('/orders', orderRoutes);
+app.use('/wallet', walletRoutes);
 
 // ---------------- 404 ----------------
 

@@ -22,15 +22,19 @@ function getVariantStock(product, item) {
   return typeof product.stock === 'number' ? product.stock : 0;
 }
 
-// Helper to calculate totals
+// Helper to calculate totals based on selected items
 function calculateCartTotals(items) {
   let subtotal = 0;
   let productDiscount = 0;
   let hasUnavailable = false;
   let hasOutOfStock = false;
   let validItemsCount = 0;
+  let selectedCount = 0;
 
   items.forEach((item) => {
+    if (item.isSelected === false) return; // Skip unselected items from checkout totals
+
+    selectedCount++;
     const product = item.product;
     if (
       !product ||
@@ -71,7 +75,8 @@ function calculateCartTotals(items) {
     grandTotal,
     hasUnavailable,
     hasOutOfStock,
-    canCheckout: !hasUnavailable && !hasOutOfStock && validItemsCount > 0
+    selectedCount,
+    canCheckout: !hasUnavailable && !hasOutOfStock && validItemsCount > 0 && selectedCount > 0
   };
 }
 
@@ -473,6 +478,44 @@ exports.removeFromCart = async (req, res) => {
       return res.status(500).json({ success: false, message: 'Failed to remove item.' });
     }
     req.session.error_msg = 'Failed to remove item from cart.';
+    res.redirect('/cart');
+  }
+};
+
+// POST /cart/select-items
+exports.updateItemSelection = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    let { selectedItems } = req.body;
+
+    let selectedIds = [];
+    if (Array.isArray(selectedItems)) {
+      selectedIds = selectedItems;
+    } else if (typeof selectedItems === 'string' && selectedItems.trim().length > 0) {
+      selectedIds = [selectedItems.trim()];
+    }
+
+    const cart = await Cart.findOne({ user: userId });
+    if (!cart || !cart.items || cart.items.length === 0) {
+      req.session.error_msg = 'Your cart is empty.';
+      return res.redirect('/cart');
+    }
+
+    // Update isSelected status for all items
+    cart.items.forEach((item) => {
+      item.isSelected = selectedIds.includes(item._id.toString());
+    });
+    await cart.save();
+
+    if (selectedIds.length === 0) {
+      req.session.error_msg = 'Please select at least one item to proceed to checkout.';
+      return res.redirect('/cart');
+    }
+
+    res.redirect('/checkout');
+  } catch (err) {
+    console.error('Error updating item selection:', err);
+    req.session.error_msg = 'Failed to update selection. Please try again.';
     res.redirect('/cart');
   }
 };

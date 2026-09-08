@@ -254,6 +254,10 @@
             </div>
           <% } %>
           <div class="flex justify-between text-slate-600">
+            <span>Tax (<%= order.taxRate || 18 %>% GST)</span>
+            <span class="font-semibold text-slate-800">₹<%= (order.tax || 0).toLocaleString('en-IN') %></span>
+          </div>
+          <div class="flex justify-between text-slate-600">
             <span>Shipping</span>
             <span class="font-semibold text-slate-800"><%= order.shippingFee > 0 ? '₹' + order.shippingFee : 'FREE' %></span>
           </div>

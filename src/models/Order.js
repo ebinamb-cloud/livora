@@ -101,6 +101,10 @@ const orderItemSchema = new mongoose.Schema(
     deliveredAt: {
       type: Date
     },
+    refunded: {
+      type: Boolean,
+      default: false
+    },
     statusHistory: [
       {
         previousStatus: { type: String, required: true },
@@ -161,6 +165,26 @@ const orderSchema = new mongoose.Schema(
       default: 0,
       min: 0
     },
+    couponCode: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    couponDiscount: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    tax: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    taxRate: {
+      type: Number,
+      default: 18,
+      min: 0
+    },
     shippingFee: {
       type: Number,
       default: 0,
@@ -173,13 +197,25 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ['Cash on Delivery'],
+      enum: ['Cash on Delivery', 'Wallet', 'Online Payment'],
       default: 'Cash on Delivery'
     },
     paymentStatus: {
       type: String,
       enum: ['Pending', 'Paid', 'Failed', 'Refunded'],
       default: 'Pending'
+    },
+    razorpayOrderId: {
+      type: String,
+      default: null
+    },
+    razorpayPaymentId: {
+      type: String,
+      default: null
+    },
+    razorpaySignature: {
+      type: String,
+      default: null
     },
     orderStatus: {
       type: String,

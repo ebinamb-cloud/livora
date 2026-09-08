@@ -24,6 +24,12 @@ const categorySchema = new mongoose.Schema(
       type: Boolean,
       default: true
     },
+    categoryOffer: {
+      type: Number,
+      default: 0,
+      min: [0, 'Offer percentage cannot be negative'],
+      max: [100, 'Offer percentage cannot exceed 100%']
+    },
     isDeleted: {
       type: Boolean,
       default: false

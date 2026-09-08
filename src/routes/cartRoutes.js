@@ -11,5 +11,6 @@ router.get('/', cartController.getCart);
 router.post('/add', addToCartValidation, validateRequest('/cart'), cartController.addToCart);
 router.post('/update', updateCartValidation, validateRequest('/cart'), cartController.updateQuantity);
 router.post('/remove', removeFromCartValidation, validateRequest('/cart'), cartController.removeFromCart);
+router.post('/select-items', cartController.updateItemSelection);
 
 module.exports = router;

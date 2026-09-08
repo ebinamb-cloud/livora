@@ -51,10 +51,27 @@ router.get('/users', adminController.getUsers);
 router.patch('/users/:id/block', adminUserActionValidation, validateRequest(), adminController.blockUser);
 router.patch('/users/:id/unblock', adminUserActionValidation, validateRequest(), adminController.unblockUser);
 
+const couponRoutes = require('./couponRoutes');
+const offerController = require('../controllers/offerController');
+const reportController = require('../controllers/reportController');
+
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
+router.use('/coupons', couponRoutes);
 router.use('/orders', adminOrderRoutes);
 router.use('/inventory', inventoryRoutes);
+
+// Offer Routes
+router.get('/offers', offerController.getOffersPage);
+router.post('/offers/product', offerController.postProductOffer);
+router.post('/offers/category', offerController.postCategoryOffer);
+router.post('/offers/product/delete/:productId', offerController.deleteProductOffer);
+router.post('/offers/category/delete/:categoryId', offerController.deleteCategoryOffer);
+
+// Sales Report Routes
+router.get('/reports/sales', reportController.getSalesReport);
+router.get('/reports/sales/download-pdf', reportController.downloadReportPdf);
+router.get('/reports/sales/download-excel', reportController.downloadReportExcel);
 
 router.use((req, res) => {
   if (req.session?.adminLoggedIn) {

@@ -1,37 +1,205 @@
-<div class="space-y-6">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="space-y-8">
   <!-- Page Header -->
-  <div>
-    <h1 class="font-['Playfair_Display'] text-3xl font-normal text-slate-900">Dashboard</h1>
-    <p class="text-sm text-slate-500 mt-1">Welcome back to Livora Admin Panel.</p>
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-['Playfair_Display'] text-3xl font-bold text-slate-900">Dashboard</h1>
+      <p class="text-sm text-slate-500 mt-1">Real-time overview of sales performance, top products & categories</p>
+    </div>
+    
+    <a href="/admin/reports/sales" class="bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-5 py-2.5 rounded-xl font-semibold text-xs shadow-md transition flex items-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      View Full Sales Reports
+    </a>
   </div>
 
-  <!-- Stats Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-    
-    <!-- Total Users -->
-    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center gap-5">
-      <div class="w-14 h-14 rounded-full bg-[#7C6AD8]/10 flex items-center justify-center text-[#7C6AD8]">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.952-3.138l.15.34M14.25 14.25a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM19.125 14.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-        </svg>
-      </div>
+  <!-- Quick Nav Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <a href="/admin/orders" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-[#7C6AD8] transition space-y-2 block">
+      <span class="text-xs text-slate-400 font-semibold block">ORDERS</span>
+      <span class="text-lg font-bold text-slate-900 flex items-center justify-between">
+        Manage Orders
+        <span class="text-[#7C6AD8]">→</span>
+      </span>
+    </a>
+
+    <a href="/admin/reports/sales" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-[#7C6AD8] transition space-y-2 block">
+      <span class="text-xs text-slate-400 font-semibold block">ANALYTICS</span>
+      <span class="text-lg font-bold text-slate-900 flex items-center justify-between">
+        Sales Reports
+        <span class="text-[#7C6AD8]">→</span>
+      </span>
+    </a>
+
+    <a href="/admin/offers" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-[#7C6AD8] transition space-y-2 block">
+      <span class="text-xs text-slate-400 font-semibold block">OFFERS</span>
+      <span class="text-lg font-bold text-slate-900 flex items-center justify-between">
+        Product & Cat Offers
+        <span class="text-[#7C6AD8]">→</span>
+      </span>
+    </a>
+
+    <a href="/admin/coupons" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-[#7C6AD8] transition space-y-2 block">
+      <span class="text-xs text-slate-400 font-semibold block">PROMOTIONS</span>
+      <span class="text-lg font-bold text-slate-900 flex items-center justify-between">
+        Coupons
+        <span class="text-[#7C6AD8]">→</span>
+      </span>
+    </a>
+  </div>
+
+  <!-- Sales Chart Section -->
+  <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
       <div>
-        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Total Users</p>
-        <p class="text-3xl font-bold text-slate-800 mt-1">Manage</p>
+        <h2 class="text-lg font-bold text-slate-900">Sales Trend Analytics</h2>
+        <p class="text-xs text-slate-500">Revenue aggregated from completed orders over time</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="/admin/dashboard?chartFilter=daily" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'daily' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Daily</a>
+        <a href="/admin/dashboard?chartFilter=weekly" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'weekly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Weekly</a>
+        <a href="/admin/dashboard?chartFilter=monthly" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'monthly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Monthly</a>
+        <a href="/admin/dashboard?chartFilter=yearly" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'yearly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Yearly</a>
       </div>
     </div>
-    
+
+    <div class="relative w-full h-80">
+      <canvas id="salesChart"></canvas>
+    </div>
   </div>
 
-  <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 text-center mt-8">
-    <div class="w-20 h-20 bg-[#F6F3FF] rounded-full flex items-center justify-center mx-auto mb-4">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-10 h-10 text-[#7C6AD8]">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 00-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 01-2.448-2.448 14.9 14.9 0 01.06-.312m-2.24 2.39a4.493 4.493 0 00-1.757 4.306 4.493 4.493 0 004.306-1.758M16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
-      </svg>
+  <!-- Best Sellers Grid (Top 10 Products & Top 10 Categories) -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+    <!-- Top 10 Best Selling Products -->
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+      <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">Top 10 Best Selling Products</h2>
+        <span class="text-xs font-bold text-[#7C6AD8] uppercase tracking-wider">By Units Sold</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+          <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500 border-b border-slate-100">
+            <tr>
+              <th class="px-3 py-2.5">#</th>
+              <th class="px-3 py-2.5">Product Name</th>
+              <th class="px-3 py-2.5 text-center">Units Sold</th>
+              <th class="px-3 py-2.5 text-right">Revenue</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% if (topProducts && topProducts.length > 0) { %>
+              <% topProducts.forEach((p, idx) => { %>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="px-3 py-3 font-bold text-slate-400 text-xs"><%= idx + 1 %></td>
+                  <td class="px-3 py-3 font-semibold text-slate-900 flex items-center gap-3">
+                    <% if (p.image) { %>
+                      <img src="<%= p.image %>" class="w-8 h-10 object-cover rounded-md border border-slate-200 flex-shrink-0">
+                    <% } %>
+                    <span class="line-clamp-1"><%= p.name %></span>
+                  </td>
+                  <td class="px-3 py-3 text-center font-bold text-emerald-600"><%= p.totalSold %></td>
+                  <td class="px-3 py-3 text-right font-bold text-slate-900">₹<%= (p.totalRevenue || 0).toLocaleString('en-IN') %></td>
+                </tr>
+              <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="4" class="px-3 py-6 text-center text-slate-400 italic">No product sales recorded yet.</td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
     </div>
-    <h3 class="font-['Playfair_Display'] text-2xl text-slate-800 mb-2">More Features Coming Soon</h3>
-    <p class="text-slate-500 max-w-md mx-auto">
-      The dashboard will be updated with more analytics, orders, and product management features in the future.
-    </p>
+
+    <!-- Top 10 Best Selling Categories -->
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+      <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">Top 10 Best Selling Categories</h2>
+        <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">By Category Demand</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+          <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500 border-b border-slate-100">
+            <tr>
+              <th class="px-3 py-2.5">#</th>
+              <th class="px-3 py-2.5">Category Name</th>
+              <th class="px-3 py-2.5 text-center">Units Sold</th>
+              <th class="px-3 py-2.5 text-right">Revenue</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% if (topCategories && topCategories.length > 0) { %>
+              <% topCategories.forEach((c, idx) => { %>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="px-3 py-3 font-bold text-slate-400 text-xs"><%= idx + 1 %></td>
+                  <td class="px-3 py-3 font-semibold text-slate-900 flex items-center gap-3">
+                    <% if (c.image) { %>
+                      <img src="<%= c.image %>" class="w-8 h-8 object-cover rounded-full border border-slate-200 flex-shrink-0">
+                    <% } %>
+                    <span><%= c.name %></span>
+                  </td>
+                  <td class="px-3 py-3 text-center font-bold text-indigo-600"><%= c.totalSold %></td>
+                  <td class="px-3 py-3 text-right font-bold text-slate-900">₹<%= (c.totalRevenue || 0).toLocaleString('en-IN') %></td>
+                </tr>
+              <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="4" class="px-3 py-6 text-center text-slate-400 italic">No category sales recorded yet.</td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
+
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const labels = <%- JSON.stringify(chartData.labels || []) %>;
+    const sales = <%- JSON.stringify(chartData.sales || []) %>;
+
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Total Net Sales (INR)',
+          data: sales,
+          borderColor: '#7C6AD8',
+          backgroundColor: 'rgba(124, 106, 216, 0.1)',
+          borderWidth: 3,
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointBackgroundColor: '#7C6AD8'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(value) {
+                return '₹' + value.toLocaleString('en-IN');
+              }
+            }
+          }
+        }
+      }
+    });
+  });
+</script>

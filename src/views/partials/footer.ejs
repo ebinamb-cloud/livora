@@ -67,28 +67,7 @@
   <!-- ═══════════════════════════════════════════
        Scripts
   ═══════════════════════════════════════════ -->
-  <script>
-    // ── Mobile menu toggle ──────────────────────
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-    const mobileMenu   = document.getElementById('mobile-menu');
-    const hamburgerIcon = document.getElementById('hamburger-icon');
-    const closeIcon     = document.getElementById('close-icon');
-
-    if (mobileMenuBtn && mobileMenu) {
-      mobileMenuBtn.addEventListener('click', () => {
-        const isOpen = !mobileMenu.classList.contains('hidden');
-        mobileMenu.classList.toggle('hidden', isOpen);
-        hamburgerIcon.classList.toggle('hidden', !isOpen);
-        closeIcon.classList.toggle('hidden', isOpen);
-      });
-    }
-
-    // ── User dropdown toggle ────────────────────
-    // Removed because profile icon now navigates directly to /profile
-  </script>
-
-  <!-- Client-side validation (auth pages only) -->
-  <script src="/js/auth-validation.js"></script>
+  <!-- Toast & Modal Utilities -->
   <script src="/js/utils/toast.js"></script>
   <script src="/js/utils/confirm-modal.js"></script>
 </body>

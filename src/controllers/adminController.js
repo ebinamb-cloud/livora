@@ -226,12 +226,24 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
   });
 });
 
-exports.getDashboard = (req, res) => {
+const dashboardService = require('../services/dashboardService');
+
+exports.getDashboard = catchAsync(async (req, res) => {
+  const chartFilter = req.query.chartFilter || 'monthly';
+  const chartData = await dashboardService.getSalesChartData(chartFilter);
+  const topProducts = await dashboardService.getTopBestSellingProducts(10);
+  const topCategories = await dashboardService.getTopBestSellingCategories(10);
+
   res.render('admin/dashboard', {
     title: 'Admin Dashboard - Livora',
-    layout: 'layouts/admin-layout'
+    chartFilter,
+    chartData,
+    topProducts,
+    topCategories,
+    layout: 'layouts/admin-layout',
+    path: '/admin/dashboard'
   });
-};
+});
 
 exports.getUsers = catchAsync(async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;

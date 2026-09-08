@@ -193,5 +193,11 @@ exports.downloadInvoice = catchAsync(async (req, res, next) => {
   const orderId = req.params.id;
   const order = await orderService.getOrderById(orderId, req.user._id);
 
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename=Invoice-${order.orderId}.pdf`
+  );
+
   orderService.generateInvoicePdf(order, res);
 });

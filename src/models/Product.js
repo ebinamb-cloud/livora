@@ -98,6 +98,12 @@ const productSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Offer price cannot be negative']
     },
+    productOffer: {
+      type: Number,
+      default: 0,
+      min: [0, 'Offer percentage cannot be negative'],
+      max: [100, 'Offer percentage cannot exceed 100%']
+    },
     stock: {
       type: Number,
       required: [true, 'Stock quantity is required'],

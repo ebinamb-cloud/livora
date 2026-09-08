@@ -250,7 +250,7 @@ exports.getCancellationRequests = catchAsync(async (req, res, next) => {
     title: 'Cancellation Requests - Livora Admin',
     requestType: 'cancellation',
     orders,
-    success_msg,
+    success_msg, 
     error_msg,
     layout: 'layouts/admin-layout',
     path: '/admin/orders/cancellation-requests'

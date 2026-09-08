@@ -1,0 +1,147 @@
+<div class="space-y-8">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Offer Management</h1>
+      <p class="text-sm text-slate-500">Create product-specific and category offers with automatic highest-discount calculation</p>
+    </div>
+  </div>
+
+  <!-- Success & Error Alerts -->
+  <% if (success_msg) { %>
+    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
+      <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+      <span><%= success_msg %></span>
+    </div>
+  <% } %>
+  <% if (error_msg) { %>
+    <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
+      <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      <span><%= error_msg %></span>
+    </div>
+  <% } %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+    <!-- A. Product Offer Section -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+      <div class="border-b border-slate-100 pb-4">
+        <h2 class="text-lg font-bold text-slate-900">Product Offers</h2>
+        <p class="text-xs text-slate-500">Apply a discount percentage to a specific product</p>
+      </div>
+
+      <!-- Add Product Offer Form -->
+      <form action="/admin/offers/product" method="POST" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Select Product</label>
+          <select name="productId" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
+            <option value="">-- Choose Product --</option>
+            <% products.forEach(p => { %>
+              <option value="<%= p._id %>">
+                <%= p.name %> (Price: ₹<%= p.price %> <%= p.productOffer > 0 ? '| Current Offer: ' + p.productOffer + '%' : '' %>)
+              </option>
+            <% }); %>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Offer Percentage (%)</label>
+          <input type="number" name="offerPercentage" min="0" max="100" required placeholder="e.g. 20" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
+        </div>
+
+        <button type="submit" class="w-full bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-2.5 rounded-xl font-semibold text-sm shadow-md transition">
+          Apply Product Offer
+        </button>
+      </form>
+
+      <!-- Active Product Offers List -->
+      <div class="pt-4 border-t border-slate-100">
+        <h3 class="text-sm font-bold text-slate-800 mb-3">Active Product Offers</h3>
+        <div class="space-y-2 max-h-60 overflow-y-auto">
+          <% const activeProductOffers = products.filter(p => p.productOffer > 0); %>
+          <% if (activeProductOffers.length > 0) { %>
+            <% activeProductOffers.forEach(p => { %>
+              <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl text-sm">
+                <div>
+                  <span class="font-semibold text-slate-900"><%= p.name %></span>
+                  <span class="ml-2 bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-md"><%= p.productOffer %>% OFF</span>
+                </div>
+                <form action="/admin/offers/product/delete/<%= p._id %>" method="POST" onsubmit="return confirm('Remove product offer?');">
+                  <button type="submit" class="text-xs text-rose-600 hover:underline font-semibold">Remove</button>
+                </form>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <p class="text-xs text-slate-400 italic">No active product-specific offers.</p>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- B. Category Offer Section -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+      <div class="border-b border-slate-100 pb-4">
+        <h2 class="text-lg font-bold text-slate-900">Category Offers</h2>
+        <p class="text-xs text-slate-500">Apply a discount percentage to all products in a category</p>
+      </div>
+
+      <!-- Add Category Offer Form -->
+      <form action="/admin/offers/category" method="POST" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Select Category</label>
+          <select name="categoryId" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
+            <option value="">-- Choose Category --</option>
+            <% categories.forEach(c => { %>
+              <option value="<%= c._id %>">
+                <%= c.name %> <%= c.categoryOffer > 0 ? '| Current Offer: ' + c.categoryOffer + '%' : '' %>
+              </option>
+            <% }); %>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Offer Percentage (%)</label>
+          <input type="number" name="offerPercentage" min="0" max="100" required placeholder="e.g. 15" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
+        </div>
+
+        <button type="submit" class="w-full bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-2.5 rounded-xl font-semibold text-sm shadow-md transition">
+          Apply Category Offer
+        </button>
+      </form>
+
+      <!-- Active Category Offers List -->
+      <div class="pt-4 border-t border-slate-100">
+        <h3 class="text-sm font-bold text-slate-800 mb-3">Active Category Offers</h3>
+        <div class="space-y-2 max-h-60 overflow-y-auto">
+          <% const activeCatOffers = categories.filter(c => c.categoryOffer > 0); %>
+          <% if (activeCatOffers.length > 0) { %>
+            <% activeCatOffers.forEach(c => { %>
+              <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl text-sm">
+                <div>
+                  <span class="font-semibold text-slate-900"><%= c.name %></span>
+                  <span class="ml-2 bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded-md"><%= c.categoryOffer %>% OFF</span>
+                </div>
+                <form action="/admin/offers/category/delete/<%= c._id %>" method="POST" onsubmit="return confirm('Remove category offer?');">
+                  <button type="submit" class="text-xs text-rose-600 hover:underline font-semibold">Remove</button>
+                </form>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <p class="text-xs text-slate-400 italic">No active category offers.</p>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Offer Business Rule Note -->
+  <div class="bg-purple-50 border border-purple-200 rounded-2xl p-5 text-sm text-purple-900 space-y-1">
+    <span class="font-bold block">💡 Best Offer Calculation Rule Enforced:</span>
+    <p class="text-xs text-purple-800">
+      If a product has both a Product Offer and a Category Offer available, the system automatically applies the <strong>highest discount percentage</strong>. Discounts are never stacked.
+    </p>
+  </div>
+
+</div>

@@ -1,0 +1,143 @@
+<div class="space-y-8">
+
+  <!-- Page Header & Download Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Sales Report</h1>
+      <p class="text-sm text-slate-500">Comprehensive backend aggregated sales, revenue, and discount metrics</p>
+    </div>
+    
+    <div class="flex items-center gap-3">
+      <a 
+        href="/admin/reports/sales/download-pdf?filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" 
+        class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center gap-2 shadow-md transition"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Download PDF
+      </a>
+      <a 
+        href="/admin/reports/sales/download-excel?filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>" 
+        class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center gap-2 shadow-md transition"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Download Excel
+      </a>
+    </div>
+  </div>
+
+  <!-- Success & Error Alerts -->
+  <% if (success_msg) { %>
+    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
+      <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+      <span><%= success_msg %></span>
+    </div>
+  <% } %>
+  <% if (error_msg) { %>
+    <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
+      <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      <span><%= error_msg %></span>
+    </div>
+  <% } %>
+
+  <!-- Date Filters Bar -->
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div class="flex items-center gap-2">
+        <a href="/admin/reports/sales?filterType=daily" class="px-4 py-2 rounded-xl text-xs font-bold transition <%= filterType === 'daily' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Daily</a>
+        <a href="/admin/reports/sales?filterType=weekly" class="px-4 py-2 rounded-xl text-xs font-bold transition <%= filterType === 'weekly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Weekly</a>
+        <a href="/admin/reports/sales?filterType=yearly" class="px-4 py-2 rounded-xl text-xs font-bold transition <%= filterType === 'yearly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Yearly</a>
+      </div>
+
+      <!-- Custom Date Range Form -->
+      <form action="/admin/reports/sales" method="GET" class="flex items-center gap-3">
+        <input type="hidden" name="filterType" value="custom">
+        <div>
+          <input type="date" name="startDate" value="<%= startDate %>" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-[#7C6AD8]">
+        </div>
+        <span class="text-xs text-slate-400 font-semibold">to</span>
+        <div>
+          <input type="date" name="endDate" value="<%= endDate %>" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-[#7C6AD8]">
+        </div>
+        <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow transition">Filter Custom</button>
+      </form>
+    </div>
+
+    <!-- Metrics Cards Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 pt-2">
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1">
+        <span class="text-xs text-slate-500 font-medium block">Sales Count</span>
+        <span class="text-xl font-bold text-slate-900"><%= reportData.salesCount %></span>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1">
+        <span class="text-xs text-slate-500 font-medium block">Order Amount</span>
+        <span class="text-xl font-bold text-slate-900">₹<%= reportData.orderAmount.toLocaleString('en-IN') %></span>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1">
+        <span class="text-xs text-slate-500 font-medium block">Product Discount</span>
+        <span class="text-xl font-bold text-emerald-600">₹<%= reportData.productDiscount.toLocaleString('en-IN') %></span>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1">
+        <span class="text-xs text-slate-500 font-medium block">Coupon Deductions</span>
+        <span class="text-xl font-bold text-amber-600">₹<%= reportData.couponDiscount.toLocaleString('en-IN') %></span>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1">
+        <span class="text-xs text-slate-500 font-medium block">Total Discount</span>
+        <span class="text-xl font-bold text-purple-600">₹<%= reportData.totalDiscount.toLocaleString('en-IN') %></span>
+      </div>
+
+      <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-100 space-y-1">
+        <span class="text-xs text-indigo-600 font-bold block">Net Sales</span>
+        <span class="text-xl font-extrabold text-[#7C6AD8]">₹<%= reportData.netSales.toLocaleString('en-IN') %></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Orders Table -->
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+    <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Completed / Eligible Orders List</h2>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm text-slate-600">
+        <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500 border-b border-slate-200">
+          <tr>
+            <th class="px-4 py-3">Order ID</th>
+            <th class="px-4 py-3">Date</th>
+            <th class="px-4 py-3">Customer</th>
+            <th class="px-4 py-3">Payment Method</th>
+            <th class="px-4 py-3">Order Status</th>
+            <th class="px-4 py-3 text-right">Net Sales Amount</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% if (reportData.orders && reportData.orders.length > 0) { %>
+            <% reportData.orders.forEach(ord => { %>
+              <tr class="hover:bg-slate-50/50">
+                <td class="px-4 py-3 font-bold text-slate-900 font-mono">
+                  <a href="/admin/orders/<%= ord.orderId %>" class="text-[#7C6AD8] hover:underline">
+                    <%= ord.orderId %>
+                  </a>
+                </td>
+                <td class="px-4 py-3 text-xs"><%= new Date(ord.createdAt).toLocaleDateString('en-IN') %></td>
+                <td class="px-4 py-3 font-medium text-slate-800">
+                  <%= ord.user ? ord.user.name : (ord.shippingAddress?.fullName || 'Guest') %>
+                </td>
+                <td class="px-4 py-3 text-xs"><%= ord.paymentMethod %></td>
+                <td class="px-4 py-3 text-xs font-semibold"><%= ord.orderStatus %></td>
+                <td class="px-4 py-3 text-right font-bold text-slate-900">₹<%= ord.totalAmount.toLocaleString('en-IN') %></td>
+              </tr>
+            <% }); %>
+          <% } else { %>
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-slate-400 italic">No eligible sales found for the selected period.</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

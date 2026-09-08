@@ -343,14 +343,14 @@ exports.softDeleteProduct = async (req, res) => {
   try {
     const product = await productService.softDeleteProduct(req.params.id);
     if (!product) {
-      if (isAjaxRequest(req)) {
+      if (req.xhr) {
         return res.status(404).json({ success: false, message: 'Invalid product ID or product not found.' });
       }
       req.session.error_msg = 'Invalid product ID or product not found.';
       return res.redirect(req.get('Referrer') || '/admin/products');
     }
 
-    if (isAjaxRequest(req)) {
+    if (req.xhr) {
       return res.json({ success: true, message: `Product "${product.name}" deleted successfully.` });
     }
 
@@ -358,7 +358,7 @@ exports.softDeleteProduct = async (req, res) => {
     res.redirect(req.get('Referrer') || '/admin/products');
   } catch (err) {
     console.error('Error soft deleting product:', err);
-    if (isAjaxRequest(req)) {
+    if (req.xhr) {
       return res.status(500).json({ success: false, message: 'Unable to delete product. Please try again.' });
     }
     req.session.error_msg = 'Unable to delete product. Please try again.';
@@ -370,14 +370,14 @@ exports.restoreProduct = async (req, res) => {
   try {
     const product = await productService.restoreProduct(req.params.id);
     if (!product) {
-      if (isAjaxRequest(req)) {
+      if (req.xhr) {
         return res.status(404).json({ success: false, message: 'Invalid product ID or product not found.' });
       }
       req.session.error_msg = 'Invalid product ID or product not found.';
       return res.redirect(req.get('Referrer') || '/admin/products');
     }
 
-    if (isAjaxRequest(req)) {
+    if (req.xhr) {
       return res.json({ success: true, message: `Product "${product.name}" restored successfully.` });
     }
 
@@ -385,7 +385,7 @@ exports.restoreProduct = async (req, res) => {
     res.redirect(req.get('Referrer') || '/admin/products');
   } catch (err) {
     console.error('Error restoring product:', err);
-    if (isAjaxRequest(req)) {
+    if (req.xhr) {
       return res.status(500).json({ success: false, message: 'Unable to restore product. Please try again.' });
     }
     req.session.error_msg = 'Unable to restore product. Please try again.';

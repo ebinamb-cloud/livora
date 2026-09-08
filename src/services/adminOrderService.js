@@ -242,6 +242,8 @@ exports.updateOrderStatus = async (identifier, newStatus) => {
   return order;
 };
 
+const walletService = require('./walletService');
+
 /**
  * Admin Approve Cancellation Request
  */
@@ -275,6 +277,20 @@ exports.approveCancellation = async (identifier, itemId) => {
     undone: false
   });
 
+  // Process Wallet Refund if order was paid and not already refunded
+  if ((order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet') && !item.refunded) {
+    const taxRate = order.taxRate || 18;
+    const itemRefund = Math.round(item.itemTotal * (1 + taxRate / 100));
+    await walletService.creditWallet(
+      order.user._id || order.user,
+      itemRefund,
+      `Refund for cancelled item (${item.productName}) in order #${order.orderId}`,
+      'Order Cancellation Refund',
+      order.orderId
+    );
+    item.refunded = true;
+  }
+
   // Restore stock exactly once
   await restoreProductVariantStock(
     item.product ? (item.product._id || item.product) : null,
@@ -285,6 +301,12 @@ exports.approveCancellation = async (identifier, itemId) => {
   );
 
   order.orderStatus = calculateOrderStatus(order.items);
+
+  const activeNonRefunded = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && !i.refunded);
+  if (activeNonRefunded.length === 0 && order.paymentStatus === 'Paid') {
+    order.paymentStatus = 'Refunded';
+  }
+
   await order.save();
   return order;
 };
@@ -400,6 +422,20 @@ exports.updateAdminReturnStatus = async (identifier, itemId, newReturnStatus) =>
 
   if (newReturnStatus === RETURN_STATUS.REFUND_PROCESSED) {
     item.returnedAt = new Date();
+
+    if (!item.refunded) {
+      const taxRate = order.taxRate || 18;
+      const itemRefund = Math.round(item.itemTotal * (1 + taxRate / 100));
+      await walletService.creditWallet(
+        order.user._id || order.user,
+        itemRefund,
+        `Refund for returned product (${item.productName}) in order #${order.orderId}`,
+        'Order Return Refund',
+        order.orderId
+      );
+      item.refunded = true;
+    }
+
     try {
       await restoreProductVariantStock(
         item.product ? (item.product._id || item.product) : null,

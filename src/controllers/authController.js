@@ -13,6 +13,11 @@ exports.getSignup = (req, res) => {
   const oldInput = req.session.oldInput || {};
   const errors   = req.session.validationErrors || [];
 
+  const refQuery = req.query.ref ? req.query.ref.trim().toUpperCase() : '';
+  if (refQuery && !oldInput.referralCode) {
+    oldInput.referralCode = refQuery;
+  }
+
   const successMsg = req.session.success_msg || res.locals.success_msg || null;
   const errorMsg   = req.session.error_msg   || res.locals.error_msg   || null;
 
