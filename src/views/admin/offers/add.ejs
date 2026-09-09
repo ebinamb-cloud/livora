@@ -1,0 +1,406 @@
+<%
+  function getError(field) {
+    if (typeof validationErrors !== 'undefined' && Array.isArray(validationErrors)) {
+      const err = validationErrors.find(e => e.path === field || e.param === field);
+      return err ? err.msg : null;
+    }
+    return null;
+  }
+%>
+
+<div class="max-w-4xl mx-auto space-y-6">
+  <!-- Header Card -->
+  <div class="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+    <div class="flex items-center gap-3">
+      <a href="/admin/offers" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+      </a>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight font-serif">Add New Offer</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Create a new product or category discount offer</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Card -->
+  <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-100 shadow-sm">
+    <form
+      id="add-offer-form"
+      action="/admin/offers/add"
+      method="POST"
+      class="space-y-6"
+      novalidate
+    >
+      <!-- Row 1: Title & Offer Type -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Offer Title -->
+        <div>
+          <label for="title" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Offer Title <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            value="<%= typeof oldInput !== 'undefined' && oldInput.title ? oldInput.title : '' %>"
+            placeholder="e.g. Festival Special 20% Off"
+            class="w-full px-4 py-3 bg-slate-50 border <%= getError('title') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+          />
+          <p id="title-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('title') || '' %>
+          </p>
+        </div>
+
+        <!-- Offer Type -->
+        <div>
+          <label for="offerType" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Offer Type <span class="text-rose-500">*</span>
+          </label>
+          <select
+            id="offerType"
+            name="offerType"
+            class="w-full px-4 py-3 bg-slate-50 border <%= getError('offerType') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+          >
+            <option value="">Select Offer Type</option>
+            <option value="Product" <%= typeof oldInput !== 'undefined' && oldInput.offerType === 'Product' ? 'selected' : '' %>>Product Offer</option>
+            <option value="Category" <%= typeof oldInput !== 'undefined' && oldInput.offerType === 'Category' ? 'selected' : '' %>>Category Offer</option>
+          </select>
+          <p id="offerType-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('offerType') || '' %>
+          </p>
+        </div>
+      </div>
+
+      <!-- Row 2: Target Product / Target Category & Discount -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Target Product -->
+        <div id="product-target-wrapper" class="hidden">
+          <label for="productId" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Select Product <span class="text-rose-500">*</span>
+          </label>
+          <select
+            id="productId"
+            name="productId"
+            class="w-full px-4 py-3 bg-slate-50 border <%= getError('productId') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+          >
+            <option value="">Select Target Product</option>
+            <% if (typeof products !== 'undefined' && products.length > 0) { %>
+              <% products.forEach(prod => { %>
+                <option
+                  value="<%= prod._id %>"
+                  <%= typeof oldInput !== 'undefined' && oldInput.productId == prod._id.toString() ? 'selected' : '' %>
+                >
+                  <%= prod.name %>
+                </option>
+              <% }); %>
+            <% } %>
+          </select>
+          <p id="productId-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('productId') || '' %>
+          </p>
+        </div>
+
+        <!-- Target Category -->
+        <div id="category-target-wrapper" class="hidden">
+          <label for="categoryId" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Select Category <span class="text-rose-500">*</span>
+          </label>
+          <select
+            id="categoryId"
+            name="categoryId"
+            class="w-full px-4 py-3 bg-slate-50 border <%= getError('categoryId') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+          >
+            <option value="">Select Target Category</option>
+            <% if (typeof categories !== 'undefined' && categories.length > 0) { %>
+              <% categories.forEach(cat => { %>
+                <option
+                  value="<%= cat._id %>"
+                  <%= typeof oldInput !== 'undefined' && oldInput.categoryId == cat._id.toString() ? 'selected' : '' %>
+                >
+                  <%= cat.name %>
+                </option>
+              <% }); %>
+            <% } %>
+          </select>
+          <p id="categoryId-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('categoryId') || '' %>
+          </p>
+        </div>
+
+        <!-- Discount Percentage -->
+        <div>
+          <label for="discountPercentage" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Discount (%) <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="number"
+            min="1"
+            max="99"
+            step="1"
+            id="discountPercentage"
+            name="discountPercentage"
+            value="<%= typeof oldInput !== 'undefined' && oldInput.discountPercentage ? oldInput.discountPercentage : '' %>"
+            placeholder="e.g. 20"
+            class="w-full px-4 py-3 bg-slate-50 border <%= getError('discountPercentage') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+          />
+          <p id="discountPercentage-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('discountPercentage') || '' %>
+          </p>
+        </div>
+      </div>
+
+      <!-- Row 3: Dates & Status -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <!-- Start Date -->
+        <div>
+          <label for="startDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Start Date <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="date"
+            id="startDate"
+            name="startDate"
+            value="<%= typeof oldInput !== 'undefined' && oldInput.startDate ? oldInput.startDate.split('T')[0] : '' %>"
+            class="w-full px-4 py-3 bg-slate-50 border <%= getError('startDate') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+          />
+          <p id="startDate-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('startDate') || '' %>
+          </p>
+        </div>
+
+        <!-- Expiry Date -->
+        <div>
+          <label for="expiryDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Expiry Date <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="date"
+            id="expiryDate"
+            name="expiryDate"
+            value="<%= typeof oldInput !== 'undefined' && oldInput.expiryDate ? oldInput.expiryDate.split('T')[0] : '' %>"
+            class="w-full px-4 py-3 bg-slate-50 border <%= getError('expiryDate') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+          />
+          <p id="expiryDate-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('expiryDate') || '' %>
+          </p>
+        </div>
+
+        <!-- Status -->
+        <div>
+          <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            Status <span class="text-rose-500">*</span>
+          </label>
+          <select
+            id="status"
+            name="status"
+            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8] focus:bg-white transition-all"
+          >
+            <option value="active" <%= typeof oldInput !== 'undefined' && oldInput.status === 'active' ? 'selected' : 'selected' %>>Active</option>
+            <option value="inactive" <%= typeof oldInput !== 'undefined' && oldInput.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+          </select>
+          <p id="status-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+            <%= getError('status') || '' %>
+          </p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
+        <a
+          href="/admin/offers"
+          class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-sm transition-colors"
+        >
+          Cancel
+        </a>
+        <button
+          type="submit"
+          class="px-6 py-2.5 bg-[#7C6AD8] hover:bg-[#6b58ce] text-white rounded-xl font-medium text-sm transition-colors shadow-md shadow-[#7C6AD8]/20 focus:outline-none font-semibold"
+        >
+          Save Offer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function setError(fieldId, errorMsg) {
+    const inputEl = document.getElementById(fieldId);
+    const errorEl = document.getElementById(fieldId + '-error');
+    if (errorEl) {
+      errorEl.textContent = errorMsg || '';
+    }
+    if (inputEl) {
+      if (errorMsg) {
+        inputEl.classList.add('border-rose-400', 'focus:ring-rose-400');
+        inputEl.classList.remove('border-slate-200', 'focus:ring-[#7C6AD8]');
+      } else {
+        inputEl.classList.remove('border-rose-400', 'focus:ring-rose-400');
+        inputEl.classList.add('border-slate-200', 'focus:ring-[#7C6AD8]');
+      }
+    }
+  }
+
+  function handleOfferTypeChange() {
+    const typeSelect = document.getElementById('offerType');
+    const productWrapper = document.getElementById('product-target-wrapper');
+    const categoryWrapper = document.getElementById('category-target-wrapper');
+
+    if (typeSelect.value === 'Category') {
+      productWrapper.classList.add('hidden');
+      categoryWrapper.classList.remove('hidden');
+    } else if (typeSelect.value === 'Product') {
+      productWrapper.classList.remove('hidden');
+      categoryWrapper.classList.add('hidden');
+    } else {
+      productWrapper.classList.add('hidden');
+      categoryWrapper.classList.add('hidden');
+    }
+  }
+
+  function validateTitle() {
+    const val = document.getElementById('title').value.trim();
+    if (!val) {
+      setError('title', 'Offer title is required.');
+      return false;
+    }
+    setError('title', '');
+    return true;
+  }
+
+  function validateOfferType() {
+    const val = document.getElementById('offerType').value;
+    if (!val) {
+      setError('offerType', 'Offer type is required.');
+      return false;
+    }
+    setError('offerType', '');
+    return true;
+  }
+
+  function validateProduct() {
+    const type = document.getElementById('offerType').value;
+    if (type === 'Product') {
+      const val = document.getElementById('productId').value;
+      if (!val) {
+        setError('productId', 'Product selection is required for product offer.');
+        return false;
+      }
+    }
+    setError('productId', '');
+    return true;
+  }
+
+  function validateCategory() {
+    const type = document.getElementById('offerType').value;
+    if (type === 'Category') {
+      const val = document.getElementById('categoryId').value;
+      if (!val) {
+        setError('categoryId', 'Category selection is required for category offer.');
+        return false;
+      }
+    }
+    setError('categoryId', '');
+    return true;
+  }
+
+  function validateDiscount() {
+    const raw = document.getElementById('discountPercentage').value.trim();
+    if (raw === '') {
+      setError('discountPercentage', 'Discount percentage is required.');
+      return false;
+    }
+    const val = parseFloat(raw);
+    if (isNaN(val)) {
+      setError('discountPercentage', 'Discount percentage must be a valid number.');
+      return false;
+    }
+    if (val <= 0) {
+      setError('discountPercentage', 'Discount percentage must be greater than 0%.');
+      return false;
+    }
+    if (val > 99) {
+      setError('discountPercentage', 'Discount percentage cannot exceed 99%.');
+      return false;
+    }
+    setError('discountPercentage', '');
+    return true;
+  }
+
+  function validateStartDate() {
+    const val = document.getElementById('startDate').value;
+    if (!val) {
+      setError('startDate', 'Start date is required.');
+      return false;
+    }
+    if (isNaN(new Date(val).getTime())) {
+      setError('startDate', 'Start date must be a valid date.');
+      return false;
+    }
+    setError('startDate', '');
+    return true;
+  }
+
+  function validateExpiryDate() {
+    const startVal = document.getElementById('startDate').value;
+    const expiryVal = document.getElementById('expiryDate').value;
+    if (!expiryVal) {
+      setError('expiryDate', 'Expiry date is required.');
+      return false;
+    }
+    if (isNaN(new Date(expiryVal).getTime())) {
+      setError('expiryDate', 'Expiry date must be a valid date.');
+      return false;
+    }
+    if (startVal && expiryVal) {
+      const sDate = new Date(startVal);
+      const eDate = new Date(expiryVal);
+      if (eDate < sDate) {
+        setError('expiryDate', 'Expiry date cannot be before start date.');
+        return false;
+      }
+    }
+    setError('expiryDate', '');
+    return true;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    handleOfferTypeChange();
+
+    // Attach real-time input/change listeners for auto-clearing errors
+    document.getElementById('title').addEventListener('input', validateTitle);
+    document.getElementById('offerType').addEventListener('change', () => {
+      validateOfferType();
+      handleOfferTypeChange();
+      validateProduct();
+      validateCategory();
+    });
+    document.getElementById('productId').addEventListener('change', validateProduct);
+    document.getElementById('categoryId').addEventListener('change', validateCategory);
+    document.getElementById('discountPercentage').addEventListener('input', validateDiscount);
+    document.getElementById('startDate').addEventListener('change', () => {
+      validateStartDate();
+      if (document.getElementById('expiryDate').value) {
+        validateExpiryDate();
+      }
+    });
+    document.getElementById('expiryDate').addEventListener('change', validateExpiryDate);
+
+    // Form submit listener for client-side instant validation
+    document.getElementById('add-offer-form').addEventListener('submit', (e) => {
+      const v1 = validateTitle();
+      const v2 = validateOfferType();
+      const v3 = validateProduct();
+      const v4 = validateCategory();
+      const v5 = validateDiscount();
+      const v6 = validateStartDate();
+      const v7 = validateExpiryDate();
+
+      if (!v1 || !v2 || !v3 || !v4 || !v5 || !v6 || !v7) {
+        e.preventDefault();
+      }
+    });
+  });
+</script>

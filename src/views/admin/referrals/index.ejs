@@ -1,0 +1,507 @@
+<%
+  const _sortLabels = {
+    newest:         'Newest First',
+    oldest:         'Oldest First',
+    most_referred:  'Most Referred',
+    least_referred: 'Least Referred'
+  };
+%>
+
+<div class="space-y-6 animate-fade-in">
+  <!-- Page Header (NO ADD BUTTON) -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight font-serif">Referral Management</h1>
+      <p class="text-sm text-slate-500 mt-1">Review automatically created user referrals, approve ₹100 rewards, and manage status tracking</p>
+    </div>
+  </div>
+
+  <!-- Search & Sort Bar (NO STATUS FILTER & NO ADD BUTTON) -->
+  <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+    <form id="search-form" action="/admin/referrals" method="GET">
+      <input type="hidden" name="sort" value="<%= sort || 'newest' %>">
+      <input type="hidden" name="page" value="1">
+
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <!-- Search input -->
+        <div class="relative flex-1 min-w-0 w-full">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-slate-400">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            name="search"
+            id="search-input"
+            value="<%= search || '' %>"
+            placeholder="Search by referrer, referred user, or referral code..."
+            autocomplete="off"
+            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 focus:border-[#7C6AD8]/50 focus:bg-white hover:border-slate-300 transition duration-200"
+          >
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+          <button type="submit" class="flex-1 sm:flex-initial justify-center px-5 py-3 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 hover:shadow-[#7C6AD8]/30 transition duration-200 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            Search
+          </button>
+
+          <% if (search) { %>
+            <a href="/admin/referrals?sort=<%= sort %>" class="flex-1 sm:flex-initial justify-center px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-500 rounded-xl text-sm font-semibold transition duration-200 flex items-center justify-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Clear
+            </a>
+          <% } %>
+
+          <!-- Sort Dropdown -->
+          <div class="relative inline-block text-left sort-dropdown-container w-full sm:w-auto">
+            <button type="button" onclick="toggleSortDropdown()" class="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-2 px-4 py-3 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl text-sm font-medium shadow-sm transition duration-200 whitespace-nowrap">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-slate-400 shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+              </svg>
+              <span class="text-slate-400 font-normal">Sort:</span>
+              <span class="font-semibold text-slate-800"><%= _sortLabels[sort] || 'Newest First' %></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400 transition-transform duration-200" id="sort-chevron">
+                <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </button>
+
+            <div id="sort-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-100 shadow-xl z-30 py-1.5 origin-top-right transform scale-95 opacity-0 transition-all duration-150">
+              <%
+                const _sortOpts = [
+                  { label: 'Newest First',   value: 'newest'        },
+                  { label: 'Oldest First',   value: 'oldest'        },
+                  { label: 'Most Referred',  value: 'most_referred' },
+                  { label: 'Least Referred', value: 'least_referred'}
+                ];
+                _sortOpts.forEach(opt => {
+                  const active = sort === opt.value;
+              %>
+                <a href="/admin/referrals?search=<%= encodeURIComponent(search || '') %>&sort=<%= opt.value %>&page=1"
+                   class="flex items-center justify-between px-4 py-2.5 text-sm transition duration-150 <%= active ? 'bg-[#F6F3FF] text-[#7C6AD8] font-bold' : 'text-slate-600 hover:text-[#7C6AD8] hover:bg-[#F6F3FF]/60' %>">
+                  <span><%= opt.label %></span>
+                  <% if (active) { %>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-[#7C6AD8]">
+                      <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                    </svg>
+                  <% } %>
+                </a>
+              <% }) %>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Referrals Table Card -->
+  <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50/75 border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <th class="py-4 px-6">S.No</th>
+            <th class="py-4 px-6">Referrer</th>
+            <th class="py-4 px-6">Referred User</th>
+            <th class="py-4 px-6">Referral Code</th>
+            <th class="py-4 px-6">Reward</th>
+            <th class="py-4 px-6">Status</th>
+            <th class="py-4 px-6">Created Date</th>
+            <th class="py-4 px-6 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+          <% if (referrals && referrals.length > 0) { %>
+            <% referrals.forEach((referral, index) => { %>
+              <tr class="<%= referral.isDeleted ? 'bg-slate-50/80 text-slate-400' : 'hover:bg-slate-50/50' %> transition-colors">
+                <!-- S.No -->
+                <td class="py-4 px-6 font-medium <%= referral.isDeleted ? 'text-slate-400' : 'text-slate-500' %>">
+                  <%= startIndex + index + 1 %>
+                </td>
+
+                <!-- Referrer -->
+                <td class="py-4 px-6">
+                  <% if (referral.referrer) { %>
+                    <h4 class="font-semibold <%= referral.isDeleted ? 'text-slate-500 line-through' : 'text-slate-900' %> leading-snug"><%= referral.referrer.name %></h4>
+                    <span class="text-xs text-slate-400"><%= referral.referrer.email %></span>
+                  <% } else { %>
+                    <span class="text-slate-400 italic">N/A</span>
+                  <% } %>
+                </td>
+
+                <!-- Referred User -->
+                <td class="py-4 px-6">
+                  <% if (referral.referredUser) { %>
+                    <h4 class="font-semibold <%= referral.isDeleted ? 'text-slate-500 line-through' : 'text-slate-900' %> leading-snug"><%= referral.referredUser.name %></h4>
+                    <span class="text-xs text-slate-400"><%= referral.referredUser.email %></span>
+                  <% } else { %>
+                    <span class="text-slate-400 italic">N/A</span>
+                  <% } %>
+                </td>
+
+                <!-- Referral Code -->
+                <td class="py-4 px-6 whitespace-nowrap">
+                  <span class="font-mono text-xs font-bold text-[#7C6AD8] bg-[#F6F3FF] px-2.5 py-1 rounded-lg border border-[#7C6AD8]/20 <%= referral.isDeleted ? 'line-through opacity-60' : '' %>">
+                    <%= referral.referralCode %>
+                  </span>
+                </td>
+
+                <!-- Reward Amount -->
+                <td class="py-4 px-6 whitespace-nowrap font-bold <%= referral.isDeleted ? 'text-slate-400 line-through' : 'text-slate-900' %>">
+                  ₹<%= (referral.rewardAmount || 100).toLocaleString('en-IN') %>
+                </td>
+
+                <!-- Status Badge -->
+                <td class="py-4 px-6 whitespace-nowrap">
+                  <% if (referral.isDeleted) { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                      Deleted
+                    </span>
+                  <% } else if (referral.status === 'completed') { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      Completed
+                    </span>
+                  <% } else if (referral.status === 'pending') { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                      Pending
+                    </span>
+                  <% } else { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                      Cancelled
+                    </span>
+                  <% } %>
+                </td>
+
+                <!-- Created Date -->
+                <td class="py-4 px-6 text-xs whitespace-nowrap <%= referral.isDeleted ? 'text-slate-400' : 'text-slate-500' %>">
+                  <%= referral.createdAt ? new Date(referral.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'N/A' %>
+                </td>
+
+                <!-- Actions -->
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <% if (referral.isDeleted) { %>
+                      <!-- Restore Button -->
+                      <button
+                        type="button"
+                        onclick="confirmRestoreReferral('<%= referral._id %>', '<%= referral.referralCode %>')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#7C6AD8] text-[#7C6AD8] hover:bg-[#7C6AD8] hover:text-white rounded-xl text-xs font-semibold transition-all shadow-sm"
+                        title="Restore Referral"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        Restore
+                      </button>
+                    <% } else if (referral.status === 'pending') { %>
+                      <!-- Approve Button -->
+                      <button
+                        type="button"
+                        onclick="confirmApproveReferral('<%= referral._id %>', '<%= referral.referrer ? referral.referrer.name : 'Referrer' %>', '<%= referral.referredUser ? referral.referredUser.name : 'Referred User' %>', '<%= referral.rewardAmount || 100 %>')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm shadow-emerald-600/20"
+                        title="Approve Referral & Credit Reward"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-3.5 h-3.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                        Approve
+                      </button>
+
+                      <!-- Reject Button -->
+                      <button
+                        type="button"
+                        onclick="confirmRejectReferral('<%= referral._id %>', '<%= referral.referrer ? referral.referrer.name : 'Referrer' %>', '<%= referral.referredUser ? referral.referredUser.name : 'Referred User' %>')"
+                        class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Reject Referral"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    <% } else { %>
+                      <!-- Soft Delete Action Icon -->
+                      <button
+                        type="button"
+                        onclick="confirmSoftDeleteReferral('<%= referral._id %>', '<%= referral.referralCode %>')"
+                        class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Delete Referral"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                        </svg>
+                      </button>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          <% } else { %>
+            <tr>
+              <td colspan="8" class="py-16 px-6 text-center text-slate-500">
+                <div class="max-w-xs mx-auto space-y-3">
+                  <div class="w-16 h-16 mx-auto rounded-full bg-[#F6F3FF] flex items-center justify-center text-[#7C6AD8]">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197M12 11.25a3.375 3.375 0 100-6.75 3.375 3.375 0 000 6.75zM9.75 14.25c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v.75H9.75v-.75z" />
+                    </svg>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-800">
+                    No referrals found
+                  </h3>
+                  <p class="text-xs text-slate-400">
+                    <% if (search) { %>
+                      No referral records matched "<%= search %>". Try searching with a different term.
+                    <% } else { %>
+                      There are currently no referral records in the system.
+                    <% } %>
+                  </p>
+                </div>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-medium text-slate-500">
+      <div>
+        Showing <span class="font-semibold text-slate-800"><%= totalCount === 0 ? 0 : startIndex + 1 %>–<%= Math.min(startIndex + limit, totalCount) %></span> of <span class="font-semibold text-slate-800"><%= totalCount %></span> referrals
+      </div>
+
+      <% if (totalPages > 1) { %>
+        <div class="inline-flex items-center gap-1.5">
+          <!-- Previous -->
+          <% if (currentPage > 1) { %>
+            <a
+              href="/admin/referrals?page=<%= currentPage - 1 %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+              </svg>
+              Previous
+            </span>
+          <% } %>
+
+          <!-- Page Numbers -->
+          <%
+            const _startPg = Math.max(1, currentPage - 2);
+            const _endPg   = Math.min(totalPages, currentPage + 2);
+          %>
+          <% if (_startPg > 1) { %>
+            <a href="/admin/referrals?page=1&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition">1</a>
+            <% if (_startPg > 2) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+          <% } %>
+
+          <% for (let _pg = _startPg; _pg <= _endPg; _pg++) { %>
+            <% if (_pg === currentPage) { %>
+              <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
+            <% } else { %>
+              <a href="/admin/referrals?page=<%= _pg %>&sort=<%= _pg %>&search=<%= encodeURIComponent(search) %>"
+                 class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
+            <% } %>
+          <% } %>
+
+          <% if (_endPg < totalPages) { %>
+            <% if (_endPg < totalPages - 1) { %>
+              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <% } %>
+            <a href="/admin/referrals?page=<%= totalPages %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= totalPages %></a>
+          <% } %>
+
+          <!-- Next -->
+          <% if (currentPage < totalPages) { %>
+            <a
+              href="/admin/referrals?page=<%= currentPage + 1 %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1"
+            >
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </a>
+          <% } else { %>
+            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+              Next
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </span>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="referral-action-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
+  <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-xl border border-slate-100 space-y-4">
+    <div id="modal-icon-container" class="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mx-auto">
+      <svg id="modal-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+      </svg>
+    </div>
+    <div class="text-center space-y-1">
+      <h3 class="text-lg font-bold text-slate-900" id="modal-title">Approve Referral?</h3>
+      <p class="text-sm text-slate-500" id="modal-msg">This will credit ₹100 to the referrer's wallet.</p>
+    </div>
+    <form id="referral-action-form" method="POST" action="">
+      <div class="flex items-center gap-3 pt-2">
+        <button
+          type="button"
+          onclick="closeReferralActionModal()"
+          class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          id="modal-confirm-btn"
+          class="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors shadow-md shadow-emerald-600/20"
+        >
+          Confirm
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  /* ── Sort dropdown ───────────────────────────────────────────────── */
+  function toggleSortDropdown() {
+    const menu = document.getElementById('sort-menu');
+    const chevron = document.getElementById('sort-chevron');
+    if (!menu) return;
+    const isHidden = menu.classList.contains('hidden');
+    if (isHidden) {
+      menu.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        menu.classList.remove('scale-95', 'opacity-0');
+        menu.classList.add('scale-100', 'opacity-100');
+      });
+      if (chevron) chevron.classList.add('rotate-180');
+    } else {
+      menu.classList.remove('scale-100', 'opacity-100');
+      menu.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => menu.classList.add('hidden'), 150);
+      if (chevron) chevron.classList.remove('rotate-180');
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.sort-dropdown-container')) {
+      const menu = document.getElementById('sort-menu');
+      const chevron = document.getElementById('sort-chevron');
+      if (menu && !menu.classList.contains('hidden')) {
+        menu.classList.remove('scale-100', 'opacity-100');
+        menu.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => menu.classList.add('hidden'), 150);
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+    }
+  });
+
+  /* ── Confirmation Modal Helpers ───────────────────────────────────── */
+  function confirmApproveReferral(id, referrerName, referredUserName, amount) {
+    const modal = document.getElementById('referral-action-modal');
+    const title = document.getElementById('modal-title');
+    const msg = document.getElementById('modal-msg');
+    const form = document.getElementById('referral-action-form');
+    const iconContainer = document.getElementById('modal-icon-container');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    title.textContent = 'Approve Referral Reward?';
+    msg.innerHTML = `Approve referral for referrer <b>${referrerName}</b> (referred user: <b>${referredUserName}</b>)?<br><span class="text-xs text-emerald-600 font-semibold mt-1 block">₹${amount} will be credited to ${referrerName}'s wallet.</span>`;
+    form.action = `/admin/referrals/approve/${id}`;
+
+    iconContainer.className = 'w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mx-auto';
+    confirmBtn.className = 'flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors shadow-md shadow-emerald-600/20';
+    confirmBtn.textContent = 'Confirm Approval';
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+  }
+
+  function confirmRejectReferral(id, referrerName, referredUserName) {
+    const modal = document.getElementById('referral-action-modal');
+    const title = document.getElementById('modal-title');
+    const msg = document.getElementById('modal-msg');
+    const form = document.getElementById('referral-action-form');
+    const iconContainer = document.getElementById('modal-icon-container');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    title.textContent = 'Reject Referral?';
+    msg.innerHTML = `Reject referral for referrer <b>${referrerName}</b> (referred user: <b>${referredUserName}</b>)?<br><span class="text-xs text-rose-500 mt-1 block">No reward will be credited, and this referral will be cancelled.</span>`;
+    form.action = `/admin/referrals/reject/${id}`;
+
+    iconContainer.className = 'w-12 h-12 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 mx-auto';
+    confirmBtn.className = 'flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium transition-colors shadow-md shadow-rose-600/20';
+    confirmBtn.textContent = 'Confirm Reject';
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+  }
+
+  function confirmSoftDeleteReferral(id, code) {
+    const modal = document.getElementById('referral-action-modal');
+    const title = document.getElementById('modal-title');
+    const msg = document.getElementById('modal-msg');
+    const form = document.getElementById('referral-action-form');
+    const iconContainer = document.getElementById('modal-icon-container');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    title.textContent = 'Soft Delete Referral?';
+    msg.innerHTML = `Are you sure you want to soft-delete referral "<b>${code}</b>"?<br><span class="text-xs text-slate-400 mt-1 block">This action can be reversed later.</span>`;
+    form.action = `/admin/referrals/delete/${id}`;
+
+    iconContainer.className = 'w-12 h-12 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 mx-auto';
+    confirmBtn.className = 'flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium transition-colors shadow-md shadow-rose-600/20';
+    confirmBtn.textContent = 'Confirm Delete';
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+  }
+
+  function confirmRestoreReferral(id, code) {
+    const modal = document.getElementById('referral-action-modal');
+    const title = document.getElementById('modal-title');
+    const msg = document.getElementById('modal-msg');
+    const form = document.getElementById('referral-action-form');
+    const iconContainer = document.getElementById('modal-icon-container');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    title.textContent = 'Restore Referral?';
+    msg.innerHTML = `Are you sure you want to restore referral "<b>${code}</b>"?<br><span class="text-xs text-slate-400 mt-1 block">This referral will return to active status.</span>`;
+    form.action = `/admin/referrals/restore/${id}`;
+
+    iconContainer.className = 'w-12 h-12 rounded-full bg-[#F6F3FF] border border-[#7C6AD8]/20 flex items-center justify-center text-[#7C6AD8] mx-auto';
+    confirmBtn.className = 'flex-1 px-4 py-2.5 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-medium transition-colors shadow-md shadow-[#7C6AD8]/20';
+    confirmBtn.textContent = 'Confirm Restore';
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+  }
+
+  function closeReferralActionModal() {
+    const modal = document.getElementById('referral-action-modal');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+  }
+</script>

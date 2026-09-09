@@ -5,8 +5,6 @@ const userService = require('../services/userService');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 
-
-
 // ─── Signup ───────────────────────────────────────────────────────────────────
 
 exports.getSignup = (req, res) => {
@@ -14,8 +12,13 @@ exports.getSignup = (req, res) => {
   const errors   = req.session.validationErrors || [];
 
   const refQuery = req.query.ref ? req.query.ref.trim().toUpperCase() : '';
-  if (refQuery && !oldInput.referralCode) {
-    oldInput.referralCode = refQuery;
+  if (refQuery) {
+    req.session.referralCode = refQuery;
+    if (!oldInput.referralCode) {
+      oldInput.referralCode = refQuery;
+    }
+  } else if (req.session.referralCode && !oldInput.referralCode) {
+    oldInput.referralCode = req.session.referralCode;
   }
 
   const successMsg = req.session.success_msg || res.locals.success_msg || null;
@@ -50,7 +53,7 @@ exports.postSignup = catchAsync(async (req, res, next) => {
     });
   }
 
-  const otp      = otpService.generateOtp();
+  const otp       = otpService.generateOtp();
   const otpExpiry = otpService.generateOtpExpiry(2);
 
   try {
@@ -62,12 +65,11 @@ exports.postSignup = catchAsync(async (req, res, next) => {
     return res.redirect('/signup');
   }
 
-  const referredBy =
-    referralCode && referralCode.trim() !== ''
-      ? referralCode.trim().toUpperCase()
-      : null;
+  const refCode = (referralCode && referralCode.trim() !== '')
+    ? referralCode.trim().toUpperCase()
+    : (req.session.referralCode || null);
 
-  req.session.pendingUser = { name, email, password, referredBy, otp, otpExpiry };
+  req.session.pendingUser = { name, email, password, referredBy: refCode, otp, otpExpiry };
   req.session.otpEmail    = email;
   req.session.otpType     = 'signup';
   req.session.otpExpiry   = otpExpiry;
@@ -76,7 +78,6 @@ exports.postSignup = catchAsync(async (req, res, next) => {
 
   return res.redirect('/verify-otp');
 });
-
 
 // ─── OTP Verify ───────────────────────────────────────────────────────────────
 
@@ -135,15 +136,15 @@ exports.postVerifyOtp = catchAsync(async (req, res, next) => {
 
     // Clear OTP temp state from session
     delete req.session.pendingUser;
+    delete req.session.referralCode;
     delete req.session.otpEmail;
     delete req.session.otpType;
     delete req.session.otpExpiry;
     delete req.session.resendCount;
 
- req.session.userId = newUser._id;
-req.session.userEmail = newUser.email;
-req.session.isLoggedIn = true;
-
+    req.session.userId = newUser._id;
+    req.session.userEmail = newUser.email;
+    req.session.isLoggedIn = true;
 
     const redirectUrl = req.session.returnTo || '/home';
     delete req.session.returnTo;
@@ -182,7 +183,6 @@ req.session.isLoggedIn = true;
 
   return res.status(400).json({ success: false, message: 'Invalid operation.' });
 });
-
 
 // ─── Resend OTP ───────────────────────────────────────────────────────────────
 
@@ -243,7 +243,6 @@ exports.postResendOtp = catchAsync(async (req, res) => {
   return res.status(400).json({ success: false, message: 'Invalid operation.' });
 });
 
-
 // ─── Login ────────────────────────────────────────────────────────────────────
 
 exports.getLogin = (req, res) => {
@@ -263,7 +262,6 @@ exports.getLogin = (req, res) => {
     errorMsg = 'Your account has been blocked by the administrator.';
   }
 
-  // If password was successfully changed or other success event occurred, clear stale login error messages
   if (successMsg) {
     errorMsg = null;
     validationErrors = [];
@@ -384,9 +382,6 @@ exports.postForgotPassword = catchAsync(async (req, res, next) => {
   }
 });
 
-
-// ─── Reset Password ───────────────────────────────────────────────────────────
-
 exports.getResetPassword = async (req, res) => {
   const { token } = req.params;
 
@@ -459,7 +454,6 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
   }
 });
 
-
 exports.logout = (req, res) => {
   req.session.destroy((err) => {
     if (err) {
@@ -471,9 +465,6 @@ exports.logout = (req, res) => {
     return res.redirect('/login');
   });
 };
-
-
-// ─── Google OAuth Callback ────────────────────────────────────────────────────
 
 exports.handleGoogleCallback = (req, res, next) => {
   const passport = require('passport');
@@ -497,4 +488,3 @@ exports.googleCallback = (req, res, next) => {
 
   return res.redirect(redirectUrl);
 };
-

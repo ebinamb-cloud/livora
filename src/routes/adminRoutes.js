@@ -54,6 +54,7 @@ router.patch('/users/:id/unblock', adminUserActionValidation, validateRequest(),
 const couponRoutes = require('./couponRoutes');
 const offerController = require('../controllers/offerController');
 const reportController = require('../controllers/reportController');
+const referralController = require('../controllers/referralController');
 
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
@@ -61,8 +62,21 @@ router.use('/coupons', couponRoutes);
 router.use('/orders', adminOrderRoutes);
 router.use('/inventory', inventoryRoutes);
 
+// Referral Routes (Admin)
+router.get('/referrals', referralController.getAdminReferralsPage);
+router.post('/referrals/approve/:id', referralController.approveReferral);
+router.post('/referrals/reject/:id', referralController.rejectReferral);
+router.post('/referrals/delete/:id', referralController.softDeleteReferral);
+router.post('/referrals/restore/:id', referralController.restoreReferral);
+
 // Offer Routes
 router.get('/offers', offerController.getOffersPage);
+router.get('/offers/add', offerController.getAddOfferPage);
+router.post('/offers/add', offerController.postAddOffer);
+router.get('/offers/edit/:id', offerController.getEditOfferPage);
+router.post('/offers/edit/:id', offerController.postEditOffer);
+router.post('/offers/delete/:id', offerController.softDeleteOffer);
+router.post('/offers/restore/:id', offerController.restoreOffer);
 router.post('/offers/product', offerController.postProductOffer);
 router.post('/offers/category', offerController.postCategoryOffer);
 router.post('/offers/product/delete/:productId', offerController.deleteProductOffer);

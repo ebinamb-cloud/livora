@@ -10,6 +10,15 @@ function getVariantStock(product, item) {
   const itemSize = (item.size || '').trim();
   const itemFabric = (item.fabric || '').trim();
 
+  if (product.variantRows && product.variantRows.length > 0) {
+    const match = product.variantRows.find(
+      (v) =>
+        (v.color || '').trim() === itemColor &&
+        (v.size || '').trim() === itemSize &&
+        (v.fabric || '').trim() === itemFabric
+    );
+    if (match) return match.stock;
+  }
   if (product.variantStocks && product.variantStocks.length > 0) {
     const match = product.variantStocks.find(
       (v) =>
@@ -17,7 +26,7 @@ function getVariantStock(product, item) {
         (v.size || '').trim() === itemSize &&
         (v.fabric || '').trim() === itemFabric
     );
-    return match ? match.stock : 0;
+    if (match) return match.stock;
   }
   return typeof product.stock === 'number' ? product.stock : 0;
 }
@@ -120,11 +129,18 @@ exports.getCart = async (req, res) => {
 
     const totals = calculateCartTotals(cart.items);
 
+    const error_msg = req.session.error_msg || null;
+    delete req.session.error_msg;
+    const success_msg = req.session.success_msg || null;
+    delete req.session.success_msg;
+
     res.render('user/cart', {
       title: 'Shopping Cart - Livora',
       cart,
       totals,
-      user: res.locals.user
+      user: res.locals.user,
+      error_msg,
+      success_msg
     });
   } catch (err) {
     console.error('Error loading cart:', err);
@@ -257,6 +273,7 @@ exports.addToCart = async (req, res) => {
 
       const updatedQty = Math.min(currentQty + requestedQuantity, maxLimit);
       cart.items[existingIndex].quantity = updatedQty;
+      cart.items[existingIndex].isSelected = true;
     } else {
       if (requestedQuantity > maxLimit) {
         const msg = `Requested quantity exceeds available variant stock of ${maxLimit}.`;
@@ -272,7 +289,8 @@ exports.addToCart = async (req, res) => {
         quantity: initialQty,
         color: variantColor || undefined,
         size: variantSize || undefined,
-        fabric: variantFabric || undefined
+        fabric: variantFabric || undefined,
+        isSelected: true
       });
     }
 
@@ -497,24 +515,45 @@ exports.updateItemSelection = async (req, res) => {
 
     const cart = await Cart.findOne({ user: userId });
     if (!cart || !cart.items || cart.items.length === 0) {
+      if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: 'Your cart is empty.' });
+      }
       req.session.error_msg = 'Your cart is empty.';
       return res.redirect('/cart');
     }
 
-    // Update isSelected status for all items
+    // Update isSelected status for all items securely (comparing user's actual cart items)
     cart.items.forEach((item) => {
-      item.isSelected = selectedIds.includes(item._id.toString());
+      const itemIdStr = item._id ? item._id.toString() : '';
+      const prodIdStr = item.product ? item.product.toString() : '';
+      item.isSelected = selectedIds.includes(itemIdStr) || selectedIds.includes(prodIdStr);
     });
     await cart.save();
 
+    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('application/json')) {
+      const updatedCart = await Cart.findOne({ user: userId }).populate({
+        path: 'items.product',
+        populate: { path: 'category' }
+      });
+      const totals = calculateCartTotals(updatedCart ? updatedCart.items : []);
+      return res.json({
+        success: true,
+        message: 'Item selection updated.',
+        totals
+      });
+    }
+
     if (selectedIds.length === 0) {
-      req.session.error_msg = 'Please select at least one item to proceed to checkout.';
+      req.session.error_msg = 'Please select at least one item to continue.';
       return res.redirect('/cart');
     }
 
     res.redirect('/checkout');
   } catch (err) {
     console.error('Error updating item selection:', err);
+    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('application/json')) {
+      return res.status(500).json({ success: false, message: 'Failed to update selection.' });
+    }
     req.session.error_msg = 'Failed to update selection. Please try again.';
     res.redirect('/cart');
   }

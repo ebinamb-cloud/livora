@@ -1,0 +1,316 @@
+<%# User Referral Management Page — Livora %>
+
+<div class="w-full min-h-screen bg-[#F6F3FF] py-10 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto">
+
+    <%# ── Page Heading ── %>
+    <div class="mb-8">
+      <p class="text-xs font-medium text-[#7C6AD8] uppercase tracking-widest mb-1">Account</p>
+      <h1 class="font-playfair text-3xl sm:text-4xl font-bold text-slate-900">Refer & Earn</h1>
+    </div>
+
+    <%# ── Two-Column Layout ── %>
+    <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+      <%# ── LEFT: Profile Sidebar ── %>
+      <%- include('profile/sidebar') %>
+
+      <%# ── RIGHT: Referral Content ── %>
+      <div class="flex-1 min-w-0 space-y-6">
+
+        <%# Top Hero Header Card — Matching exact #7C6AD8 button purple %>
+        <div class="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-[#7C6AD8]/25 bg-[#7C6AD8]" style="background: linear-gradient(135deg, #7C6AD8 0%, #6853C3 100%);">
+          <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+          
+          <div class="relative z-10 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-amber-300 text-xs font-bold uppercase tracking-wider">
+              <svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 13C10.832 21 2 20 2 20s.001-18 10-18 10 18 10 18-8.832 1-10 1z"/>
+              </svg>
+              <span class="text-amber-300 font-bold">REFER & EARN</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold font-playfair tracking-tight text-white">
+              Invite your friends to Livora
+            </h2>
+            <p class="text-white/90 text-xs sm:text-sm max-w-xl leading-relaxed font-medium">
+              Invite your friends to Livora and earn <strong class="text-amber-300 font-bold">₹100</strong> for every successful referral when they sign up and verify their account.
+            </p>
+          </div>
+        </div>
+
+        <%# Referral Code & Share Card %>
+        <div class="bg-white rounded-3xl p-6 md:p-8 border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.06)] space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <%# Referral Code Card %>
+            <div class="p-5 rounded-2xl bg-[#F6F3FF] border border-[#7C6AD8]/15 space-y-3 flex flex-col justify-between">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Your Referral Code</span>
+              <div class="flex items-center justify-between gap-3">
+                <span id="referralCodeText" class="font-mono text-2xl sm:text-3xl font-bold text-[#7C6AD8] tracking-widest">
+                  <%= referralCode %>
+                </span>
+                <button 
+                  type="button" 
+                  onclick="copyCode('<%= referralCode %>')"
+                  class="px-4 py-2 rounded-xl bg-white border border-[#7C6AD8]/20 text-[#7C6AD8] hover:bg-[#7C6AD8] hover:text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 flex-shrink-0"
+                  id="copyCodeBtn"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                  </svg>
+                  <span id="copyCodeBtnText">Copy Code</span>
+                </button>
+              </div>
+            </div>
+
+            <%# Share Options Card %>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between space-y-3">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Share Options</span>
+              <div class="flex items-center gap-3">
+                <button 
+                  type="button" 
+                  onclick="copyLink('<%= referralLink %>')"
+                  class="flex-1 px-4 py-2.5 rounded-xl bg-[#7C6AD8] hover:bg-[#6853C3] text-white text-xs font-bold transition-all shadow-md shadow-[#7C6AD8]/25 flex items-center justify-center gap-2"
+                  id="copyLinkBtn"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                  </svg>
+                  <span id="copyLinkBtnText">Copy Link</span>
+                </button>
+
+                <button 
+                  type="button" 
+                  onclick="shareReferral('<%= referralCode %>', '<%= referralLink %>')"
+                  class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                  </svg>
+                  <span>Share</span>
+                </button>
+              </div>
+              <div id="copyToast" class="hidden text-xs font-semibold text-emerald-600 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>Copied to clipboard!</span>
+              </div>
+            </div>
+
+          </div>
+
+          <%# Referral Link Input %>
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-600 uppercase tracking-wider block">Referral Link</label>
+            <div class="flex items-center gap-2">
+              <input 
+                type="text" 
+                readOnly 
+                value="<%= referralLink %>" 
+                id="referralLinkInput"
+                class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 focus:outline-none select-all"
+              />
+            </div>
+          </div>
+        </div>
+
+        <%# Statistics Cards (3 Equal Height Cards in 1 Row) %>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          
+          <%# Card 1: Successful Referrals %>
+          <div class="bg-white rounded-3xl p-6 border border-[#7C6AD8]/10 shadow-[0_4px_30px_0_rgba(124,106,216,0.05)] h-full flex items-center">
+            <div class="flex items-center gap-4 w-full">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <div>
+                <span class="text-xs font-semibold text-slate-500 block">Successful Referrals</span>
+                <span class="text-2xl font-bold font-playfair text-slate-900"><%= successfulCount %></span>
+              </div>
+            </div>
+          </div>
+
+          <%# Card 2: Referral Earnings %>
+          <div class="bg-white rounded-3xl p-6 border border-[#7C6AD8]/10 shadow-[0_4px_30px_0_rgba(124,106,216,0.05)] h-full flex items-center">
+            <div class="flex items-center gap-4 w-full">
+              <div class="w-12 h-12 rounded-2xl bg-[#F6F3FF] text-[#7C6AD8] flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <div>
+                <span class="text-xs font-semibold text-slate-500 block">Referral Earnings</span>
+                <span class="text-2xl font-bold font-playfair text-slate-900">₹<%= totalEarnings %></span>
+              </div>
+            </div>
+          </div>
+
+          <%# Card 3: Pending Referrals %>
+          <div class="bg-white rounded-3xl p-6 border border-[#7C6AD8]/10 shadow-[0_4px_30px_0_rgba(124,106,216,0.05)] h-full flex items-center">
+            <div class="flex items-center gap-4 w-full">
+              <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <div>
+                <span class="text-xs font-semibold text-slate-500 block">Pending Referrals</span>
+                <span class="text-2xl font-bold font-playfair text-slate-900"><%= pendingCount %></span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <%# Referral History Section %>
+        <div class="bg-white rounded-3xl border border-[#7C6AD8]/10 shadow-[0_4px_40px_0_rgba(124,106,216,0.06)] overflow-hidden">
+          <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold font-playfair text-slate-900">Referral History</h2>
+              <p class="text-xs text-slate-400">Track all users who registered with your referral code</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-[#F6F3FF] text-[#7C6AD8] text-xs font-bold">
+              <%= history ? history.length : 0 %> Record<%= (history && history.length !== 1) ? 's' : '' %>
+            </span>
+          </div>
+
+          <% if (history && history.length > 0) { %>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs text-slate-600">
+                <thead>
+                  <tr class="bg-slate-50/80 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                    <th class="px-6 py-4">Referred User</th>
+                    <th class="px-6 py-4">Reward</th>
+                    <th class="px-6 py-4">Status</th>
+                    <th class="px-6 py-4 text-right">Date</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <% history.forEach(item => { %>
+                    <tr class="hover:bg-slate-50/50 transition">
+                      <td class="px-6 py-4 font-semibold text-slate-900">
+                        <%= item.referredUser %>
+                      </td>
+                      <td class="px-6 py-4 font-bold text-[#7C6AD8]">
+                        ₹<%= item.rewardAmount %>
+                      </td>
+                      <td class="px-6 py-4">
+                        <% if (item.status === 'Completed' || item.status === 'Successful') { %>
+                          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            Completed
+                          </span>
+                        <% } else if (item.status === 'Pending') { %>
+                          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            Pending
+                          </span>
+                        <% } else { %>
+                          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                            Cancelled
+                          </span>
+                        <% } %>
+                      </td>
+                      <td class="px-6 py-4 text-right text-slate-400">
+                        <%= item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A' %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="p-12 text-center space-y-3">
+              <div class="w-16 h-16 rounded-full bg-[#F6F3FF] text-[#7C6AD8] mx-auto flex items-center justify-center">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+              </div>
+              <h3 class="text-sm font-bold text-slate-700">No Referrals Yet</h3>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto">
+                Share your referral link with friends and start earning ₹100 for each successful sign up!
+              </p>
+            </div>
+          <% } %>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function showInlineCopied(btnTextId) {
+  const btnText = document.getElementById(btnTextId);
+  const toast = document.getElementById('copyToast');
+  if (btnText) {
+    const orig = btnText.innerText;
+    btnText.innerText = 'Copied!';
+    setTimeout(() => { btnText.innerText = orig; }, 2000);
+  }
+  if (toast) {
+    toast.classList.remove('hidden');
+    setTimeout(() => { toast.classList.add('hidden'); }, 2000);
+  }
+}
+
+function copyCode(code) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(code).then(() => {
+      showInlineCopied('copyCodeBtnText');
+    }).catch(() => {
+      fallbackCopyText(code, 'copyCodeBtnText');
+    });
+  } else {
+    fallbackCopyText(code, 'copyCodeBtnText');
+  }
+}
+
+function copyLink(link) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(link).then(() => {
+      showInlineCopied('copyLinkBtnText');
+    }).catch(() => {
+      fallbackCopyText(link, 'copyLinkBtnText');
+    });
+  } else {
+    fallbackCopyText(link, 'copyLinkBtnText');
+  }
+}
+
+function fallbackCopyText(text, btnTextId) {
+  const textArea = document.createElement("textarea");
+  textArea.value = text;
+  textArea.style.top = "0";
+  textArea.style.left = "0";
+  textArea.style.position = "fixed";
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
+  try {
+    document.execCommand('copy');
+    showInlineCopied(btnTextId);
+  } catch (err) {
+    console.error('Fallback copy failed', err);
+  }
+  document.body.removeChild(textArea);
+}
+
+function shareReferral(code, link) {
+  if (navigator.share) {
+    navigator.share({
+      title: 'Join Livora Bridal Couture',
+      text: `Use my referral code ${code} to sign up on Livora!`,
+      url: link,
+    }).catch(() => {});
+  } else {
+    copyLink(link);
+  }
+}
+</script>

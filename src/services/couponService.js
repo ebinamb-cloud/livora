@@ -193,25 +193,42 @@ exports.restoreCoupon = async (couponId) => {
 };
 
 /**
+ * Get available coupons for user checkout (active, non-deleted, within date range and usage limits)
+ */
+exports.getAvailableCoupons = async () => {
+  const now = new Date();
+  const coupons = await Coupon.find({
+    isDeleted: false,
+    isListed: true,
+    $or: [{ startDate: { $eq: null } }, { startDate: { $lte: now } }],
+    $or: [{ expiryDate: { $eq: null } }, { expiryDate: { $gte: now } }]
+  }).sort({ createdAt: -1 });
+
+  return coupons.filter(
+    (c) => c.usageLimit === null || c.usageLimit === undefined || c.usedCount < c.usageLimit
+  );
+};
+
+/**
  * Validate and Apply Coupon to User Cart at Checkout
  * Correctly distinguishes between invalid, inactive, expired, min purchase, and already applied coupons.
  */
 exports.validateAndApplyCoupon = async (userId, couponCode, effectiveSubtotal) => {
-  if (!couponCode || !couponCode.trim()) {
+  let rawCode = couponCode;
+  if (Array.isArray(rawCode)) {
+    rawCode = rawCode[0];
+  }
+  const strCode = typeof rawCode === 'string' ? rawCode : (rawCode ? String(rawCode) : '');
+
+  if (!strCode || !strCode.trim()) {
     throw new AppError('Coupon code is required.', 400);
   }
 
-  const cleanCode = couponCode.trim().toUpperCase();
+  const cleanCode = strCode.trim().toUpperCase();
 
   const cart = await Cart.findOne({ user: userId });
   if (!cart) throw new AppError('Cart not found.', 404);
 
-  if (cart.couponCode) {
-    throw new AppError(
-      `A coupon ("${cart.couponCode}") is already applied to this order. Please remove the existing coupon before applying another one.`,
-      400
-    );
-  }
 
   const coupon = await Coupon.findOne({
     code: cleanCode,

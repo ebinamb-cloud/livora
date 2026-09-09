@@ -1,0 +1,113 @@
+<%
+  function getError(field) {
+    if (typeof validationErrors !== 'undefined' && Array.isArray(validationErrors)) {
+      const err = validationErrors.find(e => e.path === field || e.param === field);
+      return err ? err.msg : null;
+    }
+    return null;
+  }
+%>
+
+<div class="max-w-3xl mx-auto space-y-6 animate-fade-in">
+  <!-- Header -->
+  <div class="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+    <div class="flex items-center gap-3">
+      <a href="/admin/referrals" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+      </a>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight font-serif">Edit Referral Record</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Code: <span class="font-mono font-bold text-[#7C6AD8]"><%= referral.referralCode %></span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Card -->
+  <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-100 shadow-sm">
+    <form
+      id="edit-referral-form"
+      action="/admin/referrals/edit/<%= referral._id %>"
+      method="POST"
+      class="space-y-6"
+    >
+      <!-- Referrer Info (Read Only) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">Referrer</label>
+          <input
+            type="text"
+            readOnly
+            value="<%= referral.referrer ? referral.referrer.name + ' (' + referral.referrer.email + ')' : 'N/A' %>"
+            class="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none select-all"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">Referred User</label>
+          <input
+            type="text"
+            readOnly
+            value="<%= referral.referredUser ? referral.referredUser.name + ' (' + referral.referredUser.email + ')' : 'N/A' %>"
+            class="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none select-all"
+          />
+        </div>
+      </div>
+
+      <!-- Reward Amount -->
+      <div>
+        <label for="rewardAmount" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+          Reward Amount (₹) <span class="text-rose-500">*</span>
+        </label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 font-bold text-sm">
+            ₹
+          </div>
+          <input
+            type="number"
+            id="rewardAmount"
+            name="rewardAmount"
+            min="0"
+            step="1"
+            value="<%= typeof oldInput !== 'undefined' && oldInput.rewardAmount ? oldInput.rewardAmount : referral.rewardAmount %>"
+            class="w-full pl-9 pr-4 py-3 bg-slate-50 border <%= getError('rewardAmount') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all font-semibold"
+            required
+          />
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div>
+        <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+          Status <span class="text-rose-500">*</span>
+        </label>
+        <select
+          id="status"
+          name="status"
+          class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8] focus:bg-white transition-all"
+        >
+          <option value="completed" <%= (oldInput.status || referral.status) === 'completed' ? 'selected' : '' %>>Completed</option>
+          <option value="pending" <%= (oldInput.status || referral.status) === 'pending' ? 'selected' : '' %>>Pending</option>
+          <option value="cancelled" <%= (oldInput.status || referral.status) === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+        </select>
+      </div>
+
+      <!-- Submit & Cancel Buttons -->
+      <div class="flex items-center gap-3 pt-4 border-t border-slate-100">
+        <a
+          href="/admin/referrals"
+          class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
+        >
+          Cancel
+        </a>
+        <button
+          type="submit"
+          class="px-6 py-2.5 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold transition-all shadow-md shadow-[#7C6AD8]/25"
+        >
+          Update Referral
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

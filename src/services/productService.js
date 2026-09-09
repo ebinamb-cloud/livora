@@ -74,14 +74,18 @@ exports.getProductById = async (id) => {
  * Create a new product.
  */
 exports.createProduct = async (productData) => {
+  const offerService = require('./offerService');
   const newProduct = new Product(productData);
-  return await newProduct.save();
+  await newProduct.save();
+  await offerService.syncProductOfferPrice(newProduct);
+  return newProduct;
 };
 
 /**
  * Update an existing product by ID.
  */
 exports.updateProduct = async (id, updateFields) => {
+  const offerService = require('./offerService');
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const product = await Product.findOne({ _id: id, isDeleted: false });
   if (!product) return null;
@@ -90,7 +94,9 @@ exports.updateProduct = async (id, updateFields) => {
     product[key] = updateFields[key];
   });
 
-  return await product.save();
+  await product.save();
+  await offerService.syncProductOfferPrice(product);
+  return product;
 };
 
 /**

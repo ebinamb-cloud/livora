@@ -1,11 +1,13 @@
 const walletService = require('../services/walletService');
+const referralService = require('../services/referralService');
 const catchAsync = require('../utils/catchAsync');
 
 /**
- * Get User Wallet Dashboard
+ * Get User Wallet Dashboard & Referral Information
  */
 exports.getWalletPage = catchAsync(async (req, res) => {
   const { walletBalance, transactions } = await walletService.getWalletData(req.user._id);
+  const referralData = await referralService.getUserReferralData(req.user, req);
 
   const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
@@ -22,6 +24,7 @@ exports.getWalletPage = catchAsync(async (req, res) => {
     title: 'My Wallet - Livora',
     walletBalance,
     transactions,
+    referralData,
     user: req.user,
     path: '/wallet',
     oldInput,

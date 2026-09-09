@@ -100,13 +100,13 @@ function getVariantStock(product, item) {
   const c = (item.color || '').trim(), s = (item.size || '').trim(), f = (item.fabric || '').trim();
   if (product.variantRows?.length > 0) {
     const match = product.variantRows.find(v => (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f);
-    return match ? match.stock : 0;
+    if (match) return match.stock;
   }
   if (product.variantStocks?.length > 0) {
     const match = product.variantStocks.find(v => (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f);
-    return match ? match.stock : 0;
+    if (match) return match.stock;
   }
-return 0;
+  return typeof product.stock === 'number' ? product.stock : 0;
 }
 
 const walletService = require('./walletService');
@@ -273,6 +273,64 @@ exports.verifyOnlinePayment = async (userId, { razorpay_order_id, razorpay_payme
     await order.save();
     throw new AppError('Payment signature verification failed. Please try again.', 400);
   }
+};
+
+/**
+ * Process order retry with selected payment method and address for existing order
+ */
+exports.processOrderRetry = async (userId, orderIdentifier, addressId, paymentMethod = 'Cash on Delivery') => {
+  const order = await exports.getOrderById(orderIdentifier, userId);
+  if (!order) throw new AppError('Order not found.', 404);
+  if (order.paymentStatus === 'Paid') throw new AppError('This order has already been paid for.', 400);
+
+  const address = await Address.findOne({ _id: addressId, userId });
+  if (!address) throw new AppError('Selected delivery address was not found or does not belong to you.', 400);
+
+  order.shippingAddress = {
+    fullName: address.fullName, phone: address.phone, alternatePhone: address.alternatePhone || '',
+    house: address.house, street: address.street, landmark: address.landmark || '',
+    city: address.city, district: address.district, state: address.state,
+    country: address.country || 'India', pincode: address.pincode, addressType: address.addressType || 'Home'
+  };
+
+  let selectedPaymentMethod = 'Cash on Delivery';
+  if (paymentMethod === 'Wallet') selectedPaymentMethod = 'Wallet';
+  else if (paymentMethod === 'Online Payment') selectedPaymentMethod = 'Online Payment';
+
+  order.paymentMethod = selectedPaymentMethod;
+
+  if (selectedPaymentMethod === 'Wallet') {
+    await walletService.debitWallet(
+      userId,
+      order.totalAmount,
+      `Payment for Order #${order.orderId}`,
+      'Order Placement Payment',
+      order.orderId
+    );
+    order.paymentStatus = 'Paid';
+    await order.save();
+    return { order, isRazorpay: false };
+  }
+
+  if (selectedPaymentMethod === 'Cash on Delivery') {
+    order.paymentStatus = 'Pending';
+    await order.save();
+    return { order, isRazorpay: false };
+  }
+
+  if (selectedPaymentMethod === 'Online Payment') {
+    const razorpayOrder = await razorpayService.createRazorpayOrder(order.totalAmount, order.orderId);
+    order.razorpayOrderId = razorpayOrder.id;
+    await order.save();
+    return {
+      order,
+      isRazorpay: true,
+      razorpayOrder,
+      keyId: razorpayService.getKeyId()
+    };
+  }
+
+  return { order, isRazorpay: false };
 };
 
 /**
@@ -463,8 +521,14 @@ exports.generateInvoicePdf = (order, stream) => {
   y += 18;
 
   if (order.discount > 0) {
-    doc.text('Discount:', 350, y, { width: 100, align: 'right' })
+    doc.text('Offer Discount:', 350, y, { width: 100, align: 'right' })
        .text(`- INR ${order.discount.toLocaleString('en-IN')}`, 460, y, { width: 90, align: 'right' });
+    y += 18;
+  }
+
+  if (order.couponDiscount > 0) {
+    doc.text(`Coupon (${order.couponCode || 'Applied'}):`, 350, y, { width: 100, align: 'right' })
+       .text(`- INR ${order.couponDiscount.toLocaleString('en-IN')}`, 460, y, { width: 90, align: 'right' });
     y += 18;
   }
 

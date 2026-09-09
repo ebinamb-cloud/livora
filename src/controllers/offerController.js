@@ -3,9 +3,17 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const catchAsync = require('../utils/catchAsync');
 
+/**
+ * GET /admin/offers
+ * Offers listing page (shows ALL offers including deleted, no "Show Deleted" filter)
+ */
 exports.getOffersPage = catchAsync(async (req, res) => {
-  const products = await Product.find({ isDeleted: false }).populate('category').sort({ name: 1 });
-  const categories = await Category.find({ isDeleted: false }).sort({ name: 1 });
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = 5;
+  const search = (req.query.search || '').trim();
+  const sort = req.query.sort || 'newest';
+
+  const data = await offerService.getOffers({ search, sort, page, limit });
 
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
@@ -14,8 +22,14 @@ exports.getOffersPage = catchAsync(async (req, res) => {
 
   res.render('admin/offers/index', {
     title: 'Offer Management - Livora Admin',
-    products,
-    categories,
+    offers: data.offers,
+    currentPage: data.currentPage,
+    totalPages: data.totalPages,
+    totalOffers: data.totalOffers,
+    search,
+    sort,
+    limit: data.limit,
+    startIndex: data.skip,
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
@@ -23,10 +37,267 @@ exports.getOffersPage = catchAsync(async (req, res) => {
   });
 });
 
+/**
+ * GET /admin/offers/add
+ * Render Add Offer form page
+ */
+exports.getAddOfferPage = catchAsync(async (req, res) => {
+  const products = await Product.find({ isDeleted: false }).sort({ name: 1 });
+  const categories = await Category.find({ isDeleted: false }).sort({ name: 1 });
+
+  const oldInput = req.session.oldInput || {};
+  delete req.session.oldInput;
+  const validationErrors = req.session.validationErrors || [];
+  delete req.session.validationErrors;
+
+  res.render('admin/offers/add', {
+    title: 'Add New Offer - Livora Admin',
+    products,
+    categories,
+    oldInput,
+    validationErrors,
+    layout: 'layouts/admin-layout',
+    path: '/admin/offers'
+  });
+});
+
+/**
+ * POST /admin/offers/add
+ * Process Add Offer creation with strict field-level server-side validation
+ */
+exports.postAddOffer = catchAsync(async (req, res) => {
+  const { title, offerType, productId, categoryId, discountPercentage, startDate, expiryDate, status } = req.body;
+  const validationErrors = [];
+
+  // 1. Offer Title
+  if (!title || !title.trim()) {
+    validationErrors.push({ path: 'title', msg: 'Offer title is required.' });
+  }
+
+  // 2. Offer Type
+  if (!offerType || !['Product', 'Category'].includes(offerType)) {
+    validationErrors.push({ path: 'offerType', msg: 'Offer type is required.' });
+  } else {
+    // 3. Target Product / Category
+    if (offerType === 'Product' && (!productId || !productId.trim())) {
+      validationErrors.push({ path: 'productId', msg: 'Product selection is required for product offer.' });
+    }
+    if (offerType === 'Category' && (!categoryId || !categoryId.trim())) {
+      validationErrors.push({ path: 'categoryId', msg: 'Category selection is required for category offer.' });
+    }
+  }
+
+  // 4. Discount Percentage
+  if (discountPercentage === undefined || discountPercentage === null || discountPercentage.toString().trim() === '') {
+    validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage is required.' });
+  } else {
+    const percent = parseFloat(discountPercentage);
+    if (isNaN(percent)) {
+      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be a valid number.' });
+    } else if (percent <= 0) {
+      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be greater than 0%.' });
+    } else if (percent > 99) {
+      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage cannot exceed 99%.' });
+    }
+  }
+
+  // 5. Start Date (Required)
+  let parsedStart = null;
+  if (!startDate || !startDate.trim()) {
+    validationErrors.push({ path: 'startDate', msg: 'Start date is required.' });
+  } else {
+    parsedStart = new Date(startDate);
+    if (isNaN(parsedStart.getTime())) {
+      validationErrors.push({ path: 'startDate', msg: 'Start date must be a valid date.' });
+    }
+  }
+
+  // 6. Expiry Date (Required)
+  let parsedExpiry = null;
+  if (!expiryDate || !expiryDate.trim()) {
+    validationErrors.push({ path: 'expiryDate', msg: 'Expiry date is required.' });
+  } else {
+    parsedExpiry = new Date(expiryDate);
+    if (isNaN(parsedExpiry.getTime())) {
+      validationErrors.push({ path: 'expiryDate', msg: 'Expiry date must be a valid date.' });
+    }
+  }
+
+  // Date Logic Check
+  if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
+    if (parsedExpiry < parsedStart) {
+      validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
+    }
+  }
+
+  if (validationErrors.length > 0) {
+    req.session.oldInput = req.body;
+    req.session.validationErrors = validationErrors;
+    return res.redirect('/admin/offers/add');
+  }
+
+  try {
+    await offerService.createOffer(req.body);
+    req.session.success_msg = 'Offer created successfully!';
+    res.redirect('/admin/offers');
+  } catch (err) {
+    console.error('Error creating offer:', err);
+    req.session.oldInput = req.body;
+    req.session.validationErrors = [{ path: 'title', msg: err.message || 'Failed to create offer.' }];
+    res.redirect('/admin/offers/add');
+  }
+});
+
+/**
+ * GET /admin/offers/edit/:id
+ * Render Edit Offer form page
+ */
+exports.getEditOfferPage = catchAsync(async (req, res) => {
+  const offer = await offerService.getOfferById(req.params.id);
+  if (!offer) {
+    req.session.error_msg = 'Offer not found.';
+    return res.redirect('/admin/offers');
+  }
+
+  const products = await Product.find({ isDeleted: false }).sort({ name: 1 });
+  const categories = await Category.find({ isDeleted: false }).sort({ name: 1 });
+
+  const oldInput = req.session.oldInput || null;
+  delete req.session.oldInput;
+  const validationErrors = req.session.validationErrors || [];
+  delete req.session.validationErrors;
+
+  res.render('admin/offers/edit', {
+    title: 'Edit Offer - Livora Admin',
+    offer,
+    products,
+    categories,
+    oldInput,
+    validationErrors,
+    layout: 'layouts/admin-layout',
+    path: '/admin/offers'
+  });
+});
+
+/**
+ * POST /admin/offers/edit/:id
+ * Process Edit Offer update with strict field-level server-side validation
+ */
+exports.postEditOffer = catchAsync(async (req, res) => {
+  const { title, offerType, productId, categoryId, discountPercentage, startDate, expiryDate, status } = req.body;
+  const validationErrors = [];
+
+  // 1. Offer Title
+  if (!title || !title.trim()) {
+    validationErrors.push({ path: 'title', msg: 'Offer title is required.' });
+  }
+
+  // 2. Offer Type
+  if (!offerType || !['Product', 'Category'].includes(offerType)) {
+    validationErrors.push({ path: 'offerType', msg: 'Offer type is required.' });
+  } else {
+    // 3. Target Product / Category
+    if (offerType === 'Product' && (!productId || !productId.trim())) {
+      validationErrors.push({ path: 'productId', msg: 'Product selection is required for product offer.' });
+    }
+    if (offerType === 'Category' && (!categoryId || !categoryId.trim())) {
+      validationErrors.push({ path: 'categoryId', msg: 'Category selection is required for category offer.' });
+    }
+  }
+
+  // 4. Discount Percentage
+  if (discountPercentage === undefined || discountPercentage === null || discountPercentage.toString().trim() === '') {
+    validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage is required.' });
+  } else {
+    const percent = parseFloat(discountPercentage);
+    if (isNaN(percent)) {
+      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be a valid number.' });
+    } else if (percent <= 0) {
+      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be greater than 0%.' });
+    } else if (percent > 99) {
+      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage cannot exceed 99%.' });
+    }
+  }
+
+  // 5. Start Date (Required)
+  let parsedStart = null;
+  if (!startDate || !startDate.trim()) {
+    validationErrors.push({ path: 'startDate', msg: 'Start date is required.' });
+  } else {
+    parsedStart = new Date(startDate);
+    if (isNaN(parsedStart.getTime())) {
+      validationErrors.push({ path: 'startDate', msg: 'Start date must be a valid date.' });
+    }
+  }
+
+  // 6. Expiry Date (Required)
+  let parsedExpiry = null;
+  if (!expiryDate || !expiryDate.trim()) {
+    validationErrors.push({ path: 'expiryDate', msg: 'Expiry date is required.' });
+  } else {
+    parsedExpiry = new Date(expiryDate);
+    if (isNaN(parsedExpiry.getTime())) {
+      validationErrors.push({ path: 'expiryDate', msg: 'Expiry date must be a valid date.' });
+    }
+  }
+
+  // Date Logic Check
+  if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
+    if (parsedExpiry < parsedStart) {
+      validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
+    }
+  }
+
+  if (validationErrors.length > 0) {
+    req.session.oldInput = req.body;
+    req.session.validationErrors = validationErrors;
+    return res.redirect(`/admin/offers/edit/${req.params.id}`);
+  }
+
+  try {
+    await offerService.updateOffer(req.params.id, req.body);
+    req.session.success_msg = 'Offer updated successfully!';
+    res.redirect('/admin/offers');
+  } catch (err) {
+    console.error('Error updating offer:', err);
+    req.session.oldInput = req.body;
+    req.session.validationErrors = [{ path: 'title', msg: err.message || 'Failed to update offer.' }];
+    res.redirect(`/admin/offers/edit/${req.params.id}`);
+  }
+});
+
+/**
+ * POST /admin/offers/delete/:id
+ * Soft delete offer (sets isDeleted = true, isListed = false)
+ */
+exports.softDeleteOffer = catchAsync(async (req, res) => {
+  try {
+    await offerService.softDeleteOffer(req.params.id);
+    req.session.success_msg = 'Offer deleted successfully.';
+  } catch (err) {
+    req.session.error_msg = err.message || 'Failed to delete offer.';
+  }
+  res.redirect('/admin/offers');
+});
+
+/**
+ * POST /admin/offers/restore/:id
+ * Restore soft-deleted offer (sets isDeleted = false, isListed = true)
+ */
+exports.restoreOffer = catchAsync(async (req, res) => {
+  try {
+    await offerService.restoreOffer(req.params.id);
+    req.session.success_msg = 'Offer restored successfully!';
+  } catch (err) {
+    req.session.error_msg = err.message || 'Failed to restore offer.';
+  }
+  res.redirect('/admin/offers');
+});
+
+// Legacy handler fallbacks for quick forms
 exports.postProductOffer = catchAsync(async (req, res) => {
   const { productId, offerPercentage } = req.body;
   await offerService.updateProductOffer(productId, offerPercentage);
-
   req.session.success_msg = 'Product offer updated successfully.';
   res.redirect('/admin/offers');
 });
@@ -34,23 +305,9 @@ exports.postProductOffer = catchAsync(async (req, res) => {
 exports.postCategoryOffer = catchAsync(async (req, res) => {
   const { categoryId, offerPercentage } = req.body;
   await offerService.updateCategoryOffer(categoryId, offerPercentage);
-
-  req.session.success_msg = 'Category offer updated successfully for all eligible products.';
+  req.session.success_msg = 'Category offer updated successfully.';
   res.redirect('/admin/offers');
 });
 
-exports.deleteProductOffer = catchAsync(async (req, res) => {
-  const { productId } = req.params;
-  await offerService.removeProductOffer(productId);
-
-  req.session.success_msg = 'Product offer removed.';
-  res.redirect('/admin/offers');
-});
-
-exports.deleteCategoryOffer = catchAsync(async (req, res) => {
-  const { categoryId } = req.params;
-  await offerService.removeCategoryOffer(categoryId);
-
-  req.session.success_msg = 'Category offer removed.';
-  res.redirect('/admin/offers');
-});
+exports.deleteProductOffer = exports.softDeleteOffer;
+exports.deleteCategoryOffer = exports.softDeleteOffer;

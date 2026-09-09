@@ -1,5 +1,3 @@
-
-
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 
@@ -49,6 +47,11 @@ const userSchema = new mongoose.Schema(
     referredBy: {
       type: String,
       default: null
+    },
+
+    isReferralProcessed: {
+      type: Boolean,
+      default: false
     },
 
     walletBalance: {
@@ -154,4 +157,4 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
 
-module.exports = mongoose.model('User', userSchema); 
+module.exports = mongoose.model('User', userSchema);

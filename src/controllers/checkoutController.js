@@ -34,14 +34,22 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
     }
 
     let varStock = typeof product.stock === 'number' ? product.stock : 0;
-    if (product.variantStocks && product.variantStocks.length > 0) {
+    if (product.variantRows && product.variantRows.length > 0) {
+      const match = product.variantRows.find(
+        (v) =>
+          (v.color || '').trim() === (item.color || '').trim() &&
+          (v.size || '').trim() === (item.size || '').trim() &&
+          (v.fabric || '').trim() === (item.fabric || '').trim()
+      );
+      if (match) varStock = match.stock;
+    } else if (product.variantStocks && product.variantStocks.length > 0) {
       const match = product.variantStocks.find(
         (v) =>
           (v.color || '').trim() === (item.color || '').trim() &&
           (v.size || '').trim() === (item.size || '').trim() &&
           (v.fabric || '').trim() === (item.fabric || '').trim()
       );
-      varStock = match ? match.stock : 0;
+      if (match) varStock = match.stock;
     }
 
     if (varStock <= 0 || item.quantity > varStock) {
@@ -84,6 +92,76 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
 
 exports.getCheckoutPage = catchAsync(async (req, res, next) => {
   const userId = req.user._id;
+  const retryOrderId = req.query.retryOrderId || req.session.retryOrderId || null;
+
+  if (retryOrderId) {
+    const Order = require('../models/Order');
+    const retryOrder = await Order.findOne({
+      orderId: retryOrderId.trim(),
+      user: userId,
+      paymentStatus: { $ne: 'Paid' }
+    });
+
+    if (retryOrder) {
+      const addresses = await addressService.getAddresses(userId);
+      const availableCoupons = await couponService.getAvailableCoupons();
+
+      const totals = {
+        subtotal: retryOrder.subtotal,
+        productDiscount: retryOrder.discount,
+        couponDiscount: retryOrder.couponDiscount,
+        effectiveSubtotal: Math.max(0, retryOrder.subtotal - retryOrder.discount - retryOrder.couponDiscount),
+        tax: retryOrder.tax,
+        taxRate: retryOrder.taxRate || 18,
+        shipping: retryOrder.shippingFee,
+        grandTotal: retryOrder.totalAmount,
+        canCheckout: true
+      };
+
+      const checkoutCart = {
+        items: retryOrder.items.map((i) => ({
+          _id: i._id,
+          product: {
+            _id: i.product,
+            name: i.productName,
+            images: i.productImage ? [{ url: i.productImage }] : [],
+            price: i.price,
+            offerPrice: i.offerPrice
+          },
+          quantity: i.quantity,
+          color: i.color,
+          size: i.size,
+          fabric: i.fabric
+        }))
+      };
+
+      const oldInput = req.session.oldInput || {};
+      delete req.session.oldInput;
+      const errors = req.session.validationErrors || [];
+      delete req.session.validationErrors;
+      const success_msg = req.session.success_msg || null;
+      delete req.session.success_msg;
+      const error_msg = req.session.error_msg || null;
+      delete req.session.error_msg;
+
+      return res.render('user/checkout', {
+        title: 'Retry Payment - Livora',
+        cart: checkoutCart,
+        totals,
+        addresses,
+        availableCoupons,
+        user: req.user,
+        couponCode: retryOrder.couponCode || '',
+        couponDiscount: retryOrder.couponDiscount || 0,
+        keyId: razorpayService.getKeyId(),
+        retryOrderId: retryOrder.orderId,
+        oldInput,
+        errors,
+        success_msg,
+        error_msg
+      });
+    }
+  }
 
   const cart = await Cart.findOne({ user: userId }).populate({
     path: 'items.product',
@@ -101,13 +179,28 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
     return res.redirect('/cart');
   }
 
-  const totals = calculateCartTotals(cart.items, cart.couponDiscount || 0);
+  let totals = calculateCartTotals(cart.items, cart.couponDiscount || 0);
+
+  // Auto re-validate coupon against current selected subtotal
+  if (cart.couponCode) {
+    const Coupon = require('../models/Coupon');
+    const coupon = await Coupon.findOne({ code: cart.couponCode, isListed: true, isDeleted: false });
+    const baseEffectiveSubtotal = totals.subtotal - totals.productDiscount;
+    if (!coupon || baseEffectiveSubtotal < (coupon.minPurchase || 0)) {
+      cart.couponCode = '';
+      cart.couponDiscount = 0;
+      await cart.save();
+      totals = calculateCartTotals(cart.items, 0);
+    }
+  }
+
   if (!totals.canCheckout) {
     req.session.error_msg = 'Some selected items in your cart are out of stock or unavailable. Please review your cart.';
     return res.redirect('/cart');
   }
 
   const addresses = await addressService.getAddresses(userId);
+  const availableCoupons = await couponService.getAvailableCoupons();
 
   const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
@@ -121,11 +214,16 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
   const error_msg = req.session.error_msg || null;
   delete req.session.error_msg;
 
+  // Filter cart.items so only selected items are passed to the view
+  const checkoutCart = cart.toObject();
+  checkoutCart.items = selectedItems;
+
   res.render('user/checkout', {
     title: 'Checkout - Livora',
-    cart,
+    cart: checkoutCart,
     totals,
     addresses,
+    availableCoupons,
     user: req.user,
     couponCode: cart.couponCode || '',
     couponDiscount: totals.couponDiscount,
@@ -138,11 +236,17 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
 });
 
 exports.postApplyCoupon = catchAsync(async (req, res) => {
-  const { couponCode } = req.body;
+  let { couponCode } = req.body;
   const userId = req.user._id;
 
+  if (Array.isArray(couponCode)) {
+    couponCode = couponCode[0];
+  }
+
+  const strCode = typeof couponCode === 'string' ? couponCode : (couponCode ? String(couponCode) : '');
+
   try {
-    if (!couponCode || !couponCode.trim()) {
+    if (!strCode || !strCode.trim()) {
       throw new Error('Coupon code is required.');
     }
 
@@ -157,14 +261,14 @@ exports.postApplyCoupon = catchAsync(async (req, res) => {
     const baseTotals = calculateCartTotals(cart.items, 0);
     const result = await couponService.validateAndApplyCoupon(
       userId,
-      couponCode.trim(),
+      strCode.trim(),
       baseTotals.effectiveSubtotal
     );
 
     req.session.success_msg = result.message;
     return res.redirect('/checkout');
   } catch (err) {
-    req.session.oldInput = { ...(req.session.oldInput || {}), couponCode: couponCode ? couponCode.trim() : '' };
+    req.session.oldInput = { ...(req.session.oldInput || {}), couponCode: strCode ? strCode.trim() : '' };
     req.session.validationErrors = [
       ...(req.session.validationErrors || []).filter((e) => e.path !== 'couponCode'),
       { path: 'couponCode', msg: err.message || 'Invalid coupon code.' }
@@ -181,14 +285,19 @@ exports.postRemoveCoupon = catchAsync(async (req, res) => {
 });
 
 exports.postPlaceOrder = catchAsync(async (req, res, next) => {
-  const { addressId, paymentMethod } = req.body;
+  const { addressId, paymentMethod, retryOrderId } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const result = await orderService.createOrder(req.user._id, addressId, paymentMethod);
+    let result;
+    if (retryOrderId && retryOrderId.trim()) {
+      result = await orderService.processOrderRetry(req.user._id, retryOrderId.trim(), addressId, paymentMethod);
+    } else {
+      result = await orderService.createOrder(req.user._id, addressId, paymentMethod);
+    }
 
     if (result.isRazorpay) {
       if (isAjax) {
@@ -227,7 +336,7 @@ exports.postPlaceOrder = catchAsync(async (req, res, next) => {
 
     req.session.error_msg = errorMsg;
     req.session.oldInput = req.body;
-    res.redirect('/checkout');
+    res.redirect(retryOrderId ? `/checkout?retryOrderId=${retryOrderId}` : '/checkout');
   }
 });
 

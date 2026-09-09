@@ -13,6 +13,14 @@
 
     <!-- Unavailable Items Warning Banner -->
     <div id="cart-warning-banner">
+      <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+        <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+          </svg>
+          <span><%= error_msg %></span>
+        </div>
+      <% } %>
       <% if (totals && totals.hasUnavailable) { %>
         <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0">
@@ -41,11 +49,12 @@
           <!-- Select All Header -->
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
             <label class="flex items-center gap-3 cursor-pointer select-none">
-              <input type="checkbox" id="select-all-checkbox" class="w-5 h-5 accent-[#7C6AD8] rounded cursor-pointer" onchange="toggleSelectAll(this)" checked>
+              <% const allSelected = cart.items.length > 0 && cart.items.every(i => i.isSelected !== false); %>
+              <input type="checkbox" id="select-all-checkbox" class="w-5 h-5 accent-[#7C6AD8] rounded cursor-pointer" onchange="toggleSelectAll(this)" <%= allSelected ? 'checked' : '' %>>
               <span class="text-sm font-semibold text-slate-800">Select All Items</span>
             </label>
             <span class="text-xs font-medium text-slate-500" id="selection-count-badge">
-              <%= totals.selectedCount || cart.items.length %> of <%= cart.items.length %> selected
+              <%= totals.selectedCount %> of <%= cart.items.length %> selected
             </span>
           </div>
 
@@ -55,20 +64,30 @@
               const isUnavailable = !product || product.isDeleted || !product.isListed || !product.category || product.category.isDeleted || !product.category.isListed;
               const varStock = (function() {
                 if (!product) return 0;
+                const c = (item.color || '').trim(), s = (item.size || '').trim(), f = (item.fabric || '').trim();
+                if (product.variantRows && product.variantRows.length > 0) {
+                  const match = product.variantRows.find(v => 
+                    (v.color || '').trim() === c &&
+                    (v.size || '').trim() === s &&
+                    (v.fabric || '').trim() === f
+                  );
+                  if (match) return match.stock;
+                }
                 if (product.variantStocks && product.variantStocks.length > 0) {
                   const match = product.variantStocks.find(v => 
-                    (v.color || '').trim() === (item.color || '').trim() &&
-                    (v.size || '').trim() === (item.size || '').trim() &&
-                    (v.fabric || '').trim() === (item.fabric || '').trim()
+                    (v.color || '').trim() === c &&
+                    (v.size || '').trim() === s &&
+                    (v.fabric || '').trim() === f
                   );
-                  return match ? match.stock : 0;
+                  if (match) return match.stock;
                 }
                 return typeof product.stock === 'number' ? product.stock : 0;
               })();
               const isOutOfStock = !isUnavailable && varStock <= 0;
               const price = product ? product.price : 0;
               const hasOffer = product && product.offerPrice > 0 && product.offerPrice < product.price;
-              const unitPrice = hasOffer ? product.offerPrice : price;
+              const offerPrice = hasOffer ? product.offerPrice : price;
+              const unitPrice = offerPrice;
               const itemTotal = unitPrice * item.quantity;
               const maxAllowed = product ? Math.min(5, varStock) : 0;
               const isChecked = item.isSelected !== false;
@@ -82,6 +101,11 @@
                   type="checkbox" 
                   name="selectedItems" 
                   value="<%= item._id %>" 
+                  data-item-id="<%= item._id %>"
+                  data-price="<%= price %>"
+                  data-offer-price="<%= offerPrice %>"
+                  data-unit-price="<%= unitPrice %>"
+                  data-quantity="<%= item.quantity %>"
                   <%= isChecked ? 'checked' : '' %>
                   class="w-5 h-5 accent-[#7C6AD8] rounded cursor-pointer item-checkbox"
                   onchange="updateSelectionCount()"
@@ -356,6 +380,28 @@
 <script>
   let targetProductId = null;
   let targetItemId = null;
+  let syncTimer = null;
+
+  function syncSelectionWithServer() {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      const checkedCheckboxes = document.querySelectorAll('.item-checkbox:checked');
+      const selectedItems = Array.from(checkedCheckboxes).map(cb => cb.value);
+
+      try {
+        await fetch('/cart/select-items', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({ selectedItems })
+        });
+      } catch (err) {
+        console.error('Error syncing cart selection with server:', err);
+      }
+    }, 200);
+  }
 
   function toggleSelectAll(selectAllCheckbox) {
     const checkboxes = document.querySelectorAll('.item-checkbox');
@@ -367,15 +413,69 @@
 
   function updateSelectionCount() {
     const checkboxes = document.querySelectorAll('.item-checkbox');
-    const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+    const checkedCheckboxes = document.querySelectorAll('.item-checkbox:checked');
+    const checkedCount = checkedCheckboxes.length;
+    const totalCount = checkboxes.length;
+
+    // 1. Badge count update
     const badge = document.getElementById('selection-count-badge');
     if (badge) {
-      badge.innerText = `${checkedCount} of ${checkboxes.length} selected`;
+      badge.innerText = `${checkedCount} of ${totalCount} selected`;
     }
+
+    // 2. Select All checkbox update
     const selectAllCb = document.getElementById('select-all-checkbox');
     if (selectAllCb) {
-      selectAllCb.checked = (checkboxes.length > 0 && checkedCount === checkboxes.length);
+      selectAllCb.checked = (totalCount > 0 && checkedCount === totalCount);
     }
+
+    // 3. Recalculate order summary from checked items only
+    let subtotal = 0;
+    let productDiscount = 0;
+
+    checkedCheckboxes.forEach(cb => {
+      const price = parseFloat(cb.dataset.price) || 0;
+      const offerPrice = parseFloat(cb.dataset.offerPrice) || price;
+      const qty = parseInt(cb.dataset.quantity, 10) || 1;
+
+      subtotal += price * qty;
+      if (price > offerPrice) {
+        productDiscount += (price - offerPrice) * qty;
+      }
+    });
+
+    const effectiveSubtotal = Math.max(0, subtotal - productDiscount);
+    const shipping = effectiveSubtotal > 0 && effectiveSubtotal < 5000 ? 150 : 0;
+    const grandTotal = Math.max(0, effectiveSubtotal + shipping);
+
+    // 4. Update DOM elements
+    const subtotalElem = document.getElementById('summary-subtotal');
+    if (subtotalElem) subtotalElem.innerText = `₹${subtotal.toLocaleString('en-IN')}`;
+
+    const shipElem = document.getElementById('summary-shipping');
+    if (shipElem) shipElem.innerText = shipping === 0 ? 'FREE' : `₹${shipping}`;
+
+    const grandTotalElem = document.getElementById('summary-grandtotal');
+    if (grandTotalElem) grandTotalElem.innerText = `₹${grandTotal.toLocaleString('en-IN')}`;
+
+    const discountContainer = document.getElementById('summary-discount');
+    if (discountContainer) {
+      if (productDiscount > 0) {
+        discountContainer.innerText = `- ₹${productDiscount.toLocaleString('en-IN')}`;
+        if (discountContainer.parentElement) discountContainer.parentElement.style.display = '';
+      } else if (discountContainer.parentElement) {
+        discountContainer.parentElement.style.display = 'none';
+      }
+    }
+
+    // Clear inline warning if items selected
+    if (checkedCount > 0) {
+      const selErr = document.getElementById('cart-selection-error');
+      if (selErr) selErr.remove();
+    }
+
+    // 5. Sync selection state with backend
+    syncSelectionWithServer();
   }
 
   function handleRemoveClick(btn) {
@@ -458,75 +558,8 @@
                 </div>
               </div>`;
           }
-        } else if (data.totals) {
-          // Summary & Revalidation updates
-          const subtotalElem = document.getElementById('summary-subtotal');
-          if (subtotalElem) subtotalElem.innerText = `₹${data.totals.subtotal.toLocaleString('en-IN')}`;
-          
-          const grandTotalElem = document.getElementById('summary-grandtotal');
-          if (grandTotalElem) grandTotalElem.innerText = `₹${data.totals.grandTotal.toLocaleString('en-IN')}`;
-          
-          const shipElem = document.getElementById('summary-shipping');
-          if (shipElem) shipElem.innerText = data.totals.shipping === 0 ? 'FREE' : `₹${data.totals.shipping}`;
-          
-          const discountContainer = document.getElementById('summary-discount');
-          if (discountContainer) {
-            if (data.totals.productDiscount > 0) {
-              discountContainer.innerText = `- ₹${data.totals.productDiscount.toLocaleString('en-IN')}`;
-              if (discountContainer.parentElement) discountContainer.parentElement.style.display = '';
-            } else if (discountContainer.parentElement) {
-              discountContainer.parentElement.style.display = 'none';
-            }
-          }
-
-          // Dynamic Warning Banner Revalidation
-          const warningContainer = document.getElementById('cart-warning-banner');
-          if (warningContainer) {
-            if (data.totals.hasUnavailable) {
-              warningContainer.innerHTML = `
-                <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-                  </svg>
-                  <span>Some items in your cart are no longer available. Please remove them before proceeding to checkout.</span>
-                </div>`;
-            } else if (data.totals.hasOutOfStock) {
-              warningContainer.innerHTML = `
-                <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-amber-600 flex-shrink-0">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-                  </svg>
-                  <span>Some items in your cart are currently out of stock. Please adjust or remove them before proceeding to checkout.</span>
-                </div>`;
-            } else {
-              warningContainer.innerHTML = '';
-            }
-          }
-
-          // Dynamic Checkout CTA Button Enablement
-          const ctaContainer = document.getElementById('checkout-cta-container');
-          if (ctaContainer) {
-            if (data.totals.canCheckout) {
-              ctaContainer.innerHTML = `
-                <a 
-                  href="/checkout" 
-                  class="w-full block text-center bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-4 rounded-full font-semibold shadow-lg shadow-[#7C6AD8]/20 transition"
-                >
-                  Proceed to Checkout
-                </a>`;
-            } else {
-              ctaContainer.innerHTML = `
-                <button 
-                  disabled 
-                  class="w-full bg-slate-200 text-slate-400 py-4 rounded-full font-semibold cursor-not-allowed text-center"
-                >
-                  Checkout Unavailable
-                </button>
-                <p class="text-xs text-rose-500 text-center mt-2 font-medium">
-                  Resolve cart issues before checking out.
-                </p>`;
-            }
-          }
+        } else {
+          updateSelectionCount();
         }
       } else {
         showToast(data.message || 'Unable to remove item from cart. Please try again.', 'error');
@@ -552,8 +585,17 @@
       const data = await response.json();
       if (response.ok && data.success) {
         // Update Quantity Display & Total per Row
-        document.getElementById(`qty-${itemId}`).innerText = data.newQuantity;
-        document.getElementById(`item-total-${itemId}`).innerText = `₹${data.itemTotal.toLocaleString('en-IN')}`;
+        const qtyElem = document.getElementById(`qty-${itemId}`);
+        if (qtyElem) qtyElem.innerText = data.newQuantity;
+
+        const totalElem = document.getElementById(`item-total-${itemId}`);
+        if (totalElem) totalElem.innerText = `₹${data.itemTotal.toLocaleString('en-IN')}`;
+
+        // Update dataset quantity on input checkbox
+        const cb = document.querySelector(`.item-checkbox[value="${itemId}"]`) || document.querySelector(`.item-checkbox[data-item-id="${itemId}"]`);
+        if (cb) {
+          cb.dataset.quantity = data.newQuantity;
+        }
 
         // Disable/enable buttons correctly
         const decBtn = document.getElementById(`dec-btn-${itemId}`);
@@ -577,21 +619,8 @@
           updateHeaderCartBadge(data.cartCount);
         }
 
-        // Summary updates
-        if (data.totals) {
-          document.getElementById('summary-subtotal').innerText = `₹${data.totals.subtotal.toLocaleString('en-IN')}`;
-          document.getElementById('summary-grandtotal').innerText = `₹${data.totals.grandTotal.toLocaleString('en-IN')}`;
-          const shipElem = document.getElementById('summary-shipping');
-          if (shipElem) shipElem.innerText = data.totals.shipping === 0 ? 'FREE' : `₹${data.totals.shipping}`;
-          const discountContainer = document.getElementById('summary-discount');
-          if (discountContainer) {
-            if (data.totals.productDiscount > 0) {
-              discountContainer.innerText = `- ₹${data.totals.productDiscount.toLocaleString('en-IN')}`;
-            } else {
-              discountContainer.parentElement.remove();
-            }
-          }
-        }
+        // Update summary totals dynamically
+        updateSelectionCount();
       } else {
         showToast(data.message || 'Could not update quantity.', 'error');
       }
@@ -615,4 +644,28 @@
       setTimeout(() => toast.remove(), 300);
     }, 3000);
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const selectionForm = document.getElementById('cart-selection-form');
+    if (selectionForm) {
+      selectionForm.addEventListener('submit', function(e) {
+        const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+        if (checkedCount === 0) {
+          e.preventDefault();
+          showToast('Please select at least one item to continue.', 'error');
+          let warningContainer = document.getElementById('cart-warning-banner');
+          if (warningContainer) {
+            let existingErr = document.getElementById('cart-selection-error');
+            if (!existingErr) {
+              existingErr = document.createElement('div');
+              existingErr.id = 'cart-selection-error';
+              existingErr.className = 'bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3 text-sm font-medium mb-4';
+              existingErr.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-rose-600 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg><span>Please select at least one item to continue.</span>`;
+              warningContainer.prepend(existingErr);
+            }
+          }
+        }
+      });
+    }
+  });
 </script>

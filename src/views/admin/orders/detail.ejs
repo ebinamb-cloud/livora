@@ -386,8 +386,14 @@
         </div>
         <% if (order.discount > 0) { %>
           <div class="flex justify-between text-emerald-600">
-            <span>Discount</span>
+            <span>Product/Category Discount</span>
             <span class="font-semibold">- ₹<%= order.discount.toLocaleString('en-IN') %></span>
+          </div>
+        <% } %>
+        <% if (order.couponDiscount > 0) { %>
+          <div class="flex justify-between text-emerald-600 font-semibold">
+            <span>Coupon (<%= order.couponCode %>)</span>
+            <span>- ₹<%= order.couponDiscount.toLocaleString('en-IN') %></span>
           </div>
         <% } %>
         <div class="flex justify-between text-slate-600">

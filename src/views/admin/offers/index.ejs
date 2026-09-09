@@ -1,147 +1,496 @@
-<div class="space-y-8">
+<%
+  const _sortLabels = {
+    newest:        'Newest First',
+    oldest:        'Oldest First',
+    discount_high: 'Discount: High to Low',
+    discount_low:  'Discount: Low to High',
+    start_date:    'Start Date',
+    expiry_date:   'Expiry Date'
+  };
 
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  const now = new Date();
+%>
+
+<div class="space-y-6 animate-fade-in">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Offer Management</h1>
-      <p class="text-sm text-slate-500">Create product-specific and category offers with automatic highest-discount calculation</p>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight font-serif">Offer Management</h1>
+      <p class="text-sm text-slate-500 mt-1">Manage product and category promotional discount offers</p>
     </div>
+    <a
+      href="/admin/offers/add"
+      class="inline-flex items-center justify-center gap-2 bg-[#7C6AD8] hover:bg-[#6b58ce] text-white px-5 py-2.5 rounded-xl font-medium text-sm transition-all shadow-md shadow-[#7C6AD8]/20 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/40"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+      Add Offer
+    </a>
   </div>
 
-  <!-- Success & Error Alerts -->
-  <% if (success_msg) { %>
-    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
-      <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+  <!-- Banners for Success / Error Messages -->
+  <% if (typeof success_msg !== 'undefined' && success_msg) { %>
+    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium flex items-center justify-between">
       <span><%= success_msg %></span>
+      <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">&times;</button>
     </div>
   <% } %>
-  <% if (error_msg) { %>
-    <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
-      <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+
+  <% if (typeof error_msg !== 'undefined' && error_msg) { %>
+    <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium flex items-center justify-between">
       <span><%= error_msg %></span>
+      <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700">&times;</button>
     </div>
   <% } %>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+  <!-- Search & Sort Filter Bar -->
+  <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+    <form id="search-form" action="/admin/offers" method="GET">
+      <input type="hidden" name="sort" value="<%= sort || 'newest' %>">
+      <input type="hidden" name="page" value="1">
 
-    <!-- A. Product Offer Section -->
-    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
-      <div class="border-b border-slate-100 pb-4">
-        <h2 class="text-lg font-bold text-slate-900">Product Offers</h2>
-        <p class="text-xs text-slate-500">Apply a discount percentage to a specific product</p>
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <!-- Search input -->
+        <div class="relative flex-1 min-w-0 w-full">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-slate-400">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            name="search"
+            id="search-input"
+            value="<%= search || '' %>"
+            placeholder="Search offers by title, type, product, or category..."
+            autocomplete="off"
+            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7C6AD8]/30 focus:border-[#7C6AD8]/50 focus:bg-white hover:border-slate-300 transition duration-200"
+          >
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+          <button type="submit" class="flex-1 sm:flex-initial justify-center px-5 py-3 bg-[#7C6AD8] hover:bg-[#6853C3] text-white rounded-xl text-sm font-semibold shadow-md shadow-[#7C6AD8]/20 hover:shadow-[#7C6AD8]/30 transition duration-200 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            Search
+          </button>
+
+          <% if (search) { %>
+            <a href="/admin/offers?sort=<%= sort %>" class="flex-1 sm:flex-initial justify-center px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-500 rounded-xl text-sm font-semibold transition duration-200 flex items-center justify-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Clear
+            </a>
+          <% } %>
+
+          <!-- Sort Dropdown -->
+          <div class="relative inline-block text-left sort-dropdown-container w-full sm:w-auto">
+            <button type="button" onclick="toggleSortDropdown()" class="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-2 px-4 py-3 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl text-sm font-medium shadow-sm transition duration-200 whitespace-nowrap">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-slate-400 shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+              </svg>
+              <span class="text-slate-400 font-normal">Sort:</span>
+              <span class="font-semibold text-slate-800"><%= _sortLabels[sort] || 'Newest First' %></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400 transition-transform duration-200" id="sort-chevron">
+                <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </button>
+
+            <div id="sort-menu" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-100 shadow-xl z-30 py-1.5 origin-top-right transform scale-95 opacity-0 transition-all duration-150">
+              <%
+                const _sortOpts = [
+                  { label: 'Newest First',          value: 'newest'        },
+                  { label: 'Oldest First',          value: 'oldest'        },
+                  { label: 'Discount: High to Low', value: 'discount_high' },
+                  { label: 'Discount: Low to High', value: 'discount_low'  },
+                  { label: 'Start Date',            value: 'start_date'    },
+                  { label: 'Expiry Date',           value: 'expiry_date'   }
+                ];
+                _sortOpts.forEach(opt => {
+                  const active = sort === opt.value;
+              %>
+                <a href="/admin/offers?search=<%= encodeURIComponent(search || '') %>&sort=<%= opt.value %>&page=1"
+                   class="flex items-center justify-between px-4 py-2.5 text-sm transition duration-150 <%= active ? 'bg-[#F6F3FF] text-[#7C6AD8] font-bold' : 'text-slate-600 hover:text-[#7C6AD8] hover:bg-[#F6F3FF]/60' %>">
+                  <span><%= opt.label %></span>
+                  <% if (active) { %>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-[#7C6AD8]">
+                      <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                    </svg>
+                  <% } %>
+                </a>
+              <% }) %>
+            </div>
+          </div>
+        </div>
       </div>
+    </form>
+  </div>
 
-      <!-- Add Product Offer Form -->
-      <form action="/admin/offers/product" method="POST" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Select Product</label>
-          <select name="productId" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
-            <option value="">-- Choose Product --</option>
-            <% products.forEach(p => { %>
-              <option value="<%= p._id %>">
-                <%= p.name %> (Price: ₹<%= p.price %> <%= p.productOffer > 0 ? '| Current Offer: ' + p.productOffer + '%' : '' %>)
-              </option>
-            <% }); %>
-          </select>
-        </div>
+  <!-- Offers Table Card -->
+  <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-50/75 border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <th class="py-4 px-6">S.No</th>
+            <th class="py-4 px-6">Offer</th>
+            <th class="py-4 px-6">Type</th>
+            <th class="py-4 px-6">Target</th>
+            <th class="py-4 px-6">Discount</th>
+            <th class="py-4 px-6">Validity</th>
+            <th class="py-4 px-6">Status</th>
+            <th class="py-4 px-6 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
+          <% if (offers && offers.length > 0) { %>
+            <% offers.forEach((off, index) => { %>
+              <%
+                let targetName = 'N/A';
+                if (off.offerType === 'Product' && off.product) {
+                  targetName = off.product.name;
+                } else if (off.offerType === 'Category' && off.category) {
+                  targetName = off.category.name;
+                }
 
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Offer Percentage (%)</label>
-          <input type="number" name="offerPercentage" min="0" max="100" required placeholder="e.g. 20" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
-        </div>
+                const isUpcoming = off.startDate && new Date(off.startDate) > now;
+                const isExpired = off.expiryDate && new Date(off.expiryDate) < now;
+              %>
+              <tr class="<%= off.isDeleted ? 'bg-slate-50/80 text-slate-400 opacity-75' : 'hover:bg-slate-50/50' %> transition-colors">
+                <!-- S.No -->
+                <td class="py-4 px-6 font-medium <%= off.isDeleted ? 'text-slate-400' : 'text-slate-500' %>">
+                  <%= startIndex + index + 1 %>
+                </td>
 
-        <button type="submit" class="w-full bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-2.5 rounded-xl font-semibold text-sm shadow-md transition">
-          Apply Product Offer
-        </button>
-      </form>
+                <!-- Offer Title -->
+                <td class="py-4 px-6 font-semibold <%= off.isDeleted ? 'text-slate-400 line-through' : 'text-slate-900' %>">
+                  <%= off.title %>
+                </td>
 
-      <!-- Active Product Offers List -->
-      <div class="pt-4 border-t border-slate-100">
-        <h3 class="text-sm font-bold text-slate-800 mb-3">Active Product Offers</h3>
-        <div class="space-y-2 max-h-60 overflow-y-auto">
-          <% const activeProductOffers = products.filter(p => p.productOffer > 0); %>
-          <% if (activeProductOffers.length > 0) { %>
-            <% activeProductOffers.forEach(p => { %>
-              <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl text-sm">
-                <div>
-                  <span class="font-semibold text-slate-900"><%= p.name %></span>
-                  <span class="ml-2 bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-md"><%= p.productOffer %>% OFF</span>
-                </div>
-                <form action="/admin/offers/product/delete/<%= p._id %>" method="POST" onsubmit="return confirm('Remove product offer?');">
-                  <button type="submit" class="text-xs text-rose-600 hover:underline font-semibold">Remove</button>
-                </form>
-              </div>
+                <!-- Type -->
+                <td class="py-4 px-6">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold <%= off.offerType === 'Product' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-purple-50 text-purple-700 border border-purple-200' %>">
+                    <%= off.offerType %>
+                  </span>
+                </td>
+
+                <!-- Target -->
+                <td class="py-4 px-6 font-medium <%= off.isDeleted ? 'text-slate-400 line-through' : 'text-slate-800' %>">
+                  <%= targetName %>
+                </td>
+
+                <!-- Discount -->
+                <td class="py-4 px-6">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <%= off.discountPercentage %>% OFF
+                  </span>
+                </td>
+
+                <!-- Validity Dates -->
+                <td class="py-4 px-6 text-xs whitespace-nowrap text-slate-500">
+                  <div>
+                    <span class="text-slate-400">Start:</span> <%= off.startDate ? new Date(off.startDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Immediate' %>
+                  </div>
+                  <div>
+                    <span class="text-slate-400">Exp:</span> <%= off.expiryDate ? new Date(off.expiryDate).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No expiry' %>
+                  </div>
+                </td>
+
+                <!-- Status (Deleted, Inactive, Upcoming, Expired, Active) -->
+                <td class="py-4 px-6">
+                  <% if (off.isDeleted) { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                      Deleted
+                    </span>
+                  <% } else if (!off.isListed) { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                      Inactive
+                    </span>
+                  <% } else if (isUpcoming) { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                      Upcoming
+                    </span>
+                  <% } else if (isExpired) { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                      Expired
+                    </span>
+                  <% } else { %>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      Active
+                    </span>
+                  <% } %>
+                </td>
+
+                <!-- Actions -->
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <a
+                      href="/admin/offers/edit/<%= off._id %>"
+                      class="p-2 rounded-lg text-slate-600 hover:text-[#7C6AD8] hover:bg-[#F6F3FF] transition-colors"
+                      title="Edit Offer"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                      </svg>
+                    </a>
+
+                    <% if (off.isDeleted) { %>
+                      <button
+                        type="button"
+                        onclick="confirmRestore('<%= off._id %>', '<%= off.title %>')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#7C6AD8] text-[#7C6AD8] hover:bg-[#7C6AD8] hover:text-white rounded-xl text-xs font-semibold transition-all shadow-sm"
+                        title="Restore Offer"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        Restore
+                      </button>
+                    <% } else { %>
+                      <button
+                        type="button"
+                        onclick="confirmSoftDelete('<%= off._id %>', '<%= off.title %>')"
+                        class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Delete Offer"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                        </svg>
+                      </button>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
             <% }); %>
           <% } else { %>
-            <p class="text-xs text-slate-400 italic">No active product-specific offers.</p>
+            <tr>
+              <td colspan="8" class="py-12 px-6 text-center">
+                <div class="max-w-sm mx-auto space-y-3">
+                  <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+                    </svg>
+                  </div>
+                  <p class="text-sm font-semibold text-slate-800">No Offers Found</p>
+                  <p class="text-xs text-slate-500">
+                    <%= search ? 'No offers matched your search criteria. Try a different query.' : 'There are currently no offers. Click "Add Offer" to create one.' %>
+                  </p>
+                </div>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    <% if (totalPages > 1) { %>
+      <div class="px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div>
+          Showing <span class="font-semibold text-slate-700"><%= startIndex + 1 %></span> to
+          <span class="font-semibold text-slate-700"><%= Math.min(startIndex + limit, totalOffers) %></span> of
+          <span class="font-semibold text-slate-700"><%= totalOffers %></span> offers
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <% if (currentPage > 1) { %>
+            <a
+              href="/admin/offers?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %>"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium transition-colors"
+            >
+              Previous
+            </a>
+          <% } else { %>
+            <span class="px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed">
+              Previous
+            </span>
+          <% } %>
+
+          <% for (let i = 1; i <= totalPages; i++) { %>
+            <% if (i === currentPage) { %>
+              <span class="px-3 py-1.5 rounded-lg bg-[#7C6AD8] text-white font-semibold shadow-sm">
+                <%= i %>
+              </span>
+            <% } else { %>
+              <a
+                href="/admin/offers?page=<%= i %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %>"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium transition-colors"
+              >
+                <%= i %>
+              </a>
+            <% } %>
+          <% } %>
+
+          <% if (currentPage < totalPages) { %>
+            <a
+              href="/admin/offers?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %>"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium transition-colors"
+            >
+              Next
+            </a>
+          <% } else { %>
+            <span class="px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed">
+              Next
+            </span>
           <% } %>
         </div>
       </div>
-    </div>
-
-    <!-- B. Category Offer Section -->
-    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
-      <div class="border-b border-slate-100 pb-4">
-        <h2 class="text-lg font-bold text-slate-900">Category Offers</h2>
-        <p class="text-xs text-slate-500">Apply a discount percentage to all products in a category</p>
-      </div>
-
-      <!-- Add Category Offer Form -->
-      <form action="/admin/offers/category" method="POST" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Select Category</label>
-          <select name="categoryId" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
-            <option value="">-- Choose Category --</option>
-            <% categories.forEach(c => { %>
-              <option value="<%= c._id %>">
-                <%= c.name %> <%= c.categoryOffer > 0 ? '| Current Offer: ' + c.categoryOffer + '%' : '' %>
-              </option>
-            <% }); %>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Offer Percentage (%)</label>
-          <input type="number" name="offerPercentage" min="0" max="100" required placeholder="e.g. 15" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:ring-2 focus:ring-[#7C6AD8]">
-        </div>
-
-        <button type="submit" class="w-full bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-2.5 rounded-xl font-semibold text-sm shadow-md transition">
-          Apply Category Offer
-        </button>
-      </form>
-
-      <!-- Active Category Offers List -->
-      <div class="pt-4 border-t border-slate-100">
-        <h3 class="text-sm font-bold text-slate-800 mb-3">Active Category Offers</h3>
-        <div class="space-y-2 max-h-60 overflow-y-auto">
-          <% const activeCatOffers = categories.filter(c => c.categoryOffer > 0); %>
-          <% if (activeCatOffers.length > 0) { %>
-            <% activeCatOffers.forEach(c => { %>
-              <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl text-sm">
-                <div>
-                  <span class="font-semibold text-slate-900"><%= c.name %></span>
-                  <span class="ml-2 bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded-md"><%= c.categoryOffer %>% OFF</span>
-                </div>
-                <form action="/admin/offers/category/delete/<%= c._id %>" method="POST" onsubmit="return confirm('Remove category offer?');">
-                  <button type="submit" class="text-xs text-rose-600 hover:underline font-semibold">Remove</button>
-                </form>
-              </div>
-            <% }); %>
-          <% } else { %>
-            <p class="text-xs text-slate-400 italic">No active category offers.</p>
-          <% } %>
-        </div>
-      </div>
-    </div>
-
+    <% } %>
   </div>
-
-  <!-- Offer Business Rule Note -->
-  <div class="bg-purple-50 border border-purple-200 rounded-2xl p-5 text-sm text-purple-900 space-y-1">
-    <span class="font-bold block">💡 Best Offer Calculation Rule Enforced:</span>
-    <p class="text-xs text-purple-800">
-      If a product has both a Product Offer and a Category Offer available, the system automatically applies the <strong>highest discount percentage</strong>. Discounts are never stacked.
-    </p>
-  </div>
-
 </div>
+
+<!-- Soft Delete Confirmation Modal -->
+<div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
+  <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl space-y-4">
+    <div class="flex items-center gap-3 text-rose-600">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+      </div>
+      <div>
+        <h3 class="font-bold text-slate-900 text-base">Delete Offer</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Are you sure you want to delete this offer?</p>
+      </div>
+    </div>
+    <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+      Offer: <span id="delete-offer-name" class="font-semibold text-slate-800"></span>
+    </p>
+
+    <form id="delete-form" method="POST" action="">
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button
+          type="button"
+          onclick="closeDeleteModal()"
+          class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-md transition-colors"
+        >
+          Delete Offer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Restore Confirmation Modal -->
+<div id="restore-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
+  <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl space-y-4">
+    <div class="flex items-center gap-3 text-[#7C6AD8]">
+      <div class="w-10 h-10 rounded-xl bg-[#F6F3FF] flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+      </div>
+      <div>
+        <h3 class="font-bold text-slate-900 text-base">Restore Offer</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Are you sure you want to restore this offer?</p>
+      </div>
+    </div>
+    <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+      Offer: <span id="restore-offer-name" class="font-semibold text-slate-800"></span>
+    </p>
+
+    <form id="restore-form" method="POST" action="">
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button
+          type="button"
+          onclick="closeRestoreModal()"
+          class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="px-5 py-2 bg-[#7C6AD8] hover:bg-[#6b58ce] text-white rounded-xl text-xs font-semibold shadow-md transition-colors"
+        >
+          Restore Offer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function toggleSortDropdown() {
+    const menu = document.getElementById('sort-menu');
+    const chevron = document.getElementById('sort-chevron');
+
+    if (menu.classList.contains('hidden')) {
+      menu.classList.remove('hidden');
+      setTimeout(() => {
+        menu.classList.remove('scale-95', 'opacity-0');
+        menu.classList.add('scale-100', 'opacity-100');
+        chevron.classList.add('rotate-180');
+      }, 10);
+    } else {
+      menu.classList.remove('scale-100', 'opacity-100');
+      menu.classList.add('scale-95', 'opacity-0');
+      chevron.classList.remove('rotate-180');
+      setTimeout(() => {
+        menu.classList.add('hidden');
+      }, 150);
+    }
+  }
+
+  // Close sort dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    const container = e.target.closest('.sort-dropdown-container');
+    if (!container) {
+      const menu = document.getElementById('sort-menu');
+      const chevron = document.getElementById('sort-chevron');
+      if (menu && !menu.classList.contains('hidden')) {
+        menu.classList.remove('scale-100', 'opacity-100');
+        menu.classList.add('scale-95', 'opacity-0');
+        if (chevron) chevron.classList.remove('rotate-180');
+        setTimeout(() => {
+          menu.classList.add('hidden');
+        }, 150);
+      }
+    }
+  });
+
+  function confirmSoftDelete(offerId, title) {
+    const modal = document.getElementById('delete-modal');
+    const form = document.getElementById('delete-form');
+    const titleEl = document.getElementById('delete-offer-name');
+
+    form.action = `/admin/offers/delete/${offerId}`;
+    titleEl.textContent = title;
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+  }
+
+  function closeDeleteModal() {
+    const modal = document.getElementById('delete-modal');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+  }
+
+  function confirmRestore(offerId, title) {
+    const modal = document.getElementById('restore-modal');
+    const form = document.getElementById('restore-form');
+    const titleEl = document.getElementById('restore-offer-name');
+
+    form.action = `/admin/offers/restore/${offerId}`;
+    titleEl.textContent = title;
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+  }
+
+  function closeRestoreModal() {
+    const modal = document.getElementById('restore-modal');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+  }
+</script>

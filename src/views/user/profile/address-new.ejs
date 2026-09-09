@@ -378,4 +378,26 @@ const getError = (field) => {
       }
     });
   }
+
+  // Real-time visual clearing of field-specific validation errors upon modification
+  function clearFieldError(input) {
+    if (!input) return;
+    input.classList.remove('error');
+    var container = input.closest('.relative') ? input.closest('.relative').parentElement : input.parentElement;
+    if (container) {
+      var errEl = container.querySelector('.field-error');
+      if (errEl) {
+        errEl.remove();
+      }
+    }
+  }
+
+  document.querySelectorAll('#add-address-form input, #add-address-form select, #add-address-form textarea').forEach(function(el) {
+    el.addEventListener('input', function() {
+      clearFieldError(this);
+    });
+    el.addEventListener('change', function() {
+      clearFieldError(this);
+    });
+  });
 </script>
