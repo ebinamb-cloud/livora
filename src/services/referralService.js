@@ -39,7 +39,7 @@ exports.processReferral = async (referralCode, newUserId) => {
   const newUser = await User.findOneAndUpdate(
     { _id: newUserId, isReferralProcessed: { $ne: true } },
     { $set: { referredBy: code, isReferralProcessed: true } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!newUser) return null;
@@ -63,11 +63,11 @@ exports.processReferral = async (referralCode, newUserId) => {
 
 /**
  * Admin Approval Handler
- * - Atomically ensures referral is currently PENDING and uncredited
- * - Credits ₹100 reward ONLY to the Referrer's wallet
- * - Creates wallet transaction
+ * - Atomically ensures referral is currently PENDING and uncredited (status === 'pending' AND rewardCredited === false)
+ * - Credits ₹100 to Referrer's wallet (Type: Referral Reward, Amount: ₹100, Description: Referral reward)
+ * - Credits ₹50 to Referred User's wallet (Type: Referral Bonus, Amount: ₹50, Description: Referral signup bonus)
  * - Updates status to COMPLETED, rewardCredited to TRUE, rewardedAt to Date.now
- * - Prevents duplicate approval / double crediting
+ * - Idempotent: Prevents duplicate approval / double crediting
  */
 exports.approveReferral = async (referralId) => {
   if (!referralId) {
@@ -79,7 +79,7 @@ exports.approveReferral = async (referralId) => {
     {
       _id: referralId,
       status: 'pending',
-      rewardCredited: { $ne: true },
+      rewardCredited: false,
       isDeleted: { $ne: true }
     },
     {
@@ -89,7 +89,7 @@ exports.approveReferral = async (referralId) => {
         rewardedAt: new Date()
       }
     },
-    { new: true }
+    { returnDocument: 'after' }
   )
     .populate('referrer', 'name email walletBalance')
     .populate('referredUser', 'name email');
@@ -98,12 +98,25 @@ exports.approveReferral = async (referralId) => {
     throw new AppError('Referral is not pending or has already been approved/processed.', 400);
   }
 
-  // 2. Credit Referrer's wallet via walletService (Server-side determined amount ₹100)
-  const rewardAmount = referral.rewardAmount || 100;
-  const description = 'Referral reward';
-  const reason = `Referral reward for referred user: ${referral.referredUser ? referral.referredUser.name : 'User'}`;
+  // 2. Credit Referrer wallet (₹100)
+  const referrerRewardAmount = 100;
+  await walletService.creditWallet(
+    referral.referrer._id,
+    referrerRewardAmount,
+    'Referral reward',
+    'Referral Reward'
+  );
 
-  await walletService.creditWallet(referral.referrer._id, rewardAmount, description, reason);
+  // 3. Credit Referred User wallet (₹50)
+  const referredUserRewardAmount = 50;
+  if (referral.referredUser && referral.referredUser._id) {
+    await walletService.creditWallet(
+      referral.referredUser._id,
+      referredUserRewardAmount,
+      'Referral signup bonus',
+      'Referral Bonus'
+    );
+  }
 
   return referral;
 };
@@ -123,7 +136,7 @@ exports.rejectReferral = async (referralId) => {
     {
       _id: referralId,
       status: 'pending',
-      rewardCredited: { $ne: true },
+      rewardCredited: false,
       isDeleted: { $ne: true }
     },
     {
@@ -132,7 +145,7 @@ exports.rejectReferral = async (referralId) => {
         rewardCredited: false
       }
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!referral) {
@@ -145,7 +158,7 @@ exports.rejectReferral = async (referralId) => {
 /**
  * Get referral stats, referral code, referral link, and history for user profile view
  */
-exports.getUserReferralData = async (user, req) => {
+exports.getUserReferralData = async (user, req, page = 1, limit = 5) => {
   if (!user) {
     return {
       referralCode: '',
@@ -153,7 +166,10 @@ exports.getUserReferralData = async (user, req) => {
       successfulCount: 0,
       pendingCount: 0,
       totalEarnings: 0,
-      history: []
+      history: [],
+      currentPage: 1,
+      totalPages: 1,
+      totalCount: 0
     };
   }
 
@@ -167,20 +183,31 @@ exports.getUserReferralData = async (user, req) => {
   const protocol = (req && req.protocol) ? req.protocol : 'http';
   const referralLink = `${protocol}://${host}/signup?ref=${user.referralCode}`;
 
-  // Find all non-deleted referrals created for this user
-  const referrals = await Referral.find({ referrer: user._id, isDeleted: false })
-    .populate('referredUser', 'name email')
-    .sort({ createdAt: -1 });
+  const query = { referrer: user._id, isDeleted: false };
 
-  const successfulCount = referrals.filter(r => r.status === 'completed').length;
-  const pendingCount = referrals.filter(r => r.status === 'pending').length;
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 5);
+  const skip = (pageNum - 1) * limitNum;
+
+  const [allReferrals, totalCount, paginatedReferrals] = await Promise.all([
+    Referral.find(query).select('status rewardCredited rewardAmount'),
+    Referral.countDocuments(query),
+    Referral.find(query)
+      .populate('referredUser', 'name email')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum)
+  ]);
+
+  const successfulCount = allReferrals.filter(r => r.status === 'completed').length;
+  const pendingCount = allReferrals.filter(r => r.status === 'pending').length;
 
   // Earnings ONLY include COMPLETED referrals!
-  const totalEarnings = referrals
+  const totalEarnings = allReferrals
     .filter(r => r.status === 'completed' && r.rewardCredited)
     .reduce((sum, r) => sum + (r.rewardAmount || 0), 0);
 
-  const history = referrals.map(r => ({
+  const history = paginatedReferrals.map(r => ({
     _id: r._id,
     referredUser: r.referredUser ? r.referredUser.name : 'Referred User',
     rewardAmount: r.rewardAmount || 100,
@@ -188,13 +215,19 @@ exports.getUserReferralData = async (user, req) => {
     createdAt: r.createdAt
   }));
 
+  const totalPages = Math.ceil(totalCount / limitNum) || 1;
+
   return {
     referralCode: user.referralCode,
     referralLink,
     successfulCount,
     pendingCount,
     totalEarnings,
-    history
+    history,
+    currentPage: pageNum,
+    totalPages,
+    totalCount,
+    limit: limitNum
   };
 };
 
@@ -332,7 +365,7 @@ exports.getReferralById = async (id) => {
  * Soft Delete Referral
  */
 exports.softDeleteReferral = async (id) => {
-  const referral = await Referral.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+  const referral = await Referral.findByIdAndUpdate(id, { isDeleted: true }, { returnDocument: 'after' });
   if (!referral) throw new AppError('Referral record not found', 404);
   return referral;
 };
@@ -341,7 +374,7 @@ exports.softDeleteReferral = async (id) => {
  * Restore Soft-deleted Referral
  */
 exports.restoreReferral = async (id) => {
-  const referral = await Referral.findByIdAndUpdate(id, { isDeleted: false }, { new: true });
+  const referral = await Referral.findByIdAndUpdate(id, { isDeleted: false }, { returnDocument: 'after' });
   if (!referral) throw new AppError('Referral record not found', 404);
   return referral;
 };

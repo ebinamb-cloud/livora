@@ -5,7 +5,9 @@ const { CANCELLATION_REASONS, RETURN_REASONS } = require('../constants/orderStat
 exports.getOrders = catchAsync(async (req, res, next) => {
   const searchQuery = req.query.search || req.query.q || '';
   const sort = req.query.sort || 'newest';
-  const orders = await orderService.getUserOrders(req.user._id, searchQuery, sort);
+  const page = parseInt(req.query.page, 10) || 1;
+
+  const { orders, currentPage, totalPages, totalCount } = await orderService.getUserOrders(req.user._id, searchQuery, sort, page, 5);
 
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
@@ -17,6 +19,9 @@ exports.getOrders = catchAsync(async (req, res, next) => {
     orders,
     searchQuery,
     sort,
+    currentPage,
+    totalPages,
+    totalCount,
     success_msg,
     error_msg
   });

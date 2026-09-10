@@ -49,7 +49,7 @@ exports.updateAddress = async (id, userId, data) => {
       isDefault: data.isDefault === 'on'
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true
     }
   );

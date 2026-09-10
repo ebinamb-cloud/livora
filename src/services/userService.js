@@ -34,7 +34,7 @@ exports.findByGoogleId = async (googleId) => {
  * @returns {Promise<Object>}
  */
 exports.updateById = async (id, data) => {
-  return await User.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+  return await User.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true });
 };
 
 /**

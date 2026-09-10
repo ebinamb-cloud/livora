@@ -392,6 +392,19 @@ const getError = (field) => {
     }
   }
 
+  function showFieldError(input, msg) {
+    if (!input) return;
+    clearFieldError(input);
+    input.classList.add('error');
+    var container = input.closest('.relative') ? input.closest('.relative').parentElement : input.parentElement;
+    if (container) {
+      var p = document.createElement('p');
+      p.className = 'field-error text-xs text-rose-500 mt-1';
+      p.textContent = msg;
+      container.appendChild(p);
+    }
+  }
+
   document.querySelectorAll('#add-address-form input, #add-address-form select, #add-address-form textarea').forEach(function(el) {
     el.addEventListener('input', function() {
       clearFieldError(this);
@@ -400,4 +413,34 @@ const getError = (field) => {
       clearFieldError(this);
     });
   });
+
+  var addForm = document.getElementById('add-address-form');
+  if (addForm) {
+    addForm.addEventListener('submit', function(e) {
+      var hasErr = false;
+
+      var fields = [
+        { id: 'fullName', name: 'Full Name' },
+        { id: 'phone', name: 'Mobile Number' },
+        { id: 'pincode', name: 'PIN Code' },
+        { id: 'house', name: 'House / Flat / Building Name' },
+        { id: 'street', name: 'Street / Road / Area' },
+        { id: 'city', name: 'City' },
+        { id: 'district', name: 'District' },
+        { id: 'state', name: 'State' }
+      ];
+
+      fields.forEach(function(f) {
+        var el = document.getElementById(f.id);
+        if (el && (!el.value || !el.value.trim())) {
+          showFieldError(el, f.name + ' is required.');
+          hasErr = true;
+        }
+      });
+
+      if (hasErr) {
+        e.preventDefault();
+      }
+    });
+  }
 </script>

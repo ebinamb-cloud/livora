@@ -3,20 +3,33 @@ const AppError = require('../utils/AppError');
 const PDFDocument = require('pdfkit');
 
 /**
- * Get Sales Report Data using MongoDB Aggregations / Queries
+ * Get Sales Report Data using MongoDB Aggregations / Queries with database pagination
  */
-exports.getSalesReportData = async ({ filterType = 'daily', startDate = null, endDate = null }) => {
+exports.getSalesReportData = async ({ filterType = 'daily', startDate = null, endDate = null, page = 1, limit = 10, isExport = false }) => {
   let start = new Date();
   let end = new Date();
 
-  if (filterType === 'daily') {
+  if (startDate && endDate) {
+    const sDate = new Date(startDate);
+    const eDate = new Date(endDate);
+    if (!isNaN(sDate.getTime()) && !isNaN(eDate.getTime())) {
+      start = sDate;
+      end = eDate;
+      start.setHours(0, 0, 0, 0);
+      end.setHours(23, 59, 59, 999);
+      if (filterType !== 'custom' && !filterType) {
+        filterType = 'custom';
+      }
+    }
+  } else if (filterType === 'daily') {
     start.setHours(0, 0, 0, 0);
     end.setHours(23, 59, 59, 999);
   } else if (filterType === 'weekly') {
     start = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    end = new Date();
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
   } else if (filterType === 'yearly') {
-    start = new Date(new Date().getFullYear(), 0, 1);
+    start = new Date(new Date().getFullYear(), 0, 1, 0, 0, 0, 0);
     end = new Date(new Date().getFullYear(), 11, 31, 23, 59, 59, 999);
   } else if (filterType === 'custom') {
     if (!startDate || !endDate) {
@@ -24,6 +37,7 @@ exports.getSalesReportData = async ({ filterType = 'daily', startDate = null, en
     }
     start = new Date(startDate);
     end = new Date(endDate);
+    start.setHours(0, 0, 0, 0);
     end.setHours(23, 59, 59, 999);
 
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
@@ -39,37 +53,74 @@ exports.getSalesReportData = async ({ filterType = 'daily', startDate = null, en
     orderStatus: { $ne: 'Cancelled' }
   };
 
-  const orders = await Order.find(query)
+  // Aggregated Summary Metrics across all matching orders
+  const summaryAgg = await Order.aggregate([
+    { $match: query },
+    {
+      $group: {
+        _id: null,
+        salesCount: { $sum: 1 },
+        orderAmount: { $sum: '$subtotal' },
+        productDiscount: { $sum: '$discount' },
+        couponDiscount: { $sum: '$couponDiscount' },
+        netSales: { $sum: '$totalAmount' }
+      }
+    }
+  ]);
+
+  const summary = summaryAgg[0] || {
+    salesCount: 0,
+    orderAmount: 0,
+    productDiscount: 0,
+    couponDiscount: 0,
+    netSales: 0
+  };
+
+  const salesCount = summary.salesCount;
+  const orderAmount = summary.orderAmount;
+  const productDiscount = summary.productDiscount;
+  const couponDiscount = summary.couponDiscount;
+  const totalDiscount = productDiscount + couponDiscount;
+  const netSales = summary.netSales;
+
+  // Pagination parameters
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 10);
+  const skip = (pageNum - 1) * limitNum;
+  const totalPages = Math.ceil(salesCount / limitNum) || 1;
+
+  let ordersQuery = Order.find(query)
     .populate('user', 'name email')
     .sort({ createdAt: -1 });
 
-  let salesCount = orders.length;
-  let orderAmount = 0;
-  let productDiscount = 0;
-  let couponDiscount = 0;
-  let totalDiscount = 0;
-  let netSales = 0;
+  if (!isExport) {
+    ordersQuery = ordersQuery.skip(skip).limit(limitNum);
+  }
 
-  orders.forEach((order) => {
-    orderAmount += order.subtotal || 0;
-    productDiscount += order.discount || 0;
-    couponDiscount += order.couponDiscount || 0;
-    netSales += order.totalAmount || 0;
-  });
+  const orders = await ordersQuery;
 
-  totalDiscount = productDiscount + couponDiscount;
+  const formatDateStr = (d) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
 
   return {
     filterType,
-    startDate: start.toISOString().split('T')[0],
-    endDate: end.toISOString().split('T')[0],
+    startDate: formatDateStr(start),
+    endDate: formatDateStr(end),
     salesCount,
     orderAmount,
     productDiscount,
     couponDiscount,
     totalDiscount,
     netSales,
-    orders
+    orders,
+    currentPage: pageNum,
+    totalPages,
+    totalCount: salesCount,
+    limit: limitNum
   };
 };
 

@@ -15,7 +15,7 @@ router.post(
   '/add',
   addressValidation,
   validateRequest((req) =>
-    req.query.from === 'checkout' || req.body.from === 'checkout' ? '/address/new?from=checkout' : '/address/new'
+    (req && req.query && req.query.from === 'checkout') || (req && req.body && req.body.from === 'checkout') ? '/address/new?from=checkout' : '/address/new'
   ),
   addressController.postAddAddress
 );
@@ -25,9 +25,9 @@ router.post(
   '/edit/:id',
   addressValidation,
   validateRequest((req) =>
-    req.query.from === 'checkout' || req.body.from === 'checkout'
-      ? `/address/edit/${req.params.id}?from=checkout`
-      : `/address/edit/${req.params.id}`
+    (req && req.query && req.query.from === 'checkout') || (req && req.body && req.body.from === 'checkout')
+      ? `/address/edit/${req.params && req.params.id}?from=checkout`
+      : `/address/edit/${req.params && req.params.id}`
   ),
   addressController.postEditAddress
 );

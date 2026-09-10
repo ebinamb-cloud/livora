@@ -6,7 +6,8 @@ const catchAsync = require('../utils/catchAsync');
  * Get User Wallet Dashboard & Referral Information
  */
 exports.getWalletPage = catchAsync(async (req, res) => {
-  const { walletBalance, transactions } = await walletService.getWalletData(req.user._id);
+  const page = parseInt(req.query.page, 10) || 1;
+  const { walletBalance, transactions, currentPage, totalPages, totalCount } = await walletService.getWalletData(req.user._id, page, 5);
   const referralData = await referralService.getUserReferralData(req.user, req);
 
   const oldInput = req.session.oldInput || {};
@@ -24,6 +25,9 @@ exports.getWalletPage = catchAsync(async (req, res) => {
     title: 'My Wallet - Livora',
     walletBalance,
     transactions,
+    currentPage,
+    totalPages,
+    totalCount,
     referralData,
     user: req.user,
     path: '/wallet',

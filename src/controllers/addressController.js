@@ -4,7 +4,7 @@ const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 
 exports.getAddAddressPage = (req, res) => {
-  const from = req.query.from || req.body.from || '';
+  const from = (req && req.query && req.query.from) || (req && req.body && req.body.from) || '';
   const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;
 
@@ -28,7 +28,7 @@ exports.getAddAddressPage = (req, res) => {
 };
 
 exports.getEditAddressPage = catchAsync(async (req, res, next) => {
-  const from = req.query.from || req.body.from || '';
+  const from = (req && req.query && req.query.from) || (req && req.body && req.body.from) || '';
   const address = await addressService.getAddressById(req.params.id, req.user._id);
   
   const oldInput = req.session.oldInput || {};
@@ -71,8 +71,8 @@ exports.getAddresses = catchAsync(async (req, res, next) => {
 });
 
 exports.postAddAddress = catchAsync(async (req, res, next) => {
-  const from = req.query.from || req.body.from || '';
-  const { fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault } = req.body;
+  const from = (req && req.query && req.query.from) || (req && req.body && req.body.from) || '';
+  const { fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault } = req.body || {};
 
   const isValidLocation = await validateAddressWithGoogle(pincode, city, district, state, country);
   if (!isValidLocation) {
@@ -94,9 +94,9 @@ exports.postAddAddress = catchAsync(async (req, res, next) => {
 });
 
 exports.postEditAddress = catchAsync(async (req, res, next) => {
-  const from = req.query.from || req.body.from || '';
+  const from = (req && req.query && req.query.from) || (req && req.body && req.body.from) || '';
   const addressId = req.params.id;
-  const { fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault } = req.body;
+  const { fullName, phone, alternatePhone, house, street, landmark, city, district, state, country, pincode, addressType, isDefault } = req.body || {};
 
   const isValidLocation = await validateAddressWithGoogle(pincode, city, district, state, country);
   if (!isValidLocation) {

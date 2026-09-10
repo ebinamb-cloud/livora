@@ -4,17 +4,29 @@ const AppError = require('../utils/AppError');
 /**
  * Get wallet data for user
  */
-exports.getWalletData = async (userId) => {
+exports.getWalletData = async (userId, page = 1, limit = 5) => {
   const user = await User.findById(userId).select('walletBalance walletTransactions');
   if (!user) throw new AppError('User not found', 404);
 
-  const transactions = (user.walletTransactions || []).sort(
+  const allTransactions = (user.walletTransactions || []).sort(
     (a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt)
   );
 
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 5);
+  const totalCount = allTransactions.length;
+  const totalPages = Math.ceil(totalCount / limitNum) || 1;
+  const skip = (pageNum - 1) * limitNum;
+
+  const transactions = allTransactions.slice(skip, skip + limitNum);
+
   return {
     walletBalance: user.walletBalance || 0,
-    transactions
+    transactions,
+    currentPage: pageNum,
+    totalPages,
+    totalCount,
+    limit: limitNum
   };
 };
 
@@ -47,7 +59,7 @@ exports.creditWallet = async (userId, amount, description, reason = '', orderId 
     }
   };
 
-  const options = { new: true, runValidators: true };
+  const options = { returnDocument: 'after', runValidators: true };
   if (session) options.session = session;
 
   const user = await User.findByIdAndUpdate(userId, updateData, options);
@@ -93,7 +105,7 @@ exports.debitWallet = async (userId, amount, description, reason = '', orderId =
     }
   };
 
-  const options = { new: true, runValidators: true };
+  const options = { returnDocument: 'after', runValidators: true };
   if (session) options.session = session;
 
   const updatedUser = await User.findByIdAndUpdate(userId, updateData, options);

@@ -360,7 +360,7 @@ exports.retryRazorpayPayment = async (userId, orderIdentifier) => {
 /**
  * Get user orders
  */
-exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest') => {
+exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest', page = 1, limit = 5) => {
   const query = { user: userId };
   if (searchQuery?.trim()) query.orderId = { $regex: searchQuery.trim(), $options: 'i' };
 
@@ -368,7 +368,28 @@ exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest') => {
     newest: { createdAt: -1 }, oldest: { createdAt: 1 },
     amount_asc: { totalAmount: 1 }, amount_desc: { totalAmount: -1 }
   };
-  return Order.find(query).sort(SORT_MAP[sort] || SORT_MAP.newest);
+
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.max(1, parseInt(limit, 10) || 5);
+  const skip = (pageNum - 1) * limitNum;
+
+  const [orders, totalCount] = await Promise.all([
+    Order.find(query)
+      .sort(SORT_MAP[sort] || SORT_MAP.newest)
+      .skip(skip)
+      .limit(limitNum),
+    Order.countDocuments(query)
+  ]);
+
+  const totalPages = Math.ceil(totalCount / limitNum) || 1;
+
+  return {
+    orders,
+    currentPage: pageNum,
+    totalPages,
+    totalCount,
+    limit: limitNum
+  };
 };
 
 /**

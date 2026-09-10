@@ -110,7 +110,8 @@
             <th class="py-4 px-6">Referrer</th>
             <th class="py-4 px-6">Referred User</th>
             <th class="py-4 px-6">Referral Code</th>
-            <th class="py-4 px-6">Reward</th>
+            <th class="py-4 px-6">Referrer Reward</th>
+            <th class="py-4 px-6">Referred User Reward</th>
             <th class="py-4 px-6">Status</th>
             <th class="py-4 px-6">Created Date</th>
             <th class="py-4 px-6 text-right">Actions</th>
@@ -152,9 +153,14 @@
                   </span>
                 </td>
 
-                <!-- Reward Amount -->
-                <td class="py-4 px-6 whitespace-nowrap font-bold <%= referral.isDeleted ? 'text-slate-400 line-through' : 'text-slate-900' %>">
-                  ₹<%= (referral.rewardAmount || 100).toLocaleString('en-IN') %>
+                <!-- Referrer Reward -->
+                <td class="py-4 px-6 whitespace-nowrap font-bold <%= referral.isDeleted ? 'text-slate-400 line-through' : 'text-emerald-700' %>">
+                  ₹100
+                </td>
+
+                <!-- Referred User Reward -->
+                <td class="py-4 px-6 whitespace-nowrap font-bold <%= referral.isDeleted ? 'text-slate-400 line-through' : 'text-emerald-700' %>">
+                  ₹50
                 </td>
 
                 <!-- Status Badge -->
@@ -247,7 +253,7 @@
             <% }); %>
           <% } else { %>
             <tr>
-              <td colspan="8" class="py-16 px-6 text-center text-slate-500">
+              <td colspan="9" class="py-16 px-6 text-center text-slate-500">
                 <div class="max-w-xs mx-auto space-y-3">
                   <div class="w-16 h-16 mx-auto rounded-full bg-[#F6F3FF] flex items-center justify-center text-[#7C6AD8]">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
@@ -317,7 +323,7 @@
             <% if (_pg === currentPage) { %>
               <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
             <% } else { %>
-              <a href="/admin/referrals?page=<%= _pg %>&sort=<%= _pg %>&search=<%= encodeURIComponent(search) %>"
+              <a href="/admin/referrals?page=<%= _pg %>&sort=<%= sort %>&search=<%= encodeURIComponent(search) %>"
                  class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
             <% } %>
           <% } %>
@@ -433,7 +439,7 @@
     const confirmBtn = document.getElementById('modal-confirm-btn');
 
     title.textContent = 'Approve Referral Reward?';
-    msg.innerHTML = `Approve referral for referrer <b>${referrerName}</b> (referred user: <b>${referredUserName}</b>)?<br><span class="text-xs text-emerald-600 font-semibold mt-1 block">₹${amount} will be credited to ${referrerName}'s wallet.</span>`;
+    msg.innerHTML = `Approve referral for referrer <b>${referrerName}</b> (referred user: <b>${referredUserName}</b>)?<br><span class="text-xs text-emerald-600 font-semibold mt-1 block">₹100 will be credited to ${referrerName}'s wallet and ₹50 will be credited to ${referredUserName}'s wallet.</span>`;
     form.action = `/admin/referrals/approve/${id}`;
 
     iconContainer.className = 'w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mx-auto';

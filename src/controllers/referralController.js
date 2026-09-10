@@ -23,7 +23,8 @@ exports.getReferralPage = catchAsync(async (req, res, next) => {
     return res.redirect('/login');
   }
 
-  const referralData = await referralService.getUserReferralData(user, req);
+  const page = parseInt(req.query.page, 10) || 1;
+  const referralData = await referralService.getUserReferralData(user, req, page, 5);
 
   res.render('user/referral', {
     title: 'Refer & Earn - Livora',

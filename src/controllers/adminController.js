@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const adminService = require('../services/adminService');
 const otpService = require('../services/otpService');
 const emailService = require('../services/emailService');
+const dashboardService = require('../services/dashboardService');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 const { isAjaxRequest, sendJsonSuccess } = require('../utils/httpHelpers');
@@ -226,11 +227,15 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
   });
 });
 
-const dashboardService = require('../services/dashboardService');
+const reportService = require('../services/reportService');
 
 exports.getDashboard = catchAsync(async (req, res) => {
-  const chartFilter = req.query.chartFilter || 'monthly';
+  const chartFilter = req.query.chartFilter || req.query.filterType || 'daily';
+  const startDate = req.query.startDate || null;
+  const endDate = req.query.endDate || null;
+
   const chartData = await dashboardService.getSalesChartData(chartFilter);
+  const reportData = await reportService.getSalesReportData({ filterType: chartFilter, startDate, endDate, isExport: true });
   const topProducts = await dashboardService.getTopBestSellingProducts(10);
   const topCategories = await dashboardService.getTopBestSellingCategories(10);
 
@@ -238,6 +243,9 @@ exports.getDashboard = catchAsync(async (req, res) => {
     title: 'Admin Dashboard - Livora',
     chartFilter,
     chartData,
+    reportData,
+    startDate: reportData.startDate,
+    endDate: reportData.endDate,
     topProducts,
     topCategories,
     layout: 'layouts/admin-layout',

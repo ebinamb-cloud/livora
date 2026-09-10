@@ -1,5 +1,9 @@
 exports.validateAddressWithGoogle = async (pincode, city, district, state, country) => {
   try {
+    if (!pincode || !city || !district || !state || !country) {
+      return true;
+    }
+
     const apiKey = process.env.GOOGLE_MAPS_API_KEY;
     if (!apiKey) {
       console.warn('Google Maps API Key is missing. Skipping validation.');
@@ -12,14 +16,14 @@ exports.validateAddressWithGoogle = async (pincode, city, district, state, count
     const response = await fetch(url);
     const data = await response.json();
     
-    if (data.status !== 'OK' || data.results.length === 0) {
+    if (data.status !== 'OK' || !data.results || data.results.length === 0) {
       return false;
     }
 
-    const formattedAddress = data.results[0].formatted_address.toLowerCase();
+    const formattedAddress = (data.results[0].formatted_address || '').toLowerCase();
     
-    const stateMatch = formattedAddress.includes(state.toLowerCase());
-    const cityMatch = formattedAddress.includes(city.toLowerCase()) || formattedAddress.includes(district.toLowerCase());
+    const stateMatch = formattedAddress.includes(String(state).toLowerCase());
+    const cityMatch = formattedAddress.includes(String(city).toLowerCase()) || formattedAddress.includes(String(district).toLowerCase());
     
     if (!stateMatch || !cityMatch) {
        return false;
