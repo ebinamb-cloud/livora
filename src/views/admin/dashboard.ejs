@@ -60,6 +60,7 @@
       <!-- Date Range Filter Form -->
       <form action="/admin/dashboard" method="GET" class="flex flex-wrap items-center gap-3">
         <input type="hidden" name="filterType" value="custom">
+        <input type="hidden" name="chartFilter" value="<%= chartFilter %>">
         <div class="flex items-center gap-2">
           <label class="text-xs font-semibold text-slate-600">From Date:</label>
           <input type="date" name="startDate" value="<%= startDate %>" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:ring-2 focus:ring-[#7C6AD8]">
@@ -116,10 +117,10 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <a href="/admin/dashboard?chartFilter=daily" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'daily' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Daily</a>
-        <a href="/admin/dashboard?chartFilter=weekly" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'weekly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Weekly</a>
-        <a href="/admin/dashboard?chartFilter=monthly" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'monthly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Monthly</a>
-        <a href="/admin/dashboard?chartFilter=yearly" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'yearly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Yearly</a>
+        <a href="/admin/dashboard?chartFilter=daily<%= startDate && endDate ? '&startDate=' + startDate + '&endDate=' + endDate : '' %>" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'daily' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Daily</a>
+        <a href="/admin/dashboard?chartFilter=weekly<%= startDate && endDate ? '&startDate=' + startDate + '&endDate=' + endDate : '' %>" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'weekly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Weekly</a>
+        <a href="/admin/dashboard?chartFilter=monthly<%= startDate && endDate ? '&startDate=' + startDate + '&endDate=' + endDate : '' %>" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'monthly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Monthly</a>
+        <a href="/admin/dashboard?chartFilter=yearly<%= startDate && endDate ? '&startDate=' + startDate + '&endDate=' + endDate : '' %>" class="px-3 py-1.5 rounded-xl text-xs font-bold transition <%= chartFilter === 'yearly' ? 'bg-[#7C6AD8] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' %>">Yearly</a>
       </div>
     </div>
 

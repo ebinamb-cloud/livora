@@ -5,7 +5,7 @@ const { isAjaxRequest } = require('../utils/httpHelpers');
 
 exports.getCoupons = catchAsync(async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
-  const limit = 5;
+  const limit = parseInt(req.query.limit, 10) || 5;
   const search = (req.query.search || '').trim();
   const sort = req.query.sort || 'newest';
 

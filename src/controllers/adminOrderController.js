@@ -4,7 +4,7 @@ const { ORDER_STATUS, ORDER_TRANSITIONS, RETURN_STATUS, RETURN_TRANSITIONS } = r
 
 exports.getOrders = catchAsync(async (req, res, next) => {
   const page = parseInt(req.query.page, 10) || 1;
-  const limit = 10;
+  const limit = parseInt(req.query.limit, 10) || 5;
   const search = (req.query.search || '').trim();
   const sort = req.query.sort || 'newest';
   const status = req.query.status || 'all';
@@ -32,6 +32,8 @@ exports.getOrders = catchAsync(async (req, res, next) => {
     totalOrders: data.totalOrders,
     totalPages: data.totalPages,
     currentPage: safeCurrentPage,
+    limit: data.limit,
+    startIndex: data.skip,
     hasNext,
     hasPrevious,
     search,

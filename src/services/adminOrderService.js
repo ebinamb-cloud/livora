@@ -20,7 +20,7 @@ const SORT_MAP = {
 /**
  * Fetch paginated & filtered orders for Admin
  */
-exports.getAdminOrders = async ({ search = '', sort = 'newest', status = 'all', page = 1, limit = 10 }) => {
+exports.getAdminOrders = async ({ search = '', sort = 'newest', status = 'all', page = 1, limit = 5 }) => {
   const skip = (page - 1) * limit;
   const query = {};
 
@@ -73,7 +73,8 @@ exports.getAdminOrders = async ({ search = '', sort = 'newest', status = 'all', 
     totalOrders,
     totalPages,
     currentPage: page,
-    limit
+    limit,
+    skip
   };
 };
 

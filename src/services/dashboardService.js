@@ -6,45 +6,208 @@ const Category = require('../models/Category');
  * Aggregates sales chart data for Admin Dashboard.
  * Filter Types: 'daily', 'weekly', 'monthly', 'yearly'
  */
-exports.getSalesChartData = async (filterType = 'monthly') => {
-  let groupBy = {};
-  let startDate = new Date();
+exports.getSalesChartData = async (filterType = 'monthly', customStartDate = null, customEndDate = null) => {
+  let start = null;
+  let end = null;
+
+  if (customStartDate && customEndDate) {
+    const sDate = new Date(customStartDate);
+    const eDate = new Date(customEndDate);
+    if (!isNaN(sDate.getTime()) && !isNaN(eDate.getTime())) {
+      start = sDate;
+      end = eDate;
+      start.setHours(0, 0, 0, 0);
+      end.setHours(23, 59, 59, 999);
+    }
+  }
+
+  const now = new Date();
+
+  if (filterType === 'yearly') {
+    if (!start || !end) {
+      const earliestOrder = await Order.findOne({ orderStatus: { $ne: 'Cancelled' } })
+        .sort({ createdAt: 1 })
+        .select('createdAt');
+      const minYear = earliestOrder ? earliestOrder.createdAt.getFullYear() : now.getFullYear() - 3;
+      const currentYear = now.getFullYear();
+      const startYear = Math.min(minYear, currentYear - 3);
+
+      start = new Date(startYear, 0, 1, 0, 0, 0, 0);
+      end = new Date(currentYear, 11, 31, 23, 59, 59, 999);
+    }
+
+    const salesData = await Order.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: start, $lte: end },
+          orderStatus: { $ne: 'Cancelled' }
+        }
+      },
+      {
+        $group: {
+          _id: { $year: '$createdAt' },
+          totalSales: { $sum: '$totalAmount' },
+          totalOrders: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const salesMap = {};
+    const ordersMap = {};
+    salesData.forEach((item) => {
+      salesMap[item._id] = item.totalSales || 0;
+      ordersMap[item._id] = item.totalOrders || 0;
+    });
+
+    const labels = [];
+    const sales = [];
+    const orders = [];
+
+    const startYr = start.getFullYear();
+    const endYr = end.getFullYear();
+
+    for (let y = startYr; y <= endYr; y++) {
+      labels.push(String(y));
+      sales.push(salesMap[y] || 0);
+      orders.push(ordersMap[y] || 0);
+    }
+
+    return { labels, sales, orders };
+  }
 
   if (filterType === 'daily') {
-    startDate.setDate(startDate.getDate() - 7);
-    groupBy = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } };
-  } else if (filterType === 'weekly') {
-    startDate.setDate(startDate.getDate() - 30);
-    groupBy = { $dateToString: { format: '%Y-W%U', date: '$createdAt' } };
-  } else if (filterType === 'yearly') {
-    startDate.setFullYear(startDate.getFullYear() - 5);
-    groupBy = { $dateToString: { format: '%Y', date: '$createdAt' } };
-  } else {
-    // monthly default
-    startDate.setMonth(startDate.getMonth() - 12);
-    groupBy = { $dateToString: { format: '%Y-%m', date: '$createdAt' } };
+    if (!start || !end) {
+      end = new Date(now);
+      end.setHours(23, 59, 59, 999);
+      start = new Date(now);
+      start.setDate(start.getDate() - 6);
+      start.setHours(0, 0, 0, 0);
+    }
+
+    const salesData = await Order.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: start, $lte: end },
+          orderStatus: { $ne: 'Cancelled' }
+        }
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          totalSales: { $sum: '$totalAmount' },
+          totalOrders: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const salesMap = {};
+    const ordersMap = {};
+    salesData.forEach((item) => {
+      salesMap[item._id] = item.totalSales || 0;
+      ordersMap[item._id] = item.totalOrders || 0;
+    });
+
+    const labels = [];
+    const sales = [];
+    const orders = [];
+
+    const curr = new Date(start);
+    while (curr <= end) {
+      const year = curr.getFullYear();
+      const month = String(curr.getMonth() + 1).padStart(2, '0');
+      const day = String(curr.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${day}`;
+
+      labels.push(dateStr);
+      sales.push(salesMap[dateStr] || 0);
+      orders.push(ordersMap[dateStr] || 0);
+
+      curr.setDate(curr.getDate() + 1);
+    }
+
+    return { labels, sales, orders };
+  }
+
+  if (filterType === 'weekly') {
+    if (!start || !end) {
+      end = new Date(now);
+      end.setHours(23, 59, 59, 999);
+      start = new Date(now);
+      start.setDate(start.getDate() - 28);
+      start.setHours(0, 0, 0, 0);
+    }
+
+    const salesData = await Order.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: start, $lte: end },
+          orderStatus: { $ne: 'Cancelled' }
+        }
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-W%V', date: '$createdAt' } },
+          totalSales: { $sum: '$totalAmount' },
+          totalOrders: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const salesMap = {};
+    const ordersMap = {};
+    salesData.forEach((item) => {
+      salesMap[item._id] = item.totalSales || 0;
+      ordersMap[item._id] = item.totalOrders || 0;
+    });
+
+    const labels = salesData.length > 0 ? salesData.map((s) => s._id) : ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+    const sales = salesData.length > 0 ? salesData.map((s) => s.totalSales) : [0, 0, 0, 0];
+    const orders = salesData.length > 0 ? salesData.map((s) => s.totalOrders) : [0, 0, 0, 0];
+
+    return { labels, sales, orders };
+  }
+
+  // DEFAULT: 'monthly'
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  if (!start || !end) {
+    const targetYear = now.getFullYear();
+    start = new Date(targetYear, 0, 1, 0, 0, 0, 0);
+    end = new Date(targetYear, 11, 31, 23, 59, 59, 999);
   }
 
   const salesData = await Order.aggregate([
     {
       $match: {
-        createdAt: { $gte: startDate },
+        createdAt: { $gte: start, $lte: end },
         orderStatus: { $ne: 'Cancelled' }
       }
     },
     {
       $group: {
-        _id: groupBy,
+        _id: { $month: '$createdAt' },
         totalSales: { $sum: '$totalAmount' },
         totalOrders: { $sum: 1 }
       }
-    },
-    { $sort: { _id: 1 } }
+    }
   ]);
 
-  const labels = salesData.map((item) => item._id);
-  const sales = salesData.map((item) => item.totalSales);
-  const orders = salesData.map((item) => item.totalOrders);
+  const salesMap = {};
+  const ordersMap = {};
+  salesData.forEach((item) => {
+    salesMap[item._id] = item.totalSales || 0;
+    ordersMap[item._id] = item.totalOrders || 0;
+  });
+
+  const labels = [];
+  const sales = [];
+  const orders = [];
+
+  for (let m = 1; m <= 12; m++) {
+    labels.push(monthNames[m - 1]);
+    sales.push(salesMap[m] || 0);
+    orders.push(ordersMap[m] || 0);
+  }
 
   return { labels, sales, orders };
 };

@@ -292,7 +292,7 @@
     </div>
 
     <!-- Pagination Footer -->
-    <% if (totalPages > 1) { %>
+    <% if (totalOffers > 0) { %>
       <div class="px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
         <div>
           Showing <span class="font-semibold text-slate-700"><%= startIndex + 1 %></span> to
@@ -300,48 +300,50 @@
           <span class="font-semibold text-slate-700"><%= totalOffers %></span> offers
         </div>
 
-        <div class="flex items-center gap-1.5">
-          <% if (currentPage > 1) { %>
-            <a
-              href="/admin/offers?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %>"
-              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium transition-colors"
-            >
-              Previous
-            </a>
-          <% } else { %>
-            <span class="px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed">
-              Previous
-            </span>
-          <% } %>
-
-          <% for (let i = 1; i <= totalPages; i++) { %>
-            <% if (i === currentPage) { %>
-              <span class="px-3 py-1.5 rounded-lg bg-[#7C6AD8] text-white font-semibold shadow-sm">
-                <%= i %>
-              </span>
-            <% } else { %>
+        <% if (totalPages > 1) { %>
+          <div class="flex items-center gap-1.5">
+            <% if (currentPage > 1) { %>
               <a
-                href="/admin/offers?page=<%= i %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %>"
-                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium transition-colors"
+                href="/admin/offers?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium transition-colors"
               >
-                <%= i %>
+                Previous
               </a>
+            <% } else { %>
+              <span class="px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed">
+                Previous
+              </span>
             <% } %>
-          <% } %>
 
-          <% if (currentPage < totalPages) { %>
-            <a
-              href="/admin/offers?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %>"
-              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium transition-colors"
-            >
-              Next
-            </a>
-          <% } else { %>
-            <span class="px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed">
-              Next
-            </span>
-          <% } %>
-        </div>
+            <% for (let i = 1; i <= totalPages; i++) { %>
+              <% if (i === currentPage) { %>
+                <span class="px-3 py-1.5 rounded-lg bg-[#7C6AD8] text-white font-semibold shadow-sm">
+                  <%= i %>
+                </span>
+              <% } else { %>
+                <a
+                  href="/admin/offers?page=<%= i %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                  class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium transition-colors"
+                >
+                  <%= i %>
+                </a>
+              <% } %>
+            <% } %>
+
+            <% if (currentPage < totalPages) { %>
+              <a
+                href="/admin/offers?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= sort %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium transition-colors"
+              >
+                Next
+              </a>
+            <% } else { %>
+              <span class="px-3 py-1.5 rounded-lg border border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed">
+                Next
+              </span>
+            <% } %>
+          </div>
+        <% } %>
       </div>
     <% } %>
   </div>

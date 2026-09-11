@@ -34,6 +34,16 @@
     outline: none;
   }
 
+  /* Target search bar container to remove caret outside search bar while preserving visible caret inside input */
+  div.relative:has(input[name="search"]),
+  form:has(input[name="search"]) {
+    caret-color: transparent;
+  }
+
+  input[name="search"] {
+    caret-color: auto;
+  }
+
   ::placeholder {
     color: #94a3b8;
     opacity: 1;

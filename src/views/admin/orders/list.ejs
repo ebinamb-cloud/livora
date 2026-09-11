@@ -198,7 +198,7 @@
             </tr>
           <% } else { %>
             <% orders.forEach((order, idx) => { %>
-              <% const serialNum = (currentPage - 1) * 10 + idx + 1; %>
+              <% const serialNum = (currentPage - 1) * limit + idx + 1; %>
               <tr class="hover:bg-slate-50/50 transition duration-150">
                 
                 <%# Serial Number %>
@@ -265,80 +265,81 @@
     </div>
 
     <!-- Pagination -->
-    <% if (totalPages > 1) { %>
+    <% if (totalOrders > 0) { %>
       <div class="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
         <p class="text-sm text-slate-500">
-          Page <span class="font-semibold text-slate-800"><%= currentPage %></span>
-          of <span class="font-semibold text-slate-800"><%= totalPages %></span>
+          Showing <span class="font-semibold text-slate-800"><%= startIndex + 1 %></span>–<span class="font-semibold text-slate-800"><%= Math.min(startIndex + limit, totalOrders) %></span> of <span class="font-semibold text-slate-800"><%= totalOrders %></span> orders
         </p>
 
-        <div class="flex items-center gap-1.5">
-          <!-- Previous -->
-          <% if (hasPrevious) { %>
-            <a href="/admin/orders?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
-               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
-                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
-              </svg>
-              Previous
-            </a>
-          <% } else { %>
-            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
-                <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
-              </svg>
-              Previous
-            </span>
-          <% } %>
-
-          <!-- Page Numbers -->
-          <%
-            const _startPg = Math.max(1, currentPage - 2);
-            const _endPg   = Math.min(totalPages, currentPage + 2);
-          %>
-          <% if (_startPg > 1) { %>
-            <a href="/admin/orders?page=1&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
-               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition">1</a>
-            <% if (_startPg > 2) { %>
-              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
-            <% } %>
-          <% } %>
-
-          <% for (let _pg = _startPg; _pg <= _endPg; _pg++) { %>
-            <% if (_pg === currentPage) { %>
-              <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
+        <% if (totalPages > 1) { %>
+          <div class="flex items-center gap-1.5">
+            <!-- Previous -->
+            <% if (hasPrevious) { %>
+              <a href="/admin/orders?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                 class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                  <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+                </svg>
+                Previous
+              </a>
             <% } else { %>
-              <a href="/admin/orders?page=<%= _pg %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
-                 class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
+              <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                  <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+                </svg>
+                Previous
+              </span>
             <% } %>
-          <% } %>
 
-          <% if (_endPg < totalPages) { %>
-            <% if (_endPg < totalPages - 1) { %>
-              <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+            <!-- Page Numbers -->
+            <%
+              const _startPg = Math.max(1, currentPage - 2);
+              const _endPg   = Math.min(totalPages, currentPage + 2);
+            %>
+            <% if (_startPg > 1) { %>
+              <a href="/admin/orders?page=1&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                 class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition">1</a>
+              <% if (_startPg > 2) { %>
+                <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+              <% } %>
             <% } %>
-            <a href="/admin/orders?page=<%= totalPages %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
-               class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= totalPages %></a>
-          <% } %>
 
-          <!-- Next -->
-          <% if (hasNext) { %>
-            <a href="/admin/orders?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %>"
-               class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
-              Next
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
-                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-              </svg>
-            </a>
-          <% } else { %>
-            <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
-              Next
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
-                <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-              </svg>
-            </span>
-          <% } %>
-        </div>
+            <% for (let _pg = _startPg; _pg <= _endPg; _pg++) { %>
+              <% if (_pg === currentPage) { %>
+                <span class="w-9 h-9 flex items-center justify-center rounded-xl bg-[#7C6AD8] text-white text-sm font-bold shadow-sm shadow-[#7C6AD8]/25 select-none"><%= _pg %></span>
+              <% } else { %>
+                <a href="/admin/orders?page=<%= _pg %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                   class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= _pg %></a>
+              <% } %>
+            <% } %>
+
+            <% if (_endPg < totalPages) { %>
+              <% if (_endPg < totalPages - 1) { %>
+                <span class="w-9 h-9 flex items-center justify-center text-slate-400 text-sm font-semibold">…</span>
+              <% } %>
+              <a href="/admin/orders?page=<%= totalPages %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                 class="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 text-sm font-semibold transition"><%= totalPages %></a>
+            <% } %>
+
+            <!-- Next -->
+            <% if (hasNext) { %>
+              <a href="/admin/orders?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>&sort=<%= sort %>&status=<%= status %><%= limit !== 5 ? '&limit=' + limit : '' %>"
+                 class="px-3.5 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#7C6AD8] hover:border-[#7C6AD8]/30 hover:bg-slate-50 rounded-xl transition text-sm font-semibold flex items-center gap-1">
+                Next
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                  <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+                </svg>
+              </a>
+            <% } else { %>
+              <span class="px-3.5 py-2 bg-slate-50 border border-slate-100 text-slate-300 rounded-xl cursor-not-allowed text-sm font-semibold flex items-center gap-1 select-none">
+                Next
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                  <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+                </svg>
+              </span>
+            <% } %>
+          </div>
+        <% } %>
       </div>
     <% } %>
   </div>

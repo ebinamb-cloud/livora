@@ -230,12 +230,14 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
 const reportService = require('../services/reportService');
 
 exports.getDashboard = catchAsync(async (req, res) => {
-  const chartFilter = req.query.chartFilter || req.query.filterType || 'daily';
+  const chartFilter = (req.query.chartFilter && ['daily', 'weekly', 'monthly', 'yearly'].includes(req.query.chartFilter))
+    ? req.query.chartFilter
+    : 'monthly';
   const startDate = req.query.startDate || null;
   const endDate = req.query.endDate || null;
 
-  const chartData = await dashboardService.getSalesChartData(chartFilter);
-  const reportData = await reportService.getSalesReportData({ filterType: chartFilter, startDate, endDate, isExport: true });
+  const chartData = await dashboardService.getSalesChartData(chartFilter, startDate, endDate);
+  const reportData = await reportService.getSalesReportData({ filterType: req.query.filterType || chartFilter, startDate, endDate, isExport: true });
   const topProducts = await dashboardService.getTopBestSellingProducts(10);
   const topCategories = await dashboardService.getTopBestSellingCategories(10);
 
