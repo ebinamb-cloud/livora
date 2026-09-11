@@ -27,21 +27,26 @@
     overflow-x: hidden;
   }
 
+  /* Prevent text insertion caret on static non-editable elements */
+  *:not(input):not(textarea):not(select):not([contenteditable]):not([contenteditable="true"]):not([contenteditable=""]) {
+    caret-color: transparent;
+  }
+
+  /* Retain standard typing caret on form inputs and genuinely editable elements */
+  input,
+  textarea,
+  select,
+  [contenteditable],
+  [contenteditable="true"],
+  [contenteditable=""] {
+    caret-color: auto;
+  }
+
   input:focus,
   button:focus,
   textarea:focus,
   select:focus {
     outline: none;
-  }
-
-  /* Target search bar container to remove caret outside search bar while preserving visible caret inside input */
-  div.relative:has(input[name="search"]),
-  form:has(input[name="search"]) {
-    caret-color: transparent;
-  }
-
-  input[name="search"] {
-    caret-color: auto;
   }
 
   ::placeholder {
