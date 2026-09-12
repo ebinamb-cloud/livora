@@ -28,9 +28,10 @@
       <!-- Hero Image / Visual Representation -->
       <div class="relative flex justify-center lg:justify-end">
         <div class="relative w-[340px] h-[460px] sm:w-[400px] sm:h-[540px] rounded-[40px] overflow-hidden shadow-2xl shadow-[#7C6AD8]/10 border-4 border-white transform rotate-2">
-          <!-- Real mockup style design instead of broken image -->
+          <!-- Featured White Gown Product Image -->
+          <img src="<%= (typeof heroProduct !== 'undefined' && heroProduct && heroProduct.images && heroProduct.images.length > 0) ? heroProduct.images[0].url : 'https://res.cloudinary.com/maigljye/image/upload/v1786616132/products/a09e8ueszen7cxppx5ua.jpg' %>" alt="The Genevieve A-Line" class="absolute inset-0 w-full h-full object-cover object-center" />
           <div class="absolute inset-0 bg-gradient-to-tr from-[#7C6AD8]/25 to-transparent z-10"></div>
-          <div class="absolute inset-0 bg-slate-900 flex flex-col justify-end p-8 text-white">
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent flex flex-col justify-end p-8 text-white z-20">
             <span class="text-xs uppercase tracking-widest text-[#F6F3FF]/80 mb-1">Featured Silhouette</span>
             <span class="font-['Playfair_Display'] text-2xl font-semibold mb-4">The Genevieve A-Line</span>
             <div class="flex justify-between items-center text-xs">
@@ -38,7 +39,7 @@
               <span class="font-bold">₹1,85,000</span>
             </div>
           </div>
-          <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-[#7C6AD8]/10 font-['Playfair_Display'] text-[150px] font-bold select-none pointer-events-none">L</div>
+          <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-[#7C6AD8]/10 font-['Playfair_Display'] text-[150px] font-bold select-none pointer-events-none z-10">L</div>
         </div>
       </div>
     </div>
@@ -87,7 +88,7 @@
       <h3 class="font-['Playfair_Display'] text-2xl font-semibold text-[#7C6AD8]">Celebrate with Livora Rewards</h3>
       <p class="text-slate-500 text-sm">Refer a friend and get ₹100 credit. They get ₹50 upon account verification!</p>
     </div>
-    <a href="/signup" class="bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-8 py-3 rounded-full text-sm font-semibold transition shadow-md shadow-[#7C6AD8]/10">
+    <a href="/referral" class="bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-8 py-3 rounded-full text-sm font-semibold transition shadow-md shadow-[#7C6AD8]/10">
       Get Started
     </a>
   </div>

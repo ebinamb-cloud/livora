@@ -77,6 +77,10 @@ exports.sanitizeTextInput = (value) => {
   if (exports.hasRepeatedPunctuation(value)) {
     throw new Error('Field cannot contain repeated punctuation');
   }
+
+  if (/[@!$%^*+=?<>~|_\[\]{}]/.test(value)) {
+    throw new Error('Field contains invalid special characters (e.g. @, !, $)');
+  }
   
   return true;
 };
@@ -90,10 +94,9 @@ exports.validateMeaningfulText = (value) => {
 
   const text = value.trim().toLowerCase();
 
-  // Reject same character repeated 5 or more times
-  // hhhhh, eeeee, aaaaa, 11111
-  if (/(.)\1{4,}/.test(text)) {
-    throw new Error('Please enter a meaningful value');
+  // Reject same character repeated 4 or more times (e.g. qqqq, aaaa, xxxx, 1111)
+  if (/(.)\1{3,}/.test(text)) {
+    throw new Error('Please enter a meaningful value, not repeated characters');
   }
 
   return true;

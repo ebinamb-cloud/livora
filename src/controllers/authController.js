@@ -482,9 +482,27 @@ exports.handleGoogleCallback = (req, res, next) => {
 };
 
 exports.googleCallback = (req, res, next) => {
-  req.session.success_msg = 'Logged in successfully.';
-  const redirectUrl = req.session.returnTo || '/home';
-  delete req.session.returnTo;
+  const user = req.user;
+  if (!user) {
+    req.session.error_msg = 'Google login failed.';
+    return req.session.save(() => res.redirect('/login'));
+  }
 
-  return res.redirect(redirectUrl);
+  const returnTo = req.session ? req.session.returnTo : null;
+
+  req.session.regenerate((err) => {
+    if (err) return next(err);
+
+    req.session.userId = user._id;
+    req.session.userEmail = user.email;
+    req.session.isLoggedIn = true;
+    req.session.success_msg = 'Logged in successfully.';
+
+    const redirectUrl = returnTo || '/home';
+
+    req.session.save((err) => {
+      if (err) return next(err);
+      return res.redirect(redirectUrl);
+    });
+  });
 };

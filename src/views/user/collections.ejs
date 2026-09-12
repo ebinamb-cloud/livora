@@ -1,0 +1,91 @@
+<%# Collections Showcase Page %>
+
+<div class="bg-[#F6F3FF] min-h-screen py-12 sm:py-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Page Header Banner -->
+    <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
+      <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-[#7C6AD8]/10 text-xs font-semibold tracking-widest uppercase text-[#7C6AD8]">
+        Atelier Collections 2026
+      </span>
+      <h1 class="font-['Playfair_Display'] text-4xl sm:text-5xl lg:text-6xl font-light leading-tight text-slate-900">
+        Explore Our <br class="hidden sm:inline"><span class="font-normal italic text-[#7C6AD8]">Bridal Couture</span>
+      </h1>
+      <p class="text-slate-500 text-sm sm:text-base leading-relaxed font-light">
+        Immerse yourself in our meticulously curated collections of handcrafted bridal lehengas, silk sarees, reception gowns, and fine accessories.
+      </p>
+    </div>
+
+    <!-- Collections Showcase Grid -->
+    <% if (typeof collections !== 'undefined' && collections && collections.length > 0) { %>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+        <% collections.forEach(function(cat) { %>
+          <div class="group relative h-[480px] sm:h-[520px] rounded-[32px] overflow-hidden shadow-lg hover:shadow-2xl transition duration-500 border border-white/60 bg-slate-900 flex flex-col justify-end">
+            
+            <!-- Collection Image -->
+            <% if (cat.displayImage) { %>
+              <img src="<%= cat.displayImage %>" alt="<%= cat.name %>" class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 opacity-90" />
+            <% } else { %>
+              <div class="absolute inset-0 w-full h-full bg-gradient-to-tr from-[#7C6AD8]/40 to-slate-900 flex items-center justify-center">
+                <span class="font-['Playfair_Display'] text-white/20 text-9xl font-bold select-none"><%= cat.name.charAt(0) %></span>
+              </div>
+            <% } %>
+
+            <!-- Top Badges -->
+            <div class="absolute top-6 left-6 right-6 z-10 flex justify-between items-center pointer-events-none">
+              <span class="bg-white/90 backdrop-blur-md text-slate-900 text-xs font-semibold px-3.5 py-1.5 rounded-full shadow-sm">
+                <%= cat.productCount %> <%= cat.productCount === 1 ? 'Creation' : 'Creations' %>
+              </span>
+
+              <% if (cat.categoryOffer > 0) { %>
+                <span class="bg-rose-500 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm">
+                  <%= cat.categoryOffer %>% OFF
+                </span>
+              <% } %>
+            </div>
+
+            <!-- Gradient Overlay & Details -->
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent z-10"></div>
+
+            <div class="relative z-20 p-8 sm:p-10 space-y-4">
+              <h2 class="font-['Playfair_Display'] text-3xl sm:text-4xl text-white font-normal group-hover:text-[#F6F3FF] transition duration-300">
+                <%= cat.name %>
+              </h2>
+
+              <% if (cat.description) { %>
+                <p class="text-slate-300 text-xs sm:text-sm font-light leading-relaxed line-clamp-2 max-w-lg">
+                  <%= cat.description %>
+                </p>
+              <% } %>
+
+              <div class="pt-2">
+                <a href="/shop?categories=<%= cat._id %>" class="inline-flex items-center gap-2 bg-white text-slate-900 hover:bg-[#7C6AD8] hover:text-white px-7 py-3.5 rounded-full text-xs font-semibold tracking-wider uppercase shadow-lg transition duration-300 transform group-hover:translate-x-1">
+                  <span>Explore Collection</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+          </div>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <!-- Empty State -->
+      <div class="bg-white rounded-3xl p-12 text-center shadow-md max-w-md mx-auto my-12 border border-[#7C6AD8]/10">
+        <div class="w-16 h-16 bg-[#F6F3FF] text-[#7C6AD8] rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-8 h-8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h17.25c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125H3.375A1.125 1.125 0 0 1 2.25 16.875V7.125Z" />
+          </svg>
+        </div>
+        <h3 class="font-['Playfair_Display'] text-xl font-semibold text-slate-900 mb-2">No Collections Available</h3>
+        <p class="text-slate-500 text-xs mb-6">Our atelier collections are currently being updated. Please browse our full shop catalog.</p>
+        <a href="/shop" class="bg-[#7C6AD8] hover:bg-[#6853C3] text-white px-6 py-3 rounded-full text-xs font-semibold uppercase tracking-wider transition inline-block">
+          Visit Shop
+        </a>
+      </div>
+    <% } %>
+
+  </div>
+</div>

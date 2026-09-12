@@ -1,0 +1,95 @@
+<%# Support Page %>
+
+<div class="bg-[#F6F3FF] min-h-screen py-12">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Header Banner -->
+    <div class="text-center max-w-3xl mx-auto mb-12">
+      <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-[#7C6AD8]/10 text-xs font-semibold tracking-wider uppercase text-[#7C6AD8] mb-3">
+        Client Concierge & Care
+      </span>
+      <h1 class="font-['Playfair_Display'] text-4xl sm:text-5xl font-light text-slate-900 mb-4">
+        How May We <span class="font-normal italic text-[#7C6AD8]">Assist You?</span>
+      </h1>
+      <p class="text-slate-500 text-sm sm:text-base leading-relaxed">
+        Our dedicated atelier concierges are available to assist with bespoke bridal consultations, sizing guidance, order status inquiries, and returns.
+      </p>
+    </div>
+
+    <!-- Contact Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+
+      <!-- Email Support Card -->
+      <div class="bg-white rounded-3xl p-8 shadow-md border border-[#7C6AD8]/10 flex flex-col items-center text-center group hover:shadow-xl transition duration-300">
+        <div class="w-14 h-14 rounded-2xl bg-[#F6F3FF] text-[#7C6AD8] flex items-center justify-center mb-6 group-hover:scale-110 transition duration-300 shadow-inner">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-7 h-7">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+          </svg>
+        </div>
+        <h3 class="font-['Playfair_Display'] text-xl font-semibold text-slate-900 mb-2">Email Support</h3>
+        <p class="text-slate-500 text-xs mb-4">Send us your inquiries anytime and our team will respond within 24 hours.</p>
+        <a href="mailto:<%= typeof supportEmail !== 'undefined' ? supportEmail : 'livoraadmin@gmail.com' %>" class="text-sm font-semibold text-[#7C6AD8] hover:text-[#6853C3] transition break-all">
+          <%= typeof supportEmail !== 'undefined' ? supportEmail : 'livoraadmin@gmail.com' %>
+        </a>
+      </div>
+
+      <!-- Atelier Hours Card -->
+      <div class="bg-white rounded-3xl p-8 shadow-md border border-[#7C6AD8]/10 flex flex-col items-center text-center group hover:shadow-xl transition duration-300">
+        <div class="w-14 h-14 rounded-2xl bg-[#F6F3FF] text-[#7C6AD8] flex items-center justify-center mb-6 group-hover:scale-110 transition duration-300 shadow-inner">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-7 h-7">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+        </div>
+        <h3 class="font-['Playfair_Display'] text-xl font-semibold text-slate-900 mb-2">Client Care Hours</h3>
+        <p class="text-slate-500 text-xs mb-4">Our support concierges are available to assist you during standard hours.</p>
+        <span class="text-xs font-semibold text-slate-700">Monday &ndash; Saturday: 9:00 AM &ndash; 7:00 PM IST</span>
+      </div>
+
+      <!-- Bridal Consultation Card -->
+      <div class="bg-white rounded-3xl p-8 shadow-md border border-[#7C6AD8]/10 flex flex-col items-center text-center group hover:shadow-xl transition duration-300">
+        <div class="w-14 h-14 rounded-2xl bg-[#F6F3FF] text-[#7C6AD8] flex items-center justify-center mb-6 group-hover:scale-110 transition duration-300 shadow-inner">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-7 h-7">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+          </svg>
+        </div>
+        <h3 class="font-['Playfair_Display'] text-xl font-semibold text-slate-900 mb-2">Bespoke Fitting</h3>
+        <p class="text-slate-500 text-xs mb-4">Request guidance on custom sizing, silhouette matching, and bridal alterations.</p>
+        <a href="/shop" class="text-xs font-semibold text-[#7C6AD8] hover:text-[#6853C3] uppercase tracking-wider transition">
+          Browse Couture &rarr;
+        </a>
+      </div>
+
+    </div>
+
+    <!-- Frequently Asked Questions -->
+    <div class="bg-white rounded-3xl shadow-md border border-[#7C6AD8]/10 p-8 sm:p-12">
+      <h2 class="font-['Playfair_Display'] text-2xl sm:text-3xl text-slate-900 text-center mb-8">
+        Frequently Asked Questions
+      </h2>
+
+      <div class="max-w-4xl mx-auto space-y-6">
+        <div class="p-6 rounded-2xl bg-[#F6F3FF]/50 border border-[#7C6AD8]/10">
+          <h4 class="font-semibold text-slate-800 mb-2">How can I track my order status?</h4>
+          <p class="text-slate-600 text-xs leading-relaxed">
+            You can view your order progress anytime under <a href="/orders" class="text-[#7C6AD8] font-semibold underline">My Orders</a> in your profile dashboard.
+          </p>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#F6F3FF]/50 border border-[#7C6AD8]/10">
+          <h4 class="font-semibold text-slate-800 mb-2">What is Livora's return & cancellation policy?</h4>
+          <p class="text-slate-600 text-xs leading-relaxed">
+            Cancellation requests can be placed directly from your order detail page prior to shipment. Delivered items qualify for return within 7 days.
+          </p>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#F6F3FF]/50 border border-[#7C6AD8]/10">
+          <h4 class="font-semibold text-slate-800 mb-2">Need immediate client support?</h4>
+          <p class="text-slate-600 text-xs leading-relaxed">
+            Reach out directly to our client concierge team at <a href="mailto:<%= typeof supportEmail !== 'undefined' ? supportEmail : 'livoraadmin@gmail.com' %>" class="text-[#7C6AD8] font-semibold underline"><%= typeof supportEmail !== 'undefined' ? supportEmail : 'livoraadmin@gmail.com' %></a>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

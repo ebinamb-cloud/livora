@@ -389,7 +389,9 @@ const getError = (field) => {
     });
   }
 
-  // Real-time visual clearing of field-specific validation errors upon modification
+  var INVALID_SYMBOLS_REGEX = /[@!$%^*+=?<>~|_\[\]{}]/;
+  var REPEATED_CHAR_REGEX = /(.)\1{3,}/;
+
   function clearFieldError(input) {
     if (!input) return;
     input.classList.remove('error');
@@ -415,12 +417,92 @@ const getError = (field) => {
     }
   }
 
-  document.querySelectorAll('#edit-address-form input, #edit-address-form select, #edit-address-form textarea').forEach(function(el) {
+  function validateAddressField(id) {
+    var el = document.getElementById(id);
+    if (!el) return true;
+    var val = el.value.trim();
+
+    var isRequired = ['fullName', 'phone', 'pincode', 'house', 'street', 'city', 'district', 'state'].indexOf(id) !== -1;
+    if (isRequired && !val) {
+      var fieldNames = {
+        fullName: 'Full Name',
+        phone: 'Mobile Number',
+        pincode: 'PIN Code',
+        house: 'House / Flat / Building Name',
+        street: 'Street / Road / Area',
+        city: 'City',
+        district: 'District',
+        state: 'State'
+      };
+      showFieldError(el, fieldNames[id] + ' is required.');
+      return false;
+    }
+
+    if (!val && !isRequired) {
+      clearFieldError(el);
+      return true;
+    }
+
+    if (['fullName', 'house', 'street', 'landmark', 'city', 'district', 'state'].indexOf(id) !== -1) {
+      if (INVALID_SYMBOLS_REGEX.test(val)) {
+        showFieldError(el, 'Contains invalid characters (e.g. @, !, $). Please enter valid address text.');
+        return false;
+      }
+      if (REPEATED_CHAR_REGEX.test(val.toLowerCase())) {
+        showFieldError(el, 'Please enter a meaningful value, not repeated characters.');
+        return false;
+      }
+    }
+
+    if (id === 'fullName') {
+      if (!/^(?=.*[A-Za-z])[A-Za-z\s\-'.]{3,50}$/.test(val)) {
+        showFieldError(el, 'Full Name must contain at least 3 letters and can only contain letters/spaces.');
+        return false;
+      }
+    } else if (id === 'phone' || id === 'alternatePhone') {
+      if (!/^[6-9][0-9]{9}$/.test(val)) {
+        showFieldError(el, 'Please enter a valid 10-digit Indian mobile number.');
+        return false;
+      }
+    } else if (id === 'pincode') {
+      if (!/^[1-9][0-9]{5}$/.test(val)) {
+        showFieldError(el, 'Please enter a valid 6-digit Indian pincode.');
+        return false;
+      }
+    } else if (id === 'house') {
+      if (!/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#']+$/.test(val)) {
+        showFieldError(el, 'House info contains invalid characters (e.g. @, !, $).');
+        return false;
+      }
+    } else if (id === 'street') {
+      if (!/^(?=.*[A-Za-z])[A-Za-z0-9\s,.\-/#']+$/.test(val) || val.length < 2) {
+        showFieldError(el, 'Road/Street must contain letters and valid address text.');
+        return false;
+      }
+    } else if (id === 'landmark') {
+      if (!/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#']+$/.test(val)) {
+        showFieldError(el, 'Landmark contains invalid characters (e.g. @, !, $).');
+        return false;
+      }
+    } else if (id === 'city' || id === 'district' || id === 'state') {
+      if (!/^(?=.*[A-Za-z])[A-Za-z\s\-'.]{2,50}$/.test(val)) {
+        showFieldError(el, 'Can only contain letters, spaces, hyphens, and dots.');
+        return false;
+      }
+    }
+
+    clearFieldError(el);
+    return true;
+  }
+
+  ['fullName', 'phone', 'alternatePhone', 'pincode', 'house', 'street', 'landmark', 'city', 'district', 'state'].forEach(function(fieldId) {
+    var el = document.getElementById(fieldId);
+    if (!el) return;
     el.addEventListener('input', function() {
-      clearFieldError(this);
+      validateAddressField(fieldId);
     });
-    el.addEventListener('change', function() {
-      clearFieldError(this);
+    el.addEventListener('blur', function() {
+      validateAddressField(fieldId);
     });
   });
 
@@ -428,22 +510,10 @@ const getError = (field) => {
   if (editForm) {
     editForm.addEventListener('submit', function(e) {
       var hasErr = false;
+      var fields = ['fullName', 'phone', 'alternatePhone', 'pincode', 'house', 'street', 'landmark', 'city', 'district', 'state'];
 
-      var fields = [
-        { id: 'fullName', name: 'Full Name' },
-        { id: 'phone', name: 'Mobile Number' },
-        { id: 'pincode', name: 'PIN Code' },
-        { id: 'house', name: 'House / Flat / Building Name' },
-        { id: 'street', name: 'Street / Road / Area' },
-        { id: 'city', name: 'City' },
-        { id: 'district', name: 'District' },
-        { id: 'state', name: 'State' }
-      ];
-
-      fields.forEach(function(f) {
-        var el = document.getElementById(f.id);
-        if (el && (!el.value || !el.value.trim())) {
-          showFieldError(el, f.name + ' is required.');
+      fields.forEach(function(fId) {
+        if (!validateAddressField(fId)) {
           hasErr = true;
         }
       });

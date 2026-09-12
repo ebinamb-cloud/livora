@@ -28,9 +28,17 @@ exports.getHomePage = async (req, res, next) => {
       }
     }
 
+    // Find featured white gown for hero section
+    const heroProduct = await Product.findOne({
+      $or: [{ name: /ivory/i }, { name: /gown/i }, { name: /bridal/i }],
+      isDeleted: false,
+      isListed: true
+    }).populate('category');
+
     res.render('user/home', {
       title: 'Livora - Luxury Bridal E-Commerce',
       featuredProducts,
+      heroProduct,
       categories,
       wishlistProductIds,
       user: res.locals.user || null

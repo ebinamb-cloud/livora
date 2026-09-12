@@ -125,6 +125,50 @@ exports.isReturnPeriodExpired = (item) => {
 };
 
 /**
+ * Calculate refund amount attributable to a specific item based on stored historical order totals.
+ * Never recalculates from current Product/Offer/Coupon data.
+ */
+function getItemRefundAmount(order, item) {
+  if (!order || !item) return 0;
+
+  // Refund is 0 if order payment was not completed or order was free
+  if (order.paymentStatus !== 'Paid' && order.paymentMethod !== 'Wallet') {
+    return 0;
+  }
+
+  if (!order.items || order.items.length === 0 || !order.totalAmount || order.totalAmount <= 0) {
+    return 0;
+  }
+
+  const totalItemsSum = order.items.reduce((sum, i) => sum + (i.itemTotal || 0), 0);
+  if (totalItemsSum <= 0) {
+    return 0;
+  }
+
+  const itemItemId = (item._id || item.id || '').toString();
+
+  // Find other items in the order that are NOT this item
+  const otherItems = order.items.filter(i => (i._id || i.id || '').toString() !== itemItemId);
+  const unrefundedOthers = otherItems.filter(
+    i => !i.refunded && i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED
+  );
+
+  // If no other items remain active or unrefunded, refund the remaining unrefunded portion of order.totalAmount
+  // This guarantees 100% exact match for full order cancellations without rounding discrepancies
+  if (unrefundedOthers.length === 0) {
+    const alreadyRefundedTotal = otherItems.reduce((sum, i) => sum + (i.refundAmount || 0), 0);
+    const remainingRefund = Math.max(0, Math.round(order.totalAmount - alreadyRefundedTotal));
+    return remainingRefund;
+  }
+
+  // Otherwise, calculate proportional refund share based on stored itemTotal
+  const itemShare = (item.itemTotal || 0) / totalItemsSum;
+  const itemRefund = Math.round(order.totalAmount * itemShare);
+
+  return itemRefund;
+}
+
+/**
  * Update Individual Item Status
  */
 exports.updateAdminItemStatus = async (identifier, itemId, newStatus) => {
@@ -159,6 +203,22 @@ exports.updateAdminItemStatus = async (identifier, itemId, newStatus) => {
     item.cancelRequest.status = REQUEST_STATUS.APPROVED;
     item.cancellationReason = item.cancelRequest.reason || 'Cancelled by Admin';
     item.cancelledAt = new Date();
+
+    if ((order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet') && !item.refunded) {
+      const itemRefund = getItemRefundAmount(order, item);
+      if (itemRefund > 0) {
+        await walletService.creditWallet(
+          order.user._id || order.user,
+          itemRefund,
+          `Refund for cancelled item (${item.productName}) in order #${order.orderId}`,
+          'Order Cancellation Refund',
+          order.orderId
+        );
+        item.refundAmount = itemRefund;
+      }
+      item.refunded = true;
+    }
+
     try {
       await restoreProductVariantStock(
         item.product ? (item.product._id || item.product) : null,
@@ -188,6 +248,11 @@ exports.updateAdminItemStatus = async (identifier, itemId, newStatus) => {
   order.orderStatus = calculateOrderStatus(order.items);
   if (order.orderStatus === ORDER_STATUS.DELIVERED) {
     order.paymentStatus = 'Paid';
+  }
+
+  const activeNonRefunded = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED && !i.refunded);
+  if (activeNonRefunded.length === 0 && (order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet' || order.paymentStatus === 'Refunded')) {
+    order.paymentStatus = 'Refunded';
   }
 
   await order.save();
@@ -223,6 +288,22 @@ exports.updateOrderStatus = async (identifier, newStatus) => {
       if (newStatus === ORDER_STATUS.CANCELLED) {
         item.cancellationReason = 'Cancelled by Admin';
         item.cancelledAt = statusDate;
+
+        if ((order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet') && !item.refunded) {
+          const itemRefund = getItemRefundAmount(order, item);
+          if (itemRefund > 0) {
+            await walletService.creditWallet(
+              order.user._id || order.user,
+              itemRefund,
+              `Refund for cancelled item (${item.productName}) in order #${order.orderId}`,
+              'Order Cancellation Refund',
+              order.orderId
+            );
+            item.refundAmount = itemRefund;
+          }
+          item.refunded = true;
+        }
+
         await restoreProductVariantStock(
           item.product ? (item.product._id || item.product) : null,
           item.color,
@@ -237,6 +318,11 @@ exports.updateOrderStatus = async (identifier, newStatus) => {
   order.orderStatus = calculateOrderStatus(order.items);
   if (order.orderStatus === ORDER_STATUS.DELIVERED) {
     order.paymentStatus = 'Paid';
+  }
+
+  const activeNonRefundedOverall = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED && !i.refunded);
+  if (activeNonRefundedOverall.length === 0 && (order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet' || order.paymentStatus === 'Refunded')) {
+    order.paymentStatus = 'Refunded';
   }
 
   await order.save();
@@ -280,15 +366,17 @@ exports.approveCancellation = async (identifier, itemId) => {
 
   // Process Wallet Refund if order was paid and not already refunded
   if ((order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet') && !item.refunded) {
-    const taxRate = order.taxRate || 18;
-    const itemRefund = Math.round(item.itemTotal * (1 + taxRate / 100));
-    await walletService.creditWallet(
-      order.user._id || order.user,
-      itemRefund,
-      `Refund for cancelled item (${item.productName}) in order #${order.orderId}`,
-      'Order Cancellation Refund',
-      order.orderId
-    );
+    const itemRefund = getItemRefundAmount(order, item);
+    if (itemRefund > 0) {
+      await walletService.creditWallet(
+        order.user._id || order.user,
+        itemRefund,
+        `Refund for cancelled item (${item.productName}) in order #${order.orderId}`,
+        'Order Cancellation Refund',
+        order.orderId
+      );
+      item.refundAmount = itemRefund;
+    }
     item.refunded = true;
   }
 
@@ -425,15 +513,17 @@ exports.updateAdminReturnStatus = async (identifier, itemId, newReturnStatus) =>
     item.returnedAt = new Date();
 
     if (!item.refunded) {
-      const taxRate = order.taxRate || 18;
-      const itemRefund = Math.round(item.itemTotal * (1 + taxRate / 100));
-      await walletService.creditWallet(
-        order.user._id || order.user,
-        itemRefund,
-        `Refund for returned product (${item.productName}) in order #${order.orderId}`,
-        'Order Return Refund',
-        order.orderId
-      );
+      const itemRefund = getItemRefundAmount(order, item);
+      if (itemRefund > 0) {
+        await walletService.creditWallet(
+          order.user._id || order.user,
+          itemRefund,
+          `Refund for returned product (${item.productName}) in order #${order.orderId}`,
+          'Order Return Refund',
+          order.orderId
+        );
+        item.refundAmount = itemRefund;
+      }
       item.refunded = true;
     }
 

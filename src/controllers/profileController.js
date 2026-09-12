@@ -41,13 +41,17 @@ exports.getEditProfile = catchAsync(async (req, res) => {
   const { oldInput, errors, success_msg, error_msg } = consumeFlash(req, res);
   const verifiedEmail = req.session.verifiedEmail || null;
 
+  // Suppress top error flash banner when field-level validation errors exist,
+  // so errors appear exclusively below their respective input fields.
+  const topErrorMsg = (errors && errors.length > 0) ? null : error_msg;
+
   res.render('user/profile/edit', {
     title: 'Edit Profile - Livora',
     user,
     oldInput,
     errors,
     success_msg,
-    error_msg,
+    error_msg: topErrorMsg,
     verifiedEmail
   });
 });
@@ -57,14 +61,17 @@ exports.postEditProfile = catchAsync(async (req, res) => {
   const updateData = { name, phone, dob, gender, removeImage };
 
   if (req.session.verifiedEmail) {
-    updateData.email = req.session.verifiedEmail;
-    updateData.emailVerified = true;
+    const user = await userService.findById(req.user._id);
+    if (user && !user.googleId) {
+      updateData.email = req.session.verifiedEmail;
+      updateData.emailVerified = true;
+    }
+    delete req.session.verifiedEmail;
   }
 
   try {
     await profileService.updateProfile(req.user._id, updateData, req.file);
 
-    delete req.session.verifiedEmail;
     req.session.success_msg = 'Profile updated successfully.';
     res.redirect('/profile');
   } catch (error) {
@@ -83,6 +90,10 @@ exports.getChangePassword = catchAsync(async (req, res) => {
 
   const { oldInput, errors, success_msg, error_msg } = consumeFlash(req, res);
 
+  // Suppress top error flash banner when field-level validation errors exist,
+  // ensuring error messages appear exclusively directly below their input fields.
+  const topErrorMsg = (errors && errors.length > 0) ? null : error_msg;
+
   res.render('user/profile/change-password', {
     title: (user.googleId && !user.password)
       ? 'Create Password - Livora'
@@ -92,7 +103,7 @@ exports.getChangePassword = catchAsync(async (req, res) => {
     oldInput,
     errors,
     success_msg,
-    error_msg
+    error_msg: topErrorMsg
   });
 });
 
@@ -122,9 +133,16 @@ exports.postChangePassword = catchAsync(async (req, res, next) => {
     });
   } catch (error) {
     if (error.isOperational) {
-      req.session.error_msg = error.message;
+      delete req.session.error_msg;
       req.session.oldInput = req.body;
-      req.session.validationErrors = [];
+      
+      const msg = error.message || 'Password update failed.';
+      let targetPath = 'currentPassword';
+      if (msg.toLowerCase().includes('new password')) {
+        targetPath = 'newPassword';
+      }
+
+      req.session.validationErrors = [{ path: targetPath, msg }];
       return res.redirect('/profile/change-password');
     }
     return next(error);
@@ -135,6 +153,11 @@ exports.getEditEmail = catchAsync(async (req, res) => {
   const user = await userService.findById(req.user._id);
   if (!user) return res.redirect('/login');
 
+  if (user.googleId) {
+    req.session.error_msg = 'Email address cannot be changed for Google accounts.';
+    return res.redirect('/profile/edit');
+  }
+
   res.render('user/profile/edit-email', {
     title: 'Edit Email - Livora',
     user
@@ -144,6 +167,10 @@ exports.getEditEmail = catchAsync(async (req, res) => {
 exports.sendCurrentEmailOtp = catchAsync(async (req, res) => {
   const user = await userService.findById(req.user._id);
   if (!user) return sendJsonError(res, 'User not found.', 404);
+
+  if (user.googleId) {
+    return sendJsonError(res, 'Email address cannot be changed for Google accounts.', 400);
+  }
 
   if (req.session.editEmailOtpPending && Date.now() < req.session.editEmailOtpPending) {
     return sendJsonError(res, 'Please wait before requesting another code.', 429);

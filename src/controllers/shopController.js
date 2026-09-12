@@ -39,6 +39,10 @@ exports.getShopPage = async (req, res) => {
       selectedCategories = Array.isArray(req.query.categories)
         ? req.query.categories
         : [req.query.categories];
+    } else if (req.query.category) {
+      selectedCategories = Array.isArray(req.query.category)
+        ? req.query.category
+        : [req.query.category];
     }
 
     // Active & listed categories only for filter options
@@ -128,8 +132,15 @@ exports.getShopPage = async (req, res) => {
       });
     }
 
+    const isCollections = req.path.startsWith('/collections');
+    const pageTitle = isCollections
+      ? 'Bridal Collections - Livora'
+      : 'Shop Luxury Bridal Couture - Livora';
+    const currentPath = isCollections ? '/collections' : '/shop';
+
     res.render('user/shop', {
-      title: 'Shop Luxury Bridal Couture - Livora',
+      title: pageTitle,
+      path: currentPath,
       products,
       categories: activeCategories,
       totalProducts,
@@ -149,6 +160,69 @@ exports.getShopPage = async (req, res) => {
   } catch (err) {
     console.error('Error fetching shop page:', err);
     req.session.error_msg = 'Unable to load shop products. Please try again later.';
+    res.redirect('/home');
+  }
+};
+
+// GET /collections
+exports.getCollectionsPage = async (req, res) => {
+  try {
+    const categories = await Category.find({
+      isDeleted: false,
+      isListed: true
+    }).sort({ name: 1 }).lean();
+
+    // Attach product count and display image for each category
+    const collections = await Promise.all(
+      categories.map(async (cat) => {
+        const productCount = await Product.countDocuments({
+          category: cat._id,
+          isDeleted: false,
+          isListed: true
+        });
+
+        const sampleProduct = await Product.findOne({
+          category: cat._id,
+          isDeleted: false,
+          isListed: true
+        }).select('images');
+
+        const displayImage = cat.image || sampleProduct?.images?.[0]?.url || '';
+
+        return {
+          ...cat,
+          productCount,
+          displayImage
+        };
+      })
+    );
+
+    res.render('user/collections', {
+      title: 'Bridal & Couture Collections - Livora',
+      path: '/collections',
+      collections,
+      user: res.locals.user || null
+    });
+  } catch (err) {
+    console.error('Error loading collections page:', err);
+    req.session.error_msg = 'Unable to load collections. Please try again later.';
+    res.redirect('/home');
+  }
+};
+
+// GET /support
+exports.getSupportPage = async (req, res) => {
+  try {
+    const supportEmail = 'livoraadmin@gmail.com';
+
+    res.render('user/support', {
+      title: 'Client Support & Care - Livora',
+      path: '/support',
+      supportEmail,
+      user: res.locals.user || null
+    });
+  } catch (err) {
+    console.error('Error loading support page:', err);
     res.redirect('/home');
   }
 };

@@ -21,8 +21,8 @@ exports.updateProfile = async (userId, data, file) => {
   if (data.gender) user.gender = data.gender;
   if (data.dob) user.dob = new Date(data.dob);
 
-  // Update email if provided (after OTP verification, the controller sets this)
-  if (data.email) {
+  // Update email if provided (after OTP verification, the controller sets this for non-Google users)
+  if (data.email && !user.googleId) {
     user.email = data.email.toLowerCase();
     user.emailVerified = true;
   }

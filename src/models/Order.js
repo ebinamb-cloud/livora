@@ -105,6 +105,10 @@ const orderItemSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    refundAmount: {
+      type: Number,
+      default: 0
+    },
     statusHistory: [
       {
         previousStatus: { type: String, required: true },

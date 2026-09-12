@@ -15,7 +15,7 @@ exports.addressValidation = [
     .trim()
     .notEmpty().withMessage('Full Name is required')
     .isLength({ min: 3, max: 50 }).withMessage('Name must be between 3 and 50 characters')
-    .matches(/^(?=.*[A-Za-z])[A-Za-z\s]+$/).withMessage('Name must contain at least one letter and can only contain letters and spaces')
+    .matches(/^(?=.*[A-Za-z])[A-Za-z\s\-'.]+$/).withMessage('Name can only contain letters, spaces, hyphens, and apostrophes')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText),
 
@@ -45,15 +45,15 @@ exports.addressValidation = [
     .trim()
     .notEmpty().withMessage('House No. / Building Name is required')
     .isLength({ max: 50 }).withMessage('House info cannot exceed 50 characters')
-    .matches(/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#&']+$/).withMessage('House info must contain at least one letter or number')
+    .matches(/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#']+$/).withMessage('House info contains invalid characters (e.g. @, !, $). Use only letters, numbers, spaces, and . , - / #')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText),
 
   body('street')
     .trim()
     .notEmpty().withMessage('Road Name / Area / Colony is required')
-    .isLength({ max: 50 }).withMessage('Street info cannot exceed 50 characters')
-    .matches(/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#&']+$/).withMessage('Street info must contain at least one letter or number')
+    .isLength({ min: 2, max: 50 }).withMessage('Street info must be between 2 and 50 characters')
+    .matches(/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#']+$/).withMessage('Road/Street contains invalid characters (e.g. @, !, $). Use only letters, numbers, spaces, and . , - / #')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText),
 
@@ -61,36 +61,39 @@ exports.addressValidation = [
     .optional({ checkFalsy: true })
     .trim()
     .isLength({ max: 50 }).withMessage('Landmark cannot exceed 50 characters')
-    .matches(/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#&']+$/).withMessage('Landmark must contain at least one letter or number')
+    .matches(/^(?=.*[A-Za-z0-9])[A-Za-z0-9\s,.\-/#']+$/).withMessage('Landmark contains invalid characters (e.g. @, !, $). Use only letters, numbers, spaces, and . , - / #')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText),
 
   body('city')
     .trim()
-    .notEmpty().withMessage('Town/Village is required')
-    .isLength({ max: 50 }).withMessage('City cannot exceed 50 characters')
-    .matches(/^(?=.*[A-Za-z])[A-Za-z\s\-'.]+$/).withMessage('City can only contain letters, spaces, hyphens, and apostrophes')
+    .notEmpty().withMessage('City is required')
+    .isLength({ min: 2, max: 50 }).withMessage('City cannot exceed 50 characters')
+    .matches(/^(?=.*[A-Za-z])[A-Za-z\s\-'.]+$/).withMessage('City can only contain letters, spaces, hyphens, and dots')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText),
 
   body('district')
     .trim()
     .notEmpty().withMessage('District is required')
-    .isLength({ max: 50 }).withMessage('District cannot exceed 50 characters')
+    .isLength({ min: 2, max: 50 }).withMessage('District cannot exceed 50 characters')
+    .matches(/^(?=.*[A-Za-z])[A-Za-z\s\-'.]+$/).withMessage('District can only contain letters, spaces, hyphens, and dots')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText),
 
   body('state')
     .trim()
     .notEmpty().withMessage('State is required')
-    .isLength({ max: 50 }).withMessage('State cannot exceed 50 characters')
+    .isLength({ min: 2, max: 50 }).withMessage('State cannot exceed 50 characters')
+    .matches(/^(?=.*[A-Za-z])[A-Za-z\s\-'.]+$/).withMessage('State can only contain letters, spaces, hyphens, and dots')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText),
 
   body('country')
     .trim()
     .notEmpty().withMessage('Country is required')
-    .isLength({ max: 50 }).withMessage('Country cannot exceed 50 characters'),
+    .isLength({ max: 50 }).withMessage('Country cannot exceed 50 characters')
+    .matches(/^(?=.*[A-Za-z])[A-Za-z\s\-'.]+$/).withMessage('Country can only contain letters and spaces'),
 
   body('pincode')
     .trim()

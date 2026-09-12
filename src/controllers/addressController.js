@@ -17,13 +17,15 @@ exports.getAddAddressPage = (req, res) => {
   const error_msg = req.session.error_msg || null;
   delete req.session.error_msg;
 
+  const topErrorMsg = (errors && errors.length > 0) ? null : error_msg;
+
   res.render('user/profile/address-new', {
     title: 'Add Address - Livora',
     from,
     oldInput,
     errors,
     success_msg,
-    error_msg
+    error_msg: topErrorMsg
   });
 };
 
@@ -43,6 +45,8 @@ exports.getEditAddressPage = catchAsync(async (req, res, next) => {
   const error_msg = req.session.error_msg || null;
   delete req.session.error_msg;
 
+  const topErrorMsg = (errors && errors.length > 0) ? null : error_msg;
+
   res.render('user/profile/address-edit', {
     title: 'Edit Address - Livora',
     address,
@@ -50,7 +54,7 @@ exports.getEditAddressPage = catchAsync(async (req, res, next) => {
     oldInput,
     errors,
     success_msg,
-    error_msg
+    error_msg: topErrorMsg
   });
 });
 
