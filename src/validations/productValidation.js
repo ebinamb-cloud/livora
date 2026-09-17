@@ -111,6 +111,7 @@ const variantRowsValidator = () =>
       const colors  = toArray(req.body['variantRowColor[]']  || req.body.variantRowColor);
       const fabrics = toArray(req.body['variantRowFabric[]'] || req.body.variantRowFabric);
       const sizes   = toArray(req.body['variantRowSize[]']   || req.body.variantRowSize);
+      const prices  = toArray(req.body['variantRowPrice[]']  || req.body.variantRowPrice);
       const stocks  = toArray(req.body['variantRowStock[]']  || req.body.variantRowStock);
 
       const len = Math.min(colors.length, fabrics.length, sizes.length);
@@ -124,6 +125,7 @@ const variantRowsValidator = () =>
         const color  = (colors[i]  || '').trim();
         const fabric = (fabrics[i] || '').trim();
         const size   = (sizes[i]   || '').trim();
+        const priceStr = String(prices[i] !== undefined && prices[i] !== null ? prices[i] : '').trim();
         const stockStr = String(stocks[i] !== undefined ? stocks[i] : '0').trim();
 
         if (!color) throw new Error(`Variant #${i + 1}: Please select a color.`);
@@ -139,6 +141,13 @@ const variantRowsValidator = () =>
         if (!size) throw new Error(`Variant #${i + 1}: Please select a size.`);
         if (size.length > 20 || !/[a-zA-Z0-9]/.test(size)) {
           throw new Error(`Variant #${i + 1}: Size "${size}" must be valid and up to 20 characters.`);
+        }
+
+        if (priceStr !== '') {
+          const priceVal = parseFloat(priceStr);
+          if (isNaN(priceVal) || priceVal < 0 || priceVal > 1000000) {
+            throw new Error(`Variant #${i + 1}: Price must be a non-negative number up to 10,00,000.`);
+          }
         }
 
         if (!/^\d+$/.test(stockStr)) {

@@ -16,6 +16,7 @@ function parseVariantRows(body) {
   const colors  = toArray(body['variantRowColor[]']  || body.variantRowColor);
   const fabrics = toArray(body['variantRowFabric[]'] || body.variantRowFabric);
   const sizes   = toArray(body['variantRowSize[]']   || body.variantRowSize);
+  const prices  = toArray(body['variantRowPrice[]']  || body.variantRowPrice);
   const stocks  = toArray(body['variantRowStock[]']  || body.variantRowStock);
 
   const variantRows = [];
@@ -25,12 +26,13 @@ function parseVariantRows(body) {
     const color  = (colors[i]  || '').trim();
     const fabric = (fabrics[i] || '').trim();
     const size   = (sizes[i]   || '').trim();
+    const price  = Math.max(0, parseFloat(prices[i] || '0') || 0);
     const stock  = Math.max(0, parseInt(stocks[i] || '0', 10) || 0);
 
     if (!color || !fabric || !size) continue;
 
     const status = stock > 0 ? 'Active' : 'Out of Stock';
-    variantRows.push({ color, fabric, size, stock, status });
+    variantRows.push({ color, fabric, size, price, stock, status });
   }
 
   return variantRows;

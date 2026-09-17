@@ -232,7 +232,7 @@ const reportService = require('../services/reportService');
 exports.getDashboard = catchAsync(async (req, res) => {
   const chartFilter = (req.query.chartFilter && ['daily', 'weekly', 'monthly', 'yearly'].includes(req.query.chartFilter))
     ? req.query.chartFilter
-    : 'monthly';
+    : 'daily';
   const startDate = req.query.startDate || null;
   const endDate = req.query.endDate || null;
 

@@ -31,6 +31,34 @@ function getVariantStock(product, item) {
   return typeof product.stock === 'number' ? product.stock : 0;
 }
 
+function getVariantPrice(product, item) {
+  if (!product) return 0;
+  const itemColor = (item.color || '').trim().toLowerCase();
+  const itemSize = (item.size || '').trim().toLowerCase();
+  const itemFabric = (item.fabric || '').trim().toLowerCase();
+
+  let match = null;
+  if (product.variantRows && product.variantRows.length > 0) {
+    match = product.variantRows.find(
+      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
+             (v.size || '').trim().toLowerCase() === itemSize &&
+             (v.fabric || '').trim().toLowerCase() === itemFabric
+    );
+  }
+  if (!match && product.variantStocks && product.variantStocks.length > 0) {
+    match = product.variantStocks.find(
+      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
+             (v.size || '').trim().toLowerCase() === itemSize &&
+             (v.fabric || '').trim().toLowerCase() === itemFabric
+    );
+  }
+
+  if (match && typeof match.price === 'number' && match.price > 0) {
+    return match.price;
+  }
+  return typeof product.price === 'number' ? product.price : 0;
+}
+
 // Helper to calculate totals based on selected items
 function calculateCartTotals(items) {
   let subtotal = 0;
@@ -63,8 +91,17 @@ function calculateCartTotals(items) {
     }
 
     validItemsCount += item.quantity;
-    const price = product.price || 0;
-    const offerPrice = product.offerPrice && product.offerPrice > 0 ? product.offerPrice : price;
+    const price = getVariantPrice(product, item);
+    let offerPrice = price;
+    const pOffer = product.productOffer || 0;
+    const cOffer = (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed) ? (product.category.categoryOffer || 0) : 0;
+    const bestOffer = Math.max(pOffer, cOffer);
+    if (bestOffer > 0) {
+      offerPrice = Math.max(0, Math.round(price - (price * bestOffer) / 100));
+    } else if (product.offerPrice && product.offerPrice > 0 && product.price > 0 && product.offerPrice < product.price) {
+      const discountRatio = product.offerPrice / product.price;
+      offerPrice = Math.round(price * discountRatio);
+    }
 
     subtotal += price * item.quantity;
     if (price > offerPrice) {
@@ -92,7 +129,7 @@ function calculateCartTotals(items) {
 // Helper to get total cart item count
 function getCartCount(cart) {
   if (!cart || !cart.items) return 0;
-  return cart.items.reduce((sum, item) => sum + item.quantity, 0);
+  return cart.items.reduce((sum,item)=>sum+item.quantity,0)
 }
 
 // GET /cart

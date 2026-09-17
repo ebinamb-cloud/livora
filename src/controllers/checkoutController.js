@@ -5,6 +5,34 @@ const razorpayService = require('../services/razorpayService');
 const Cart = require('../models/Cart');
 const catchAsync = require('../utils/catchAsync');
 
+function getVariantPrice(product, item) {
+  if (!product) return 0;
+  const itemColor = (item.color || '').trim().toLowerCase();
+  const itemSize = (item.size || '').trim().toLowerCase();
+  const itemFabric = (item.fabric || '').trim().toLowerCase();
+
+  let match = null;
+  if (product.variantRows && product.variantRows.length > 0) {
+    match = product.variantRows.find(
+      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
+             (v.size || '').trim().toLowerCase() === itemSize &&
+             (v.fabric || '').trim().toLowerCase() === itemFabric
+    );
+  }
+  if (!match && product.variantStocks && product.variantStocks.length > 0) {
+    match = product.variantStocks.find(
+      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
+             (v.size || '').trim().toLowerCase() === itemSize &&
+             (v.fabric || '').trim().toLowerCase() === itemFabric
+    );
+  }
+
+  if (match && typeof match.price === 'number' && match.price > 0) {
+    return match.price;
+  }
+  return typeof product.price === 'number' ? product.price : 0;
+}
+
 /**
  * Calculate cart totals helper (factors in coupon discount & tax)
  */
@@ -17,8 +45,7 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
   let selectedCount = 0;
 
   items.forEach((item) => {
-    if (item.isSelected === false) return; // Skip unselected items for checkout totals
-
+    if (item.isSelected === false) return;  
     selectedCount++;
     const product = item.product;
     if (
@@ -28,7 +55,7 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
       !product.category ||
       product.category.isDeleted ||
       !product.category.isListed
-    ) {
+    ) {  
       hasUnavailable = true;
       return;
     }
@@ -57,8 +84,17 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
     }
 
     validItemsCount += item.quantity;
-    const price = product.price || 0;
-    const offerPrice = product.offerPrice && product.offerPrice > 0 ? product.offerPrice : price;
+    const price = getVariantPrice(product, item);
+    let offerPrice = price;
+    const pOffer = product.productOffer || 0;
+    const cOffer = (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed) ? (product.category.categoryOffer || 0) : 0;
+    const bestOffer = Math.max(pOffer, cOffer);
+    if (bestOffer > 0) {
+      offerPrice = Math.max(0, Math.round(price - (price * bestOffer) / 100));
+    } else if (product.offerPrice && product.offerPrice > 0 && product.price > 0 && product.offerPrice < product.price) {
+      const discountRatio = product.offerPrice / product.price;
+      offerPrice = Math.round(price * discountRatio);
+    }
 
     subtotal += price * item.quantity;
     if (price > offerPrice) {
@@ -104,13 +140,13 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
 
     if (retryOrder) {
       const addresses = await addressService.getAddresses(userId);
-      const availableCoupons = await couponService.getAvailableCoupons();
+      const availableCoupons = await couponService.getAvailableCoupons(userId);
 
       const totals = {
         subtotal: retryOrder.subtotal,
         productDiscount: retryOrder.discount,
         couponDiscount: retryOrder.couponDiscount,
-        effectiveSubtotal: Math.max(0, retryOrder.subtotal - retryOrder.discount - retryOrder.couponDiscount),
+        effectiveSubtotal: Math.max( 0, retryOrder.subtotal - retryOrder.discount - retryOrder.couponDiscount),
         tax: retryOrder.tax,
         taxRate: retryOrder.taxRate || 18,
         shipping: retryOrder.shippingFee,
@@ -161,7 +197,7 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
         error_msg
       });
     }
-  }
+  } 
 
   const cart = await Cart.findOne({ user: userId }).populate({
     path: 'items.product',
@@ -177,16 +213,18 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
   if (!selectedItems || selectedItems.length === 0) {
     req.session.error_msg = 'Please select at least one item to proceed to checkout.';
     return res.redirect('/cart');
-  }
+  } 
 
   let totals = calculateCartTotals(cart.items, cart.couponDiscount || 0);
 
-  // Auto re-validate coupon against current selected subtotal
+  // Auto re-validate coupon against current selected subtotal and user usage
   if (cart.couponCode) {
     const Coupon = require('../models/Coupon');
     const coupon = await Coupon.findOne({ code: cart.couponCode, isListed: true, isDeleted: false });
     const baseEffectiveSubtotal = totals.subtotal - totals.productDiscount;
-    if (!coupon || baseEffectiveSubtotal < (coupon.minPurchase || 0)) {
+    const hasUsed = coupon?.usedBy?.some((id) => id.toString() === userId.toString());
+    const limitReached = coupon && coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit;
+    if (!coupon || baseEffectiveSubtotal < (coupon.minPurchase || 0) || hasUsed || limitReached) {
       cart.couponCode = '';
       cart.couponDiscount = 0;
       await cart.save();
@@ -200,7 +238,7 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
   }
 
   const addresses = await addressService.getAddresses(userId);
-  const availableCoupons = await couponService.getAvailableCoupons();
+  const availableCoupons = await couponService.getAvailableCoupons(userId);
 
   const oldInput = req.session.oldInput || {};
   delete req.session.oldInput;

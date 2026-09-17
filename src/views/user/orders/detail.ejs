@@ -104,13 +104,50 @@
             <span class="text-slate-500">Payment Method:</span>
             <span class="font-bold text-slate-900"><%= order.paymentMethod %></span>
           </div>
-          <div class="flex justify-between">
+          <div class="flex justify-between items-center">
             <span class="text-slate-500">Payment Status:</span>
-            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-700 font-bold text-[11px]"><%= order.paymentStatus %></span>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-700 font-bold text-[11px]"><%= order.paymentStatus %></span>
+              <% if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) { %>
+                <a href="/checkout?retryOrderId=<%= order.orderId %>"
+                  class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] shadow-sm transition">
+                  Retry Payment
+                </a>
+              <% } %>
+            </div>
           </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Overall Order Status:</span>
             <span class="font-bold text-slate-900"><%= order.orderStatus %></span>
+          </div>
+          <div class="flex justify-between pt-2 border-t border-slate-100">
+            <span class="text-slate-500">Estimated Delivery:</span>
+            <% 
+              const estDate = order.estimatedDeliveryDate
+                ? new Date(order.estimatedDeliveryDate)
+                : new Date(new Date(order.createdAt).setDate(new Date(order.createdAt).getDate() + 7));
+              const estFormatted = estDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+            %>
+            <span class="font-bold text-[#7C6AD8]"><%= estFormatted %></span>
+          </div>
+          <% 
+            let actualDelivered = order.deliveredAt;
+            if (!actualDelivered && order.items) {
+              const delItem = order.items.find(i => i.deliveredAt);
+              if (delItem) actualDelivered = delItem.deliveredAt;
+            }
+          %>
+          <% if (actualDelivered) { %>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Delivered Date:</span>
+              <span class="font-bold text-emerald-700">
+                <%= new Date(actualDelivered).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) %>
+              </span>
+            </div>
+          <% } %>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Return Period:</span>
+            <span class="font-semibold text-slate-800">7 days from delivery </span>
           </div>
         </div>
       </div>

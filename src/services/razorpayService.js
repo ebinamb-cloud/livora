@@ -10,7 +10,7 @@ const razorpayInstance = new Razorpay({
   key_secret
 });
 
-/**
+/**  
  * Get Razorpay Key ID for client
  */
 exports.getKeyId = () => key_id;
@@ -28,7 +28,7 @@ exports.createRazorpayOrder = async (amountInRupees, receiptId) => {
     amount: amountInPaise,
     currency: 'INR',
     receipt: String(receiptId).substring(0, 40)
-  };
+  };  
 
   try {
     const razorpayOrder = await razorpayInstance.orders.create(options);
@@ -42,7 +42,7 @@ exports.createRazorpayOrder = async (amountInRupees, receiptId) => {
       amount: amountInPaise,
       currency: 'INR',
       receipt: String(receiptId),
-      status: 'created'
+      status: 'created' 
     };
   }
 };

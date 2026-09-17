@@ -5,6 +5,7 @@ const variantRowSchema = new mongoose.Schema(
     color:  { type: String, default: '' },
     fabric: { type: String, default: '' },
     size:   { type: String, default: '' },
+    price:  { type: Number, default: 0 },
     stock:  { type: Number, default: 0 },
     status: {
       type: String,
@@ -51,6 +52,7 @@ const variantStockSchema = new mongoose.Schema(
     color:  { type: String, default: '' },
     size:   { type: String, default: '' },
     fabric: { type: String, default: '' },
+    price:  { type: Number, default: 0 },
     stock:  { type: Number, default: 0 },
     status: {
       type: String,
@@ -148,6 +150,7 @@ productSchema.pre('save', function () {
       const color  = row.color  || '';
       const fabric = row.fabric || '';
       const size   = row.size   || '';
+      const price  = typeof row.price === 'number' ? row.price : 0;
       const stock  = typeof row.stock === 'number' ? row.stock : 0;
 
       if (color)  colorsSet.add(color);
@@ -159,7 +162,7 @@ productSchema.pre('save', function () {
       if (status === 'Out of Stock' && stock > 0)   status = 'Active';
       row.status = status;
 
-      flatStocks.push({ color, fabric, size, stock, status, sku: '' });
+      flatStocks.push({ color, fabric, size, price, stock, status, sku: '' });
     }
   } else if (this.colorVariants && this.colorVariants.length > 0) {
     for (const group of this.colorVariants) {
@@ -170,12 +173,13 @@ productSchema.pre('save', function () {
 
       for (const sizeEntry of group.sizes) {
         const size  = sizeEntry.size  || '';
+        const price = typeof sizeEntry.price === 'number' ? sizeEntry.price : 0;
         const stock = sizeEntry.stock || 0;
         let   status = sizeEntry.status || 'Active';
         if (status === 'Active'       && stock === 0) status = 'Out of Stock';
         if (status === 'Out of Stock' && stock > 0)   status = 'Active';
         if (size) sizesSet.add(size);
-        flatStocks.push({ color, fabric, size, stock, status, sku: '' });
+        flatStocks.push({ color, fabric, size, price, stock, status, sku: '' });
       }
     }
   }

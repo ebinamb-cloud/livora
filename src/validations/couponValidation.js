@@ -92,13 +92,26 @@ exports.addCouponValidation = [
     }),
 
   body('maxDiscount')
-    .optional({ checkFalsy: true })
-    .isNumeric()
-    .withMessage('Maximum discount must be a valid number.')
+    .custom((val, { req }) => {
+      if (req.body.discountType === 'percentage') {
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          const num = parseFloat(val);
+          if (isNaN(num) || num <= 0) {
+            throw new Error('Maximum discount amount must be greater than 0.');
+          }
+        }
+      }
+      return true;
+    }),
+
+  body('usageLimit')
+    .notEmpty()
+    .withMessage('Maximum usage limit is required.')
     .bail()
     .custom((val) => {
-      if (parseFloat(val) < 0) {
-        throw new Error('Maximum discount cannot be negative.');
+      const num = Number(val);
+      if (isNaN(num) || !Number.isInteger(num) || num <= 0) {
+        throw new Error('Maximum usage limit must be a positive whole number.');
       }
       return true;
     }),
@@ -108,7 +121,20 @@ exports.addCouponValidation = [
     .withMessage('Start date is required.')
     .bail()
     .isISO8601()
-    .withMessage('Start date must be a valid date.'),
+    .withMessage('Start date must be a valid date.')
+    .bail()
+    .custom((val) => {
+      if (!val) return true;
+      const start = new Date(val);
+      if (isNaN(start.getTime())) return true;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      if (startDay < today) {
+        throw new Error('Start date cannot be in the past.');
+      }
+      return true;
+    }),
 
   body('expiryDate')
     .notEmpty()
@@ -228,13 +254,26 @@ exports.editCouponValidation = [
     }),
 
   body('maxDiscount')
-    .optional({ checkFalsy: true })
-    .isNumeric()
-    .withMessage('Maximum discount must be a valid number.')
+    .custom((val, { req }) => {
+      if (req.body.discountType === 'percentage') {
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          const num = parseFloat(val);
+          if (isNaN(num) || num <= 0) {
+            throw new Error('Maximum discount amount must be greater than 0.');
+          }
+        }
+      }
+      return true;
+    }),
+
+  body('usageLimit')
+    .notEmpty()
+    .withMessage('Maximum usage limit is required.')
     .bail()
     .custom((val) => {
-      if (parseFloat(val) < 0) {
-        throw new Error('Maximum discount cannot be negative.');
+      const num = Number(val);
+      if (isNaN(num) || !Number.isInteger(num) || num <= 0) {
+        throw new Error('Maximum usage limit must be a positive whole number.');
       }
       return true;
     }),
@@ -244,7 +283,20 @@ exports.editCouponValidation = [
     .withMessage('Start date is required.')
     .bail()
     .isISO8601()
-    .withMessage('Start date must be a valid date.'),
+    .withMessage('Start date must be a valid date.')
+    .bail()
+    .custom((val) => {
+      if (!val) return true;
+      const start = new Date(val);
+      if (isNaN(start.getTime())) return true;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      if (startDay < today) {
+        throw new Error('Start date cannot be in the past.');
+      }
+      return true;
+    }),
 
   body('expiryDate')
     .notEmpty()

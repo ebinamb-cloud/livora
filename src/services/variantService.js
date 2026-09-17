@@ -115,3 +115,34 @@ exports.checkStock = (variantStocks = [], color = '', fabric = '', size = '') =>
   if (!match) return null;
   return { stock: match.stock, status: match.status };
 };
+
+/**
+ * Resolve price for a specific product variant, falling back to product regular price if variant price is 0/unset.
+ */
+exports.getVariantPrice = (product, color = '', size = '', fabric = '') => {
+  if (!product) return 0;
+  const c = (color || '').trim().toLowerCase();
+  const s = (size || '').trim().toLowerCase();
+  const f = (fabric || '').trim().toLowerCase();
+
+  let matchedVariant = null;
+  if (product.variantRows && product.variantRows.length > 0) {
+    matchedVariant = product.variantRows.find(
+      v => (v.color || '').trim().toLowerCase() === c &&
+           (v.size || '').trim().toLowerCase() === s &&
+           (v.fabric || '').trim().toLowerCase() === f
+    );
+  }
+  if (!matchedVariant && product.variantStocks && product.variantStocks.length > 0) {
+    matchedVariant = product.variantStocks.find(
+      v => (v.color || '').trim().toLowerCase() === c &&
+           (v.size || '').trim().toLowerCase() === s &&
+           (v.fabric || '').trim().toLowerCase() === f
+    );
+  }
+
+  if (matchedVariant && typeof matchedVariant.price === 'number' && matchedVariant.price > 0) {
+    return matchedVariant.price;
+  }
+  return typeof product.price === 'number' ? product.price : 0;
+};

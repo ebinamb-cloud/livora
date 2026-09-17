@@ -20,7 +20,10 @@ exports.getWishlist = async (req, res) => {
 
     const productsInWishlist = wishlist.products.filter(
       (product) => product !== null
+
     );
+
+
 
     res.render('user/wishlist', {
       title: 'My Wishlist - Livora Bridal',

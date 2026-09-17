@@ -6,6 +6,7 @@ const AppError = require('../utils/AppError');
 const { ORDER_STATUS, RETURN_STATUS, REQUEST_STATUS } = require('../constants/orderStatus');
 const mongoose = require('mongoose');
 const PDFDocument = require('pdfkit');
+const variantService = require('./variantService');
 
 /**
  * Dynamic overall order status calculator from item statuses
@@ -112,6 +113,7 @@ function getVariantStock(product, item) {
 const walletService = require('./walletService');
 const razorpayService = require('./razorpayService');
 const Coupon = require('../models/Coupon');
+const couponService = require('./couponService');
 
 /**
  * Create Order (supports COD, Wallet & Online Payment)
@@ -140,16 +142,33 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
     if (avail <= 0) throw new AppError(`Product "${p.name}" is out of stock.`, 400);
     if (item.quantity > avail) throw new AppError(`Only ${avail} item(s) available for "${p.name}".`, 400);
 
-    const price = p.price || 0;
-    const offerPrice = p.offerPrice && p.offerPrice > 0 ? p.offerPrice : price;
+    const originalPrice = p.price || 0;
+    const variantPrice = variantService.getVariantPrice(p, item.color, item.size, item.fabric);
+    const itemBasePrice = variantPrice > 0 ? variantPrice : originalPrice;
+
+    const pOfferPercent = p.productOffer || 0;
+    const cOfferPercent = (p.category && typeof p.category === 'object' && !p.category.isDeleted && p.category.isListed) ? (p.category.categoryOffer || 0) : 0;
+    let productOfferDiscount = 0;
+    let categoryOfferDiscount = 0;
+    if (pOfferPercent > 0) {
+      productOfferDiscount = Math.round((itemBasePrice * pOfferPercent) / 100);
+    }
+    if (cOfferPercent > 0) {
+      categoryOfferDiscount = Math.round((itemBasePrice * cOfferPercent) / 100);
+    }
+    const appliedOfferDiscount = Math.max(productOfferDiscount, categoryOfferDiscount);
+    const offerPrice = Math.max(0, itemBasePrice - appliedOfferDiscount);
     const itemTotal = offerPrice * item.quantity;
-    subtotal += price * item.quantity;
-    if (price > offerPrice) productDiscount += (price - offerPrice) * item.quantity;
+
+    subtotal += itemBasePrice * item.quantity;
+    if (itemBasePrice > offerPrice) productDiscount += (itemBasePrice - offerPrice) * item.quantity;
 
     return {
       product: p._id, productName: p.name, productImage: p.images?.[0]?.url || '',
       color: item.color || '', size: item.size || '', fabric: item.fabric || '',
-      quantity: item.quantity, price, offerPrice, itemTotal, status: ORDER_STATUS.PENDING,
+      quantity: item.quantity, price: itemBasePrice, originalPrice, variantPrice: itemBasePrice,
+      productOfferDiscount, categoryOfferDiscount, appliedOfferDiscount,
+      offerPrice, itemTotal, status: ORDER_STATUS.PENDING,
       cancelRequest: { requested: false, reason: '', status: REQUEST_STATUS.NONE },
       returnRequest: { requested: false, reason: '', status: REQUEST_STATUS.NONE }
     };
@@ -163,7 +182,9 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
 
   if (couponCode) {
     const coupon = await Coupon.findOne({ code: couponCode, isListed: true, isDeleted: false });
-    if (coupon && baseEffectiveSubtotal >= coupon.minPurchase) {
+    const hasUsed = coupon?.usedBy?.some((id) => id.toString() === userId.toString());
+    const limitReached = coupon && coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit;
+    if (coupon && baseEffectiveSubtotal >= coupon.minPurchase && !hasUsed && !limitReached) {
       if (coupon.discountType === 'percentage') {
         let disc = (baseEffectiveSubtotal * coupon.discountValue) / 100;
         if (coupon.maxDiscount && coupon.maxDiscount > 0) {
@@ -190,6 +211,9 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
   else if (paymentMethod === 'Online Payment') selectedPaymentMethod = 'Online Payment';
 
   let initialPaymentStatus = 'Pending';
+  if (selectedPaymentMethod === 'Online Payment') {
+    initialPaymentStatus = 'Failed';
+  }
   const orderId = await generateUniqueOrderId();
 
   // Handle Wallet Payment
@@ -204,9 +228,15 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
     initialPaymentStatus = 'Paid';
   }
 
-  for (const item of selectedCartItems) {
-    await deductProductVariantStock(item.product._id, item.color, item.size, item.fabric, item.quantity);
+  // Deduct stock and clear cart ONLY for completed immediate placement (COD & Wallet)
+  if (selectedPaymentMethod !== 'Online Payment') {
+    for (const item of selectedCartItems) {
+      await deductProductVariantStock(item.product._id, item.color, item.size, item.fabric, item.quantity);
+    }
   }
+
+  const estimatedDeliveryDate = new Date();
+  estimatedDeliveryDate.setDate(estimatedDeliveryDate.getDate() + 7);
 
   const order = await Order.create({
     orderId, user: userId, items: orderItems,
@@ -217,16 +247,23 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
       country: address.country || 'India', pincode: address.pincode, addressType: address.addressType || 'Home'
     },
     subtotal, discount: productDiscount, couponCode, couponDiscount, tax, taxRate, shippingFee, totalAmount,
-    paymentMethod: selectedPaymentMethod, paymentStatus: initialPaymentStatus, orderStatus: ORDER_STATUS.PENDING
+    paymentMethod: selectedPaymentMethod, paymentStatus: initialPaymentStatus, orderStatus: ORDER_STATUS.PENDING,
+    estimatedDeliveryDate
   });
 
-  // Remove only selected items from user cart (unselected items remain in cart)
-  cart.items = cart.items.filter((item) => item.isSelected === false);
-  cart.couponCode = '';
-  cart.couponDiscount = 0;
-  await cart.save();
+  if (selectedPaymentMethod !== 'Online Payment') {
+    // Remove only selected items from user cart
+    cart.items = cart.items.filter((item) => item.isSelected === false);
+    cart.couponCode = '';
+    cart.couponDiscount = 0;
+    await cart.save();
 
-  // If Online Payment, initialize Razorpay order
+    if (couponCode) {
+      await couponService.consumeCoupon(couponCode, userId);
+    }
+  }
+
+  // If Online Payment, initialize Razorpay order without clearing cart or deducting stock yet
   if (selectedPaymentMethod === 'Online Payment') {
     const razorpayOrder = await razorpayService.createRazorpayOrder(totalAmount, order.orderId);
     order.razorpayOrderId = razorpayOrder.id;
@@ -263,10 +300,30 @@ exports.verifyOnlinePayment = async (userId, { razorpay_order_id, razorpay_payme
   }
 
   if (isVerified) {
+    const wasAlreadyPaid = order.paymentStatus === 'Paid';
     order.paymentStatus = 'Paid';
     order.razorpayPaymentId = razorpay_payment_id;
     order.razorpaySignature = razorpay_signature;
     await order.save();
+
+    if (!wasAlreadyPaid) {
+      for (const item of order.items) {
+        await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
+      }
+
+      const cart = await Cart.findOne({ user: userId });
+      if (cart && cart.items) {
+        cart.items = cart.items.filter((i) => i.isSelected === false);
+        cart.couponCode = '';
+        cart.couponDiscount = 0;
+        await cart.save();
+      }
+
+      if (order.couponCode) {
+        await couponService.consumeCoupon(order.couponCode, userId);
+      }
+    }
+
     return { success: true, order };
   } else {
     order.paymentStatus = 'Failed';
@@ -308,12 +365,38 @@ exports.processOrderRetry = async (userId, orderIdentifier, addressId, paymentMe
       order.orderId
     );
     order.paymentStatus = 'Paid';
+    for (const item of order.items) {
+      await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
+    }
+    const cart = await Cart.findOne({ user: userId });
+    if (cart && cart.items) {
+      cart.items = cart.items.filter((i) => i.isSelected === false);
+      cart.couponCode = '';
+      cart.couponDiscount = 0;
+      await cart.save();
+    }
+    if (order.couponCode) {
+      await couponService.consumeCoupon(order.couponCode, userId);
+    }
     await order.save();
     return { order, isRazorpay: false };
   }
 
   if (selectedPaymentMethod === 'Cash on Delivery') {
     order.paymentStatus = 'Pending';
+    for (const item of order.items) {
+      await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
+    }
+    const cart = await Cart.findOne({ user: userId });
+    if (cart && cart.items) {
+      cart.items = cart.items.filter((i) => i.isSelected === false);
+      cart.couponCode = '';
+      cart.couponDiscount = 0;
+      await cart.save();
+    }
+    if (order.couponCode) {
+      await couponService.consumeCoupon(order.couponCode, userId);
+    }
     await order.save();
     return { order, isRazorpay: false };
   }

@@ -135,6 +135,7 @@
             <th class="py-4 px-6">Coupon Code</th>
             <th class="py-4 px-6">Discount</th>
             <th class="py-4 px-6">Min Purchase</th>
+            <th class="py-4 px-6">Usage</th>
             <th class="py-4 px-6">Start Date</th>
             <th class="py-4 px-6">Expiry Date</th>
             <th class="py-4 px-6">Status</th>
@@ -192,6 +193,11 @@
                 <!-- Min Purchase -->
                 <td class="py-4 px-6 font-medium <%= coupon.isDeleted ? 'text-slate-400 line-through' : 'text-slate-700' %>">
                   <%= coupon.minPurchase ? '₹' + coupon.minPurchase.toLocaleString('en-IN') : '—' %>
+                </td>
+
+                <!-- Usage -->
+                <td class="py-4 px-6 font-medium text-xs <%= coupon.isDeleted ? 'text-slate-400 line-through' : 'text-slate-700' %>">
+                  Used: <span class="font-bold text-slate-900"><%= coupon.usedCount || 0 %></span> / <span class="font-bold text-slate-900"><%= (coupon.usageLimit !== null && coupon.usageLimit !== undefined) ? coupon.usageLimit : '∞' %></span>
                 </td>
 
                 <!-- Start Date -->
@@ -258,7 +264,7 @@
             <% }); %>
           <% } else { %>
             <tr>
-              <td colspan="7" class="py-16 px-6 text-center text-slate-500">
+              <td colspan="8" class="py-16 px-6 text-center text-slate-500">
                 <div class="max-w-xs mx-auto space-y-3">
                   <div class="w-16 h-16 mx-auto rounded-full bg-[#F6F3FF] flex items-center justify-center text-[#7C6AD8]">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">

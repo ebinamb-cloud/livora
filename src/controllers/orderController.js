@@ -206,3 +206,4 @@ exports.downloadInvoice = catchAsync(async (req, res, next) => {
 
   orderService.generateInvoicePdf(order, res);
 });
+ 

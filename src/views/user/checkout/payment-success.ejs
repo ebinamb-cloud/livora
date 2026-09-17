@@ -41,6 +41,17 @@
           </span>
         </div>
 
+        <%
+          const estDate = order.estimatedDeliveryDate
+            ? new Date(order.estimatedDeliveryDate)
+            : new Date(new Date(order.createdAt).setDate(new Date(order.createdAt).getDate() + 7));
+          const estFormatted = estDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        %>
+        <div class="flex justify-between items-center pb-3 border-b border-[#7C6AD8]/10">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Estimated Delivery</span>
+          <span class="text-xs font-bold text-[#7C6AD8]"><%= estFormatted %></span>
+        </div>
+
         <div class="flex justify-between items-center pb-3 border-b border-[#7C6AD8]/10">
           <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Payment Method</span>
           <span class="text-xs font-bold text-slate-800"><%= order.paymentMethod %></span>

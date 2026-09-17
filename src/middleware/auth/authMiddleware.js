@@ -145,7 +145,10 @@ exports.passUserToViews = async (req, res, next) => {
       res.locals.user = user || null;
       if (user) {
         const cart = await Cart.findOne({ user: user._id });
-        res.locals.cartCount = cart && cart.items ? cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0) : 0;
+        // res.locals.cartCount = cart && cart.items ? cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0) : 0;
+      
+      res.locals.cartCount = cart && cart.items ? cart.items.length : 0;
+      
       } else {
         res.locals.cartCount = 0;
       }

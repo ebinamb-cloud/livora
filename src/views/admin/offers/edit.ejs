@@ -98,7 +98,7 @@
       <!-- Row 2: Target Product / Target Category & Discount -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Target Product -->
-        <div id="product-target-wrapper" class="hidden">
+        <div id="product-target-wrapper" class="<%= currentType === 'Product' ? '' : 'hidden' %>">
           <label for="productId" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
             Select Product <span class="text-rose-500">*</span>
           </label>
@@ -125,7 +125,7 @@
         </div>
 
         <!-- Target Category -->
-        <div id="category-target-wrapper" class="hidden">
+        <div id="category-target-wrapper" class="<%= currentType === 'Category' ? '' : 'hidden' %>">
           <label for="categoryId" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
             Select Category <span class="text-rose-500">*</span>
           </label>
@@ -184,6 +184,7 @@
             type="date"
             id="startDate"
             name="startDate"
+            min="<%= new Date().toISOString().split('T')[0] %>"
             value="<%= currentStart %>"
             class="w-full px-4 py-3 bg-slate-50 border <%= getError('startDate') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
           />
@@ -357,8 +358,17 @@
       setError('startDate', 'Start date is required.');
       return false;
     }
-    if (isNaN(new Date(val).getTime())) {
+    const d = new Date(val);
+    if (isNaN(d.getTime())) {
       setError('startDate', 'Start date must be a valid date.');
+      return false;
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const startDay = new Date(d);
+    startDay.setHours(0, 0, 0, 0);
+    if (startDay < today) {
+      setError('startDate', 'Start date cannot be in the past.');
       return false;
     }
     setError('startDate', '');

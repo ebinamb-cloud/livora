@@ -248,6 +248,9 @@ exports.updateAdminItemStatus = async (identifier, itemId, newStatus) => {
   order.orderStatus = calculateOrderStatus(order.items);
   if (order.orderStatus === ORDER_STATUS.DELIVERED) {
     order.paymentStatus = 'Paid';
+    if (!order.deliveredAt) {
+      order.deliveredAt = new Date();
+    }
   }
 
   const activeNonRefunded = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED && !i.refunded);
@@ -285,6 +288,10 @@ exports.updateOrderStatus = async (identifier, newStatus) => {
         undone: false
       });
 
+      if (newStatus === ORDER_STATUS.DELIVERED && !item.deliveredAt) {
+        item.deliveredAt = statusDate;
+      }
+
       if (newStatus === ORDER_STATUS.CANCELLED) {
         item.cancellationReason = 'Cancelled by Admin';
         item.cancelledAt = statusDate;
@@ -318,6 +325,9 @@ exports.updateOrderStatus = async (identifier, newStatus) => {
   order.orderStatus = calculateOrderStatus(order.items);
   if (order.orderStatus === ORDER_STATUS.DELIVERED) {
     order.paymentStatus = 'Paid';
+    if (!order.deliveredAt) {
+      order.deliveredAt = statusDate;
+    }
   }
 
   const activeNonRefundedOverall = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED && !i.refunded);

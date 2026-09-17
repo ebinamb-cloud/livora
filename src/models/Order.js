@@ -42,6 +42,31 @@ const orderItemSchema = new mongoose.Schema(
       required: true,
       min: 0
     },
+    originalPrice: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    variantPrice: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    productOfferDiscount: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    categoryOfferDiscount: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    appliedOfferDiscount: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
     offerPrice: {
       type: Number,
       required: true,
@@ -246,6 +271,13 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: Object.values(REQUEST_STATUS),
       default: REQUEST_STATUS.NONE
+    },
+    estimatedDeliveryDate: {
+      type: Date,
+      default: null
+    },
+    deliveredAt: {
+      type: Date
     }
   },
   {

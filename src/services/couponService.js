@@ -195,7 +195,7 @@ exports.restoreCoupon = async (couponId) => {
 /**
  * Get available coupons for user checkout (active, non-deleted, within date range and usage limits)
  */
-exports.getAvailableCoupons = async () => {
+exports.getAvailableCoupons = async (userId) => {
   const now = new Date();
   const coupons = await Coupon.find({
     isDeleted: false,
@@ -205,13 +205,15 @@ exports.getAvailableCoupons = async () => {
   }).sort({ createdAt: -1 });
 
   return coupons.filter(
-    (c) => c.usageLimit === null || c.usageLimit === undefined || c.usedCount < c.usageLimit
+    (c) =>
+      (c.usageLimit === null || c.usageLimit === undefined || c.usedCount < c.usageLimit) &&
+      (!userId || !c.usedBy || !c.usedBy.some((id) => id.toString() === userId.toString()))
   );
 };
 
 /**
  * Validate and Apply Coupon to User Cart at Checkout
- * Correctly distinguishes between invalid, inactive, expired, min purchase, and already applied coupons.
+ * Correctly distinguishes between invalid, inactive, expired, min purchase, already used, and usage limit reached.
  */
 exports.validateAndApplyCoupon = async (userId, couponCode, effectiveSubtotal) => {
   let rawCode = couponCode;
@@ -228,7 +230,6 @@ exports.validateAndApplyCoupon = async (userId, couponCode, effectiveSubtotal) =
 
   const cart = await Cart.findOne({ user: userId });
   if (!cart) throw new AppError('Cart not found.', 404);
-
 
   const coupon = await Coupon.findOne({
     code: cleanCode,
@@ -252,8 +253,12 @@ exports.validateAndApplyCoupon = async (userId, couponCode, effectiveSubtotal) =
     throw new AppError('Coupon has expired.', 400);
   }
 
+  if (coupon.usedBy && coupon.usedBy.some((id) => id.toString() === userId.toString())) {
+    throw new AppError('You have already used this coupon.', 400);
+  }
+
   if (coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit) {
-    throw new AppError('Coupon usage limit reached.', 400);
+    throw new AppError('This coupon has reached its usage limit.', 400);
   }
 
   const minPurchaseNum = Number(coupon.minPurchase) || 0;
@@ -287,6 +292,49 @@ exports.validateAndApplyCoupon = async (userId, couponCode, effectiveSubtotal) =
     couponDiscount: finalDiscount,
     message: `Coupon "${coupon.code}" applied successfully! You saved ₹${finalDiscount.toLocaleString('en-IN')}.`
   };
+};
+
+/**
+ * Permanently consume a coupon after a successful order creation / payment completion.
+ * Atomically increments usedCount and records userId in usedBy.
+ */
+exports.consumeCoupon = async (couponCode, userId) => {
+  if (!couponCode || !userId) return null;
+  const cleanCode = typeof couponCode === 'string' ? couponCode.trim().toUpperCase() : '';
+  if (!cleanCode) return null;
+
+  const coupon = await Coupon.findOne({ code: cleanCode, isDeleted: false });
+  if (!coupon) return null;
+
+  if (coupon.usedBy && coupon.usedBy.some((id) => id.toString() === userId.toString())) {
+    throw new AppError('You have already used this coupon.', 400);
+  }
+
+  const query = {
+    _id: coupon._id,
+    usedBy: { $ne: userId }
+  };
+  if (coupon.usageLimit !== null && coupon.usageLimit !== undefined) {
+    query.usedCount = { $lt: coupon.usageLimit };
+  }
+
+  const updated = await Coupon.findOneAndUpdate(
+    query,
+    {
+      $inc: { usedCount: 1 },
+      $addToSet: { usedBy: userId }
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!updated) {
+    if (coupon.usedBy && coupon.usedBy.some((id) => id.toString() === userId.toString())) {
+      throw new AppError('You have already used this coupon.', 400);
+    } else {
+      throw new AppError('This coupon has reached its usage limit.', 400);
+    }
+  }
+  return updated;
 };
 
 /**

@@ -6,7 +6,7 @@ const Category = require('../models/Category');
  * Aggregates sales chart data for Admin Dashboard.
  * Filter Types: 'daily', 'weekly', 'monthly', 'yearly'
  */
-exports.getSalesChartData = async (filterType = 'monthly', customStartDate = null, customEndDate = null) => {
+exports.getSalesChartData = async (filterType = 'daily', customStartDate = null, customEndDate = null) => {
   let start = null;
   let end = null;
 

@@ -287,6 +287,7 @@
                 <th class="p-3">Color</th>
                 <th class="p-3">Fabric</th>
                 <th class="p-3">Size</th>
+                <th class="p-3 w-32">Price (₹)</th>
                 <th class="p-3 w-32">Stock</th>
                 <th class="p-3">Status</th>
                 <th class="p-3 text-center w-16">Remove</th>
@@ -294,7 +295,7 @@
             </thead>
             <tbody id="variant-rows-table-body">
               <tr>
-                <td colspan="6" class="p-6 text-center text-slate-400 italic">No variants generated yet. Select options above and click "Generate Variants".</td>
+                <td colspan="7" class="p-6 text-center text-slate-400 italic">No variants generated yet. Select options above and click "Generate Variants".</td>
               </tr>
             </tbody>
           </table>
@@ -583,6 +584,7 @@
         color: r.color || '',
         fabric: r.fabric || '',
         size: r.size || '',
+        price: r.price !== undefined ? r.price : 0,
         stock: r.stock !== undefined ? r.stock : 10
       }));
     } else if (legacyVariants.length > 0) {
@@ -596,6 +598,7 @@
             color,
             fabric,
             size: sz.size || '',
+            price: sz.price !== undefined ? sz.price : 0,
             stock: sz.stock !== undefined ? sz.stock : 10
           });
         });
@@ -845,7 +848,7 @@
     if (variantRows.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="6" class="p-6 text-center text-slate-400 italic">No variants generated yet. Select options above and click "Generate Variants".</td>
+          <td colspan="7" class="p-6 text-center text-slate-400 italic">No variants generated yet. Select options above and click "Generate Variants".</td>
         </tr>
       `;
       renderColorImagesSections();
@@ -857,6 +860,9 @@
         <td class="p-3 font-semibold text-slate-800">${row.color}</td>
         <td class="p-3 text-slate-600">${row.fabric}</td>
         <td class="p-3 text-slate-600 font-bold">${row.size}</td>
+        <td class="p-3">
+          <input type="number" step="0.01" value="${row.price !== undefined ? row.price : ''}" min="0" placeholder="Variant price" oninput="updateTableRowPrice('${row.id}', this.value)" class="w-24 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-[#7C6AD8] focus:outline-none">
+        </td>
         <td class="p-3">
           <input type="number" value="${row.stock}" min="0" oninput="updateTableRowStock('${row.id}', this.value)" class="w-24 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-[#7C6AD8] focus:outline-none text-center">
         </td>
@@ -875,6 +881,13 @@
 
     renderColorImagesSections();
     if (typeof validateVariantRowsSection === 'function') validateVariantRowsSection();
+  }
+
+  function updateTableRowPrice(id, priceVal) {
+    const row = variantRows.find(r => r.id === id);
+    if (row) {
+      row.price = Math.max(0, parseFloat(priceVal) || 0);
+    }
   }
 
   function updateTableRowStock(id, stockVal) {
@@ -1424,6 +1437,10 @@
       const sInput = document.createElement('input');
       sInput.type = 'hidden'; sInput.name = 'variantRowSize[]'; sInput.value = row.size; sInput.className = 'dynamic-variant-row-input';
       form.appendChild(sInput);
+
+      const pInput = document.createElement('input');
+      pInput.type = 'hidden'; pInput.name = 'variantRowPrice[]'; pInput.value = row.price || 0; pInput.className = 'dynamic-variant-row-input';
+      form.appendChild(pInput);
 
       const stInput = document.createElement('input');
       stInput.type = 'hidden'; stInput.name = 'variantRowStock[]'; stInput.value = row.stock; stInput.className = 'dynamic-variant-row-input';

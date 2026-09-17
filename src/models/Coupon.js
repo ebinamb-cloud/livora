@@ -52,6 +52,12 @@ const couponSchema = new mongoose.Schema(
       default: 0,
       min: 0
     },
+    usedBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      }
+    ],
     description: {
       type: String,
       default: ''

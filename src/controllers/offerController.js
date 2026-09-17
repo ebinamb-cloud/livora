@@ -109,6 +109,13 @@ exports.postAddOffer = catchAsync(async (req, res) => {
     parsedStart = new Date(startDate);
     if (isNaN(parsedStart.getTime())) {
       validationErrors.push({ path: 'startDate', msg: 'Start date must be a valid date.' });
+    } else {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startDay = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), parsedStart.getDate());
+      if (startDay < today) {
+        validationErrors.push({ path: 'startDate', msg: 'Offer Start Date cannot be a previous date.' });
+      }
     }
   }
 
@@ -127,6 +134,45 @@ exports.postAddOffer = catchAsync(async (req, res) => {
   if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
     if (parsedExpiry < parsedStart) {
       validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
+    }
+  }
+
+  // 7. Single Active Product / Category Offer Check
+  if (offerType === 'Product' && productId && productId.trim() && status !== 'inactive') {
+    const now = new Date();
+    const Offer = require('../models/Offer');
+    const existingActive = await Offer.findOne({
+      offerType: 'Product',
+      product: productId.trim(),
+      isDeleted: false,
+      isListed: true,
+      $and: [
+        { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
+      ]
+    });
+
+    if (existingActive) {
+      validationErrors.push({ path: 'productId', msg: 'An active offer already exists for this product.' });
+    }
+  }
+
+  if (offerType === 'Category' && categoryId && categoryId.trim() && status !== 'inactive') {
+    const now = new Date();
+    const Offer = require('../models/Offer');
+    const existingActive = await Offer.findOne({
+      offerType: 'Category',
+      category: categoryId.trim(),
+      isDeleted: false,
+      isListed: true,
+      $and: [
+        { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
+      ]
+    });
+
+    if (existingActive) {
+      validationErrors.push({ path: 'categoryId', msg: 'An active offer already exists for this category.' });
     }
   }
 
@@ -219,7 +265,7 @@ exports.postEditOffer = catchAsync(async (req, res) => {
     }
   }
 
-  // 5. Start Date (Required)
+  // 5. Start Date (Required & cannot be in the past)
   let parsedStart = null;
   if (!startDate || !startDate.trim()) {
     validationErrors.push({ path: 'startDate', msg: 'Start date is required.' });
@@ -227,6 +273,14 @@ exports.postEditOffer = catchAsync(async (req, res) => {
     parsedStart = new Date(startDate);
     if (isNaN(parsedStart.getTime())) {
       validationErrors.push({ path: 'startDate', msg: 'Start date must be a valid date.' });
+    } else {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const startDay = new Date(parsedStart);
+      startDay.setHours(0, 0, 0, 0);
+      if (startDay < today) {
+        validationErrors.push({ path: 'startDate', msg: 'Start date cannot be in the past.' });
+      }
     }
   }
 
@@ -245,6 +299,47 @@ exports.postEditOffer = catchAsync(async (req, res) => {
   if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
     if (parsedExpiry < parsedStart) {
       validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
+    }
+  }
+
+  // 7. Single Active Product / Category Offer Check (excluding current offer)
+  if (offerType === 'Product' && productId && productId.trim() && status !== 'inactive') {
+    const now = new Date();
+    const Offer = require('../models/Offer');
+    const existingActive = await Offer.findOne({
+      _id: { $ne: req.params.id },
+      offerType: 'Product',
+      product: productId.trim(),
+      isDeleted: false,
+      isListed: true,
+      $and: [
+        { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
+      ]
+    });
+
+    if (existingActive) {
+      validationErrors.push({ path: 'productId', msg: 'An active offer already exists for this product.' });
+    }
+  }
+
+  if (offerType === 'Category' && categoryId && categoryId.trim() && status !== 'inactive') {
+    const now = new Date();
+    const Offer = require('../models/Offer');
+    const existingActive = await Offer.findOne({
+      _id: { $ne: req.params.id },
+      offerType: 'Category',
+      category: categoryId.trim(),
+      isDeleted: false,
+      isListed: true,
+      $and: [
+        { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
+      ]
+    });
+
+    if (existingActive) {
+      validationErrors.push({ path: 'categoryId', msg: 'An active offer already exists for this category.' });
     }
   }
 
