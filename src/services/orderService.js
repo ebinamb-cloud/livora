@@ -115,6 +115,8 @@ const razorpayService = require('./razorpayService');
 const Coupon = require('../models/Coupon');
 const couponService = require('./couponService');
 
+const PendingOrder = require('../models/PendingOrder');
+
 /**
  * Create Order (supports COD, Wallet & Online Payment)
  */
@@ -228,17 +230,10 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
     initialPaymentStatus = 'Paid';
   }
 
-  // Deduct stock and clear cart ONLY for completed immediate placement (COD & Wallet)
-  if (selectedPaymentMethod !== 'Online Payment') {
-    for (const item of selectedCartItems) {
-      await deductProductVariantStock(item.product._id, item.color, item.size, item.fabric, item.quantity);
-    }
-  }
-
   const estimatedDeliveryDate = new Date();
   estimatedDeliveryDate.setDate(estimatedDeliveryDate.getDate() + 7);
 
-  const order = await Order.create({
+  const orderData = {
     orderId, user: userId, items: orderItems,
     shippingAddress: {
       fullName: address.fullName, phone: address.phone, alternatePhone: address.alternatePhone || '',
@@ -248,33 +243,44 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
     },
     subtotal, discount: productDiscount, couponCode, couponDiscount, tax, taxRate, shippingFee, totalAmount,
     paymentMethod: selectedPaymentMethod, paymentStatus: initialPaymentStatus, orderStatus: ORDER_STATUS.PENDING,
+    paymentFailedAt: initialPaymentStatus === 'Failed' ? new Date() : null,
     estimatedDeliveryDate
-  });
+  };
 
-  if (selectedPaymentMethod !== 'Online Payment') {
-    // Remove only selected items from user cart
-    cart.items = cart.items.filter((item) => item.isSelected === false);
+  // If Online Payment, create PendingOrder without creating final Order doc or deducting stock
+  if (selectedPaymentMethod === 'Online Payment') {
+    const razorpayOrder = await razorpayService.createRazorpayOrder(totalAmount, orderId);
+    orderData.razorpayOrderId = razorpayOrder.id;
+
+    const pendingOrder = await PendingOrder.create(orderData);
+
     cart.couponCode = '';
     cart.couponDiscount = 0;
     await cart.save();
 
-    if (couponCode) {
-      await couponService.consumeCoupon(couponCode, userId);
-    }
-  }
-
-  // If Online Payment, initialize Razorpay order without clearing cart or deducting stock yet
-  if (selectedPaymentMethod === 'Online Payment') {
-    const razorpayOrder = await razorpayService.createRazorpayOrder(totalAmount, order.orderId);
-    order.razorpayOrderId = razorpayOrder.id;
-    await order.save();
-
     return {
-      order,
+      order: pendingOrder,
       isRazorpay: true,
       razorpayOrder,
       keyId: razorpayService.getKeyId()
     };
+  }
+
+  // Deduct stock and clear cart ONLY for completed immediate placement (COD & Wallet)
+  for (const item of selectedCartItems) {
+    await deductProductVariantStock(item.product._id, item.color, item.size, item.fabric, item.quantity);
+  }
+
+  const order = await Order.create(orderData);
+
+  // Remove only selected items from user cart
+  cart.items = cart.items.filter((item) => item.isSelected === false);
+  cart.couponCode = '';
+  cart.couponDiscount = 0;
+  await cart.save();
+
+  if (couponCode) {
+    await couponService.consumeCoupon(couponCode, userId);
   }
 
   return { order, isRazorpay: false };
@@ -290,46 +296,88 @@ exports.verifyOnlinePayment = async (userId, { razorpay_order_id, razorpay_payme
     razorpay_signature
   });
 
-  const order = await Order.findOne({
+  let pendingOrder = await PendingOrder.findOne({
     $or: [{ razorpayOrderId: razorpay_order_id }, { orderId: razorpay_order_id }],
     user: userId
   });
 
-  if (!order) {
+  if (!pendingOrder) {
+    const existingOrder = await Order.findOne({
+      $or: [{ razorpayOrderId: razorpay_order_id }, { orderId: razorpay_order_id }],
+      user: userId
+    });
+    if (existingOrder) {
+      return { success: true, order: existingOrder };
+    }
     throw new AppError('Order not found for payment verification.', 404);
   }
 
   if (isVerified) {
-    const wasAlreadyPaid = order.paymentStatus === 'Paid';
-    order.paymentStatus = 'Paid';
-    order.razorpayPaymentId = razorpay_payment_id;
-    order.razorpaySignature = razorpay_signature;
-    await order.save();
-
-    if (!wasAlreadyPaid) {
-      for (const item of order.items) {
-        await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
-      }
-
-      const cart = await Cart.findOne({ user: userId });
-      if (cart && cart.items) {
-        cart.items = cart.items.filter((i) => i.isSelected === false);
-        cart.couponCode = '';
-        cart.couponDiscount = 0;
-        await cart.save();
-      }
-
-      if (order.couponCode) {
-        await couponService.consumeCoupon(order.couponCode, userId);
+    // Check stock for all items right before creating official Order
+    for (const item of pendingOrder.items) {
+      const p = await Product.findById(item.product);
+      if (!p) throw new AppError(`Product "${item.productName}" not found.`, 400);
+      const avail = getVariantStock(p, item);
+      if (avail < item.quantity) {
+        throw new AppError(`Insufficient stock for product "${item.productName}". Only ${avail} available.`, 400);
       }
     }
 
+    // Deduct stock now that payment is confirmed
+    for (const item of pendingOrder.items) {
+      await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
+    }
+
+    const orderData = pendingOrder.toObject();
+    delete orderData._id;
+    delete orderData.createdAt;
+    delete orderData.updatedAt;
+    orderData.paymentStatus = 'Paid';
+    orderData.razorpayPaymentId = razorpay_payment_id;
+    orderData.razorpaySignature = razorpay_signature;
+    orderData.paymentFailedAt = null;
+
+    const order = await Order.create(orderData);
+
+    const cart = await Cart.findOne({ user: userId });
+    if (cart && cart.items) {
+      cart.items = cart.items.filter((i) => i.isSelected === false);
+      cart.couponCode = '';
+      cart.couponDiscount = 0;
+      await cart.save();
+    }
+
+    if (order.couponCode) {
+      await couponService.consumeCoupon(order.couponCode, userId);
+    }
+
+    await PendingOrder.deleteOne({ _id: pendingOrder._id });
+
     return { success: true, order };
   } else {
-    order.paymentStatus = 'Failed';
-    await order.save();
+    pendingOrder.paymentStatus = 'Failed';
+    pendingOrder.paymentFailedAt = new Date();
+    await pendingOrder.save();
     throw new AppError('Payment signature verification failed. Please try again.', 400);
   }
+};
+
+/**
+ * Server-side helper to check if a failed-payment order is eligible for Retry Payment (5 min limit)
+ */
+exports.isRetryEligible = (order) => {
+  if (!order) return false;
+  if (order.paymentStatus === 'Paid') return false;
+
+  const isFailedState = order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+  if (!isFailedState) return false;
+
+  const failureTime = order.paymentFailedAt || order.createdAt;
+  if (!failureTime) return false;
+
+  const elapsedTime = Date.now() - new Date(failureTime).getTime();
+  const FIVE_MINUTES_MS = 5 * 60 * 1000;
+  return elapsedTime <= FIVE_MINUTES_MS;
 };
 
 /**
@@ -340,10 +388,14 @@ exports.processOrderRetry = async (userId, orderIdentifier, addressId, paymentMe
   if (!order) throw new AppError('Order not found.', 404);
   if (order.paymentStatus === 'Paid') throw new AppError('This order has already been paid for.', 400);
 
+  if (!exports.isRetryEligible(order)) {
+    throw new AppError('The 5-minute window for Retrying Payment has expired. Please place a new order.', 400);
+  }
+
   const address = await Address.findOne({ _id: addressId, userId });
   if (!address) throw new AppError('Selected delivery address was not found or does not belong to you.', 400);
 
-  order.shippingAddress = {
+  const updatedAddress = {
     fullName: address.fullName, phone: address.phone, alternatePhone: address.alternatePhone || '',
     house: address.house, street: address.street, landmark: address.landmark || '',
     city: address.city, district: address.district, state: address.state,
@@ -354,8 +406,6 @@ exports.processOrderRetry = async (userId, orderIdentifier, addressId, paymentMe
   if (paymentMethod === 'Wallet') selectedPaymentMethod = 'Wallet';
   else if (paymentMethod === 'Online Payment') selectedPaymentMethod = 'Online Payment';
 
-  order.paymentMethod = selectedPaymentMethod;
-
   if (selectedPaymentMethod === 'Wallet') {
     await walletService.debitWallet(
       userId,
@@ -364,10 +414,22 @@ exports.processOrderRetry = async (userId, orderIdentifier, addressId, paymentMe
       'Order Placement Payment',
       order.orderId
     );
-    order.paymentStatus = 'Paid';
+
     for (const item of order.items) {
       await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
     }
+
+    const orderData = order.toObject ? order.toObject() : { ...order };
+    delete orderData._id;
+    delete orderData.createdAt;
+    delete orderData.updatedAt;
+    orderData.shippingAddress = updatedAddress;
+    orderData.paymentMethod = 'Wallet';
+    orderData.paymentStatus = 'Paid';
+    orderData.paymentFailedAt = null;
+
+    const finalOrder = await Order.create(orderData);
+
     const cart = await Cart.findOne({ user: userId });
     if (cart && cart.items) {
       cart.items = cart.items.filter((i) => i.isSelected === false);
@@ -375,18 +437,30 @@ exports.processOrderRetry = async (userId, orderIdentifier, addressId, paymentMe
       cart.couponDiscount = 0;
       await cart.save();
     }
-    if (order.couponCode) {
-      await couponService.consumeCoupon(order.couponCode, userId);
+    if (finalOrder.couponCode) {
+      await couponService.consumeCoupon(finalOrder.couponCode, userId);
     }
-    await order.save();
-    return { order, isRazorpay: false };
+
+    await PendingOrder.deleteOne({ orderId: order.orderId });
+    return { order: finalOrder, isRazorpay: false };
   }
 
   if (selectedPaymentMethod === 'Cash on Delivery') {
-    order.paymentStatus = 'Pending';
     for (const item of order.items) {
       await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
     }
+
+    const orderData = order.toObject ? order.toObject() : { ...order };
+    delete orderData._id;
+    delete orderData.createdAt;
+    delete orderData.updatedAt;
+    orderData.shippingAddress = updatedAddress;
+    orderData.paymentMethod = 'Cash on Delivery';
+    orderData.paymentStatus = 'Pending';
+    orderData.paymentFailedAt = null;
+
+    const finalOrder = await Order.create(orderData);
+
     const cart = await Cart.findOne({ user: userId });
     if (cart && cart.items) {
       cart.items = cart.items.filter((i) => i.isSelected === false);
@@ -394,16 +468,19 @@ exports.processOrderRetry = async (userId, orderIdentifier, addressId, paymentMe
       cart.couponDiscount = 0;
       await cart.save();
     }
-    if (order.couponCode) {
-      await couponService.consumeCoupon(order.couponCode, userId);
+    if (finalOrder.couponCode) {
+      await couponService.consumeCoupon(finalOrder.couponCode, userId);
     }
-    await order.save();
-    return { order, isRazorpay: false };
+
+    await PendingOrder.deleteOne({ orderId: order.orderId });
+    return { order: finalOrder, isRazorpay: false };
   }
 
   if (selectedPaymentMethod === 'Online Payment') {
     const razorpayOrder = await razorpayService.createRazorpayOrder(order.totalAmount, order.orderId);
     order.razorpayOrderId = razorpayOrder.id;
+    order.paymentMethod = 'Online Payment';
+    order.shippingAddress = updatedAddress;
     await order.save();
     return {
       order,
@@ -427,7 +504,10 @@ exports.retryRazorpayPayment = async (userId, orderIdentifier) => {
     throw new AppError('This order has already been paid for.', 400);
   }
 
-  // Create new Razorpay Order attempt for existing order
+  if (!exports.isRetryEligible(order)) {
+    throw new AppError('The 5-minute window for Retrying Payment has expired. Please place a new order.', 400);
+  }
+
   const razorpayOrder = await razorpayService.createRazorpayOrder(order.totalAmount, order.orderId);
   order.razorpayOrderId = razorpayOrder.id;
   order.paymentMethod = 'Online Payment';
@@ -444,7 +524,7 @@ exports.retryRazorpayPayment = async (userId, orderIdentifier) => {
  * Get user orders
  */
 exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest', page = 1, limit = 5) => {
-  const query = { user: userId };
+  const query = { user: userId, paymentStatus: { $ne: 'Failed' } };
   if (searchQuery?.trim()) query.orderId = { $regex: searchQuery.trim(), $options: 'i' };
 
   const SORT_MAP = {
@@ -454,20 +534,32 @@ exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest', page =
 
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const limitNum = Math.max(1, parseInt(limit, 10) || 5);
-  const skip = (pageNum - 1) * limitNum;
 
-  const [orders, totalCount] = await Promise.all([
-    Order.find(query)
-      .sort(SORT_MAP[sort] || SORT_MAP.newest)
-      .skip(skip)
-      .limit(limitNum),
-    Order.countDocuments(query)
+  const pendingQuery = { user: userId };
+  if (searchQuery?.trim()) pendingQuery.orderId = { $regex: searchQuery.trim(), $options: 'i' };
+
+  let [orders, pendingOrders] = await Promise.all([
+    Order.find(query).sort(SORT_MAP[sort] || SORT_MAP.newest),
+    PendingOrder.find(pendingQuery).sort(SORT_MAP[sort] || SORT_MAP.newest)
   ]);
 
+  const validPending = pendingOrders.filter((p) => exports.isRetryEligible(p));
+  const allOrders = [...validPending, ...orders];
+
+  allOrders.sort((a, b) => {
+    if (sort === 'oldest') return new Date(a.createdAt) - new Date(b.createdAt);
+    if (sort === 'amount_asc') return a.totalAmount - b.totalAmount;
+    if (sort === 'amount_desc') return b.totalAmount - a.totalAmount;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+
+  const totalCount = allOrders.length;
   const totalPages = Math.ceil(totalCount / limitNum) || 1;
+  const skip = (pageNum - 1) * limitNum;
+  const paginatedOrders = allOrders.slice(skip, skip + limitNum);
 
   return {
-    orders,
+    orders: paginatedOrders,
     currentPage: pageNum,
     totalPages,
     totalCount,
@@ -483,7 +575,10 @@ exports.getOrderById = async (identifier, userId) => {
   if (mongoose.Types.ObjectId.isValid(identifier)) query.$or = [{ _id: identifier }, { orderId: identifier }];
   else query.orderId = identifier;
 
-  const order = await Order.findOne(query);
+  let order = await Order.findOne(query);
+  if (!order) {
+    order = await PendingOrder.findOne(query);
+  }
   if (!order) throw new AppError('Order not found or access denied.', 404);
   return order;
 };
@@ -505,6 +600,9 @@ function setRequest(item, field, reasonOption, customReason) {
  */
 exports.cancelOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '') => {
   const order = await exports.getOrderById(identifier, userId);
+  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+    throw new AppError('Cancellation is not available for failed-payment orders.', 400);
+  }
   const item = order.items.id(itemId);
   if (!item) throw new AppError('Item not found in this order.', 404);
   if (item.status !== ORDER_STATUS.PENDING) throw new AppError(`Item cannot be cancelled because it is currently "${item.status}".`, 400);
@@ -517,6 +615,9 @@ exports.cancelOrderItem = async (identifier, itemId, userId, reasonOption, custo
 
 exports.cancelOrder = async (identifier, userId, reasonOption, customReason = '') => {
   const order = await exports.getOrderById(identifier, userId);
+  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+    throw new AppError('Cancellation is not available for failed-payment orders.', 400);
+  }
   const activeItems = order.items.filter((i) => i.status !== ORDER_STATUS.CANCELLED);
 
   if (!activeItems.length) throw new AppError('This order has already been cancelled.', 400);
@@ -536,6 +637,9 @@ exports.cancelOrder = async (identifier, userId, reasonOption, customReason = ''
  */
 exports.returnOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '') => {
   const order = await exports.getOrderById(identifier, userId);
+  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+    throw new AppError('Return requests are not available for failed-payment orders.', 400);
+  }
   const item = order.items.id(itemId);
   if (!item) throw new AppError('Item not found in this order.', 400);
   if (item.status !== ORDER_STATUS.DELIVERED) throw new AppError('Return requests are allowed only for delivered items.', 400);
@@ -548,6 +652,9 @@ exports.returnOrderItem = async (identifier, itemId, userId, reasonOption, custo
 
 exports.returnOrder = async (identifier, userId, reasonOption, customReason = '') => {
   const order = await exports.getOrderById(identifier, userId);
+  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+    throw new AppError('Return requests are not available for failed-payment orders.', 400);
+  }
   const activeItems = order.items.filter((i) => i.status !== ORDER_STATUS.CANCELLED && i.status !== ORDER_STATUS.REFUND_PROCESSED);
 
   if (!activeItems.length) throw new AppError('No eligible items found in this order to return.', 400);
@@ -559,7 +666,7 @@ exports.returnOrder = async (identifier, userId, reasonOption, customReason = ''
     if (!item.returnRequest?.requested) setRequest(item, 'returnRequest', reasonOption, customReason);
   });
   await order.save();
-  return order;                                                                       
+  return order;
 };
 
 /**

@@ -234,6 +234,10 @@ const orderSchema = new mongoose.Schema(
       enum: ['Pending', 'Paid', 'Failed', 'Refunded'],
       default: 'Pending'
     },
+    paymentFailedAt: {
+      type: Date,
+      default: null
+    },
     razorpayOrderId: {
       type: String,
       default: null

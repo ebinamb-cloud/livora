@@ -149,14 +149,18 @@
                   <div>
                     <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Status</span>
                     <% 
+                      let displayOrderStatus = order.orderStatus;
                       let statusBg = 'bg-blue-100 text-blue-700';
-                      if (order.orderStatus === 'Delivered') statusBg = 'bg-emerald-100 text-emerald-700';
+                      if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+                        displayOrderStatus = 'Payment Failed';
+                        statusBg = 'bg-rose-100 text-rose-700';
+                      } else if (order.orderStatus === 'Delivered') statusBg = 'bg-emerald-100 text-emerald-700';
                       else if (order.orderStatus === 'Cancelled') statusBg = 'bg-rose-100 text-rose-700';
                       else if (order.orderStatus === 'Return Requested' || order.orderStatus === 'Returned') statusBg = 'bg-amber-100 text-amber-700';
                       else if (order.orderStatus === 'Shipped') statusBg = 'bg-purple-100 text-purple-700';
                     %>
                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold <%= statusBg %>">
-                      <%= order.orderStatus %>
+                      <%= displayOrderStatus %>
                     </span>
                   </div>
                 </div>
@@ -173,7 +177,8 @@
                             <% const vStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / '); %>
                             <%= vStr ? vStr : 'Standard' %> • Qty: <%= item.quantity %>
                           </p>
-                          <span class="text-[10px] font-semibold text-slate-400">Status: <%= item.status %></span>
+                          <% const isFailedPayment = order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment'); %>
+                          <span class="text-[10px] font-semibold <%= isFailedPayment ? 'text-rose-600 font-bold' : 'text-slate-400' %>">Status: <%= isFailedPayment ? 'Payment Failed' : item.status %></span>
                         </div>
                       </div>
                       <div class="text-right flex-shrink-0">
@@ -191,7 +196,7 @@
                     <span class="text-[11px] text-slate-400 block mt-0.5 font-medium">Return Period: 7 days from delivery</span>
                   </div>
                   <div class="flex items-center gap-3">
-                    <% if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) { %>
+                    <% if (order.isRetryAvailable && (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment'))) { %>
                       <a href="/checkout?retryOrderId=<%= order.orderId %>"
                         class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

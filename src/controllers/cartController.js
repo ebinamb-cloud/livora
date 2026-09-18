@@ -160,9 +160,16 @@ exports.getCart = async (req, res) => {
       }
     });
 
+    if (cart.couponCode) {
+      cart.couponCode = '';
+      cart.couponDiscount = 0;
+      cartModified = true;
+    }
+
     if (cartModified) {
       await cart.save();
     }
+    delete req.session.appliedCouponInSession;
 
     const totals = calculateCartTotals(cart.items);
 

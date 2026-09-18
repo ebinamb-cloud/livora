@@ -394,12 +394,23 @@ exports.getResetPassword = async (req, res) => {
       return res.redirect('/forgot-password');
     }
 
+    const errors     = req.session.validationErrors || [];
+    const oldInput   = req.session.oldInput || {};
+    const success_msg = req.session.success_msg || res.locals.success_msg || null;
+    const error_msg   = req.session.error_msg   || res.locals.error_msg   || null;
+
+    delete req.session.validationErrors;
+    delete req.session.oldInput;
+    delete req.session.success_msg;
+    delete req.session.error_msg;
+
     res.render('user/reset-password', {
       title: 'Reset Password - Livora',
       token,
-      errors: [],
-      success_msg: null,
-      error_msg: null,
+      errors,
+      oldInput,
+      success_msg,
+      error_msg,
       hideHeaderFooter: true
     });
   } catch (error) {
@@ -409,7 +420,7 @@ exports.getResetPassword = async (req, res) => {
 };
 
 exports.postResetPassword = catchAsync(async (req, res, next) => {
-  const { token, password } = req.body;
+  const { token, password, confirmPassword } = req.body;
 
   const User = require('../models/User');
   const user = await User.findOne({ otp: token, otpExpiry: { $gt: new Date() } });
@@ -419,6 +430,7 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
       title: 'Reset Password - Livora',
       token,
       errors: [],
+      oldInput: { password, confirmPassword },
       error_msg: 'Reset token is invalid or has expired.',
       success_msg: null,
       hideHeaderFooter: true
@@ -434,6 +446,7 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
 
     delete req.session.error_msg;
     delete req.session.validationErrors;
+    delete req.session.oldInput;
     req.session.success_msg = 'Password changed successfully. Please login to continue.';
     return req.session.save((err) => {
       if (err) return next(err);
@@ -444,8 +457,9 @@ exports.postResetPassword = catchAsync(async (req, res, next) => {
       return res.render('user/reset-password', {
         title: 'Reset Password - Livora',
         token,
-        errors: [],
-        error_msg: error.message,
+        errors: [{ path: 'password', msg: error.message }],
+        oldInput: { password, confirmPassword },
+        error_msg: null,
         success_msg: null,
         hideHeaderFooter: true
       });

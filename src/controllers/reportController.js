@@ -3,12 +3,13 @@ const catchAsync = require('../utils/catchAsync');
 
 exports.getSalesReport = catchAsync(async (req, res) => {
   const filterType = req.query.filterType || 'daily';
-  const startDate = req.query.startDate || null;
-  const endDate = req.query.endDate || null;
+  const startDate = req.query.startDate || req.query.fromDate || null;
+  const endDate = req.query.endDate || req.query.toDate || null;
   const page = parseInt(req.query.page, 10) || 1;
 
   try {
-    const reportData = await reportService.getSalesReportData({ filterType, startDate, endDate, page, limit: 10 });
+    const limit = parseInt(req.query.limit, 10) || 5;
+    const reportData = await reportService.getSalesReportData({ filterType, startDate, endDate, page, limit });
 
     const success_msg = req.session.success_msg || null;
     delete req.session.success_msg;
@@ -21,6 +22,8 @@ exports.getSalesReport = catchAsync(async (req, res) => {
       filterType: reportData.filterType,
       startDate: reportData.startDate,
       endDate: reportData.endDate,
+      fromDate: req.query.fromDate || '',
+      toDate: req.query.toDate || '',
       currentPage: reportData.currentPage,
       totalPages: reportData.totalPages,
       totalCount: reportData.totalCount,

@@ -40,7 +40,8 @@ exports.getSalesChartData = async (filterType = 'daily', customStartDate = null,
       {
         $match: {
           createdAt: { $gte: start, $lte: end },
-          orderStatus: { $ne: 'Cancelled' }
+          orderStatus: { $ne: 'Cancelled' },
+          paymentStatus: { $ne: 'Failed' }
         }
       },
       {
@@ -88,7 +89,8 @@ exports.getSalesChartData = async (filterType = 'daily', customStartDate = null,
       {
         $match: {
           createdAt: { $gte: start, $lte: end },
-          orderStatus: { $ne: 'Cancelled' }
+          orderStatus: { $ne: 'Cancelled' },
+          paymentStatus: { $ne: 'Failed' }
         }
       },
       {
@@ -141,7 +143,8 @@ exports.getSalesChartData = async (filterType = 'daily', customStartDate = null,
       {
         $match: {
           createdAt: { $gte: start, $lte: end },
-          orderStatus: { $ne: 'Cancelled' }
+          orderStatus: { $ne: 'Cancelled' },
+          paymentStatus: { $ne: 'Failed' }
         }
       },
       {
@@ -180,7 +183,8 @@ exports.getSalesChartData = async (filterType = 'daily', customStartDate = null,
     {
       $match: {
         createdAt: { $gte: start, $lte: end },
-        orderStatus: { $ne: 'Cancelled' }
+        orderStatus: { $ne: 'Cancelled' },
+        paymentStatus: { $ne: 'Failed' }
       }
     },
     {
@@ -217,7 +221,7 @@ exports.getSalesChartData = async (filterType = 'daily', customStartDate = null,
  */
 exports.getTopBestSellingProducts = async (limit = 10) => {
   const topProducts = await Order.aggregate([
-    { $match: { orderStatus: { $ne: 'Cancelled' } } },
+    { $match: { orderStatus: { $ne: 'Cancelled' }, paymentStatus: { $ne: 'Failed' } } },
     { $unwind: '$items' },
     { $match: { 'items.status': { $ne: 'Cancelled' } } },
     {
@@ -259,7 +263,7 @@ exports.getTopBestSellingProducts = async (limit = 10) => {
  */
 exports.getTopBestSellingCategories = async (limit = 10) => {
   const topCategories = await Order.aggregate([
-    { $match: { orderStatus: { $ne: 'Cancelled' } } },
+    { $match: { orderStatus: { $ne: 'Cancelled' }, paymentStatus: { $ne: 'Failed' } } },
     { $unwind: '$items' },
     { $match: { 'items.status': { $ne: 'Cancelled' } } },
     {

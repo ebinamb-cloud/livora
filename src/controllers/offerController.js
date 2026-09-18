@@ -138,7 +138,7 @@ exports.postAddOffer = catchAsync(async (req, res) => {
   }
 
   // 7. Single Active Product / Category Offer Check
-  if (offerType === 'Product' && productId && productId.trim() && status !== 'inactive') {
+  if (offerType === 'Product' && productId && productId.trim()) {
     const now = new Date();
     const Offer = require('../models/Offer');
     const existingActive = await Offer.findOne({
@@ -153,11 +153,11 @@ exports.postAddOffer = catchAsync(async (req, res) => {
     });
 
     if (existingActive) {
-      validationErrors.push({ path: 'productId', msg: 'An active offer already exists for this product.' });
+      validationErrors.push({ path: 'productId', msg: 'Product already has an existing offer.' });
     }
   }
 
-  if (offerType === 'Category' && categoryId && categoryId.trim() && status !== 'inactive') {
+  if (offerType === 'Category' && categoryId && categoryId.trim()) {
     const now = new Date();
     const Offer = require('../models/Offer');
     const existingActive = await Offer.findOne({
@@ -172,14 +172,22 @@ exports.postAddOffer = catchAsync(async (req, res) => {
     });
 
     if (existingActive) {
-      validationErrors.push({ path: 'categoryId', msg: 'An active offer already exists for this category.' });
+      validationErrors.push({ path: 'categoryId', msg: 'Category already has an existing offer.' });
     }
   }
 
   if (validationErrors.length > 0) {
-    req.session.oldInput = req.body;
-    req.session.validationErrors = validationErrors;
-    return res.redirect('/admin/offers/add');
+    const products = await Product.find({ isDeleted: false }).sort({ name: 1 });
+    const categories = await Category.find({ isDeleted: false }).sort({ name: 1 });
+    return res.render('admin/offers/add', {
+      title: 'Add New Offer - Livora Admin',
+      products,
+      categories,
+      oldInput: req.body,
+      validationErrors,
+      layout: 'layouts/admin-layout',
+      path: '/admin/offers'
+    });
   }
 
   try {
@@ -188,9 +196,26 @@ exports.postAddOffer = catchAsync(async (req, res) => {
     res.redirect('/admin/offers');
   } catch (err) {
     console.error('Error creating offer:', err);
-    req.session.oldInput = req.body;
-    req.session.validationErrors = [{ path: 'title', msg: err.message || 'Failed to create offer.' }];
-    res.redirect('/admin/offers/add');
+    let errPath = 'title';
+    let errMsg = err.message || 'Failed to create offer.';
+    if (errMsg.toLowerCase().includes('product')) {
+      errPath = 'productId';
+      errMsg = 'Product already has an existing offer.';
+    } else if (errMsg.toLowerCase().includes('category')) {
+      errPath = 'categoryId';
+      errMsg = 'Category already has an existing offer.';
+    }
+    const products = await Product.find({ isDeleted: false }).sort({ name: 1 });
+    const categories = await Category.find({ isDeleted: false }).sort({ name: 1 });
+    return res.render('admin/offers/add', {
+      title: 'Add New Offer - Livora Admin',
+      products,
+      categories,
+      oldInput: req.body,
+      validationErrors: [{ path: errPath, msg: errMsg }],
+      layout: 'layouts/admin-layout',
+      path: '/admin/offers'
+    });
   }
 });
 
@@ -303,7 +328,7 @@ exports.postEditOffer = catchAsync(async (req, res) => {
   }
 
   // 7. Single Active Product / Category Offer Check (excluding current offer)
-  if (offerType === 'Product' && productId && productId.trim() && status !== 'inactive') {
+  if (offerType === 'Product' && productId && productId.trim()) {
     const now = new Date();
     const Offer = require('../models/Offer');
     const existingActive = await Offer.findOne({
@@ -319,11 +344,11 @@ exports.postEditOffer = catchAsync(async (req, res) => {
     });
 
     if (existingActive) {
-      validationErrors.push({ path: 'productId', msg: 'An active offer already exists for this product.' });
+      validationErrors.push({ path: 'productId', msg: 'Product already has an existing offer.' });
     }
   }
 
-  if (offerType === 'Category' && categoryId && categoryId.trim() && status !== 'inactive') {
+  if (offerType === 'Category' && categoryId && categoryId.trim()) {
     const now = new Date();
     const Offer = require('../models/Offer');
     const existingActive = await Offer.findOne({
@@ -339,14 +364,24 @@ exports.postEditOffer = catchAsync(async (req, res) => {
     });
 
     if (existingActive) {
-      validationErrors.push({ path: 'categoryId', msg: 'An active offer already exists for this category.' });
+      validationErrors.push({ path: 'categoryId', msg: 'Category already has an existing offer.' });
     }
   }
 
   if (validationErrors.length > 0) {
-    req.session.oldInput = req.body;
-    req.session.validationErrors = validationErrors;
-    return res.redirect(`/admin/offers/edit/${req.params.id}`);
+    const offer = await offerService.getOfferById(req.params.id);
+    const products = await Product.find({ isDeleted: false }).sort({ name: 1 });
+    const categories = await Category.find({ isDeleted: false }).sort({ name: 1 });
+    return res.render('admin/offers/edit', {
+      title: 'Edit Offer - Livora Admin',
+      offer: offer || { _id: req.params.id },
+      products,
+      categories,
+      oldInput: req.body,
+      validationErrors,
+      layout: 'layouts/admin-layout',
+      path: '/admin/offers'
+    });
   }
 
   try {
@@ -355,9 +390,28 @@ exports.postEditOffer = catchAsync(async (req, res) => {
     res.redirect('/admin/offers');
   } catch (err) {
     console.error('Error updating offer:', err);
-    req.session.oldInput = req.body;
-    req.session.validationErrors = [{ path: 'title', msg: err.message || 'Failed to update offer.' }];
-    res.redirect(`/admin/offers/edit/${req.params.id}`);
+    let errPath = 'title';
+    let errMsg = err.message || 'Failed to update offer.';
+    if (errMsg.toLowerCase().includes('product')) {
+      errPath = 'productId';
+      errMsg = 'Product already has an existing offer.';
+    } else if (errMsg.toLowerCase().includes('category')) {
+      errPath = 'categoryId';
+      errMsg = 'Category already has an existing offer.';
+    }
+    const offer = await offerService.getOfferById(req.params.id);
+    const products = await Product.find({ isDeleted: false }).sort({ name: 1 });
+    const categories = await Category.find({ isDeleted: false }).sort({ name: 1 });
+    return res.render('admin/offers/edit', {
+      title: 'Edit Offer - Livora Admin',
+      offer: offer || { _id: req.params.id },
+      products,
+      categories,
+      oldInput: req.body,
+      validationErrors: [{ path: errPath, msg: errMsg }],
+      layout: 'layouts/admin-layout',
+      path: '/admin/offers'
+    });
   }
 });
 

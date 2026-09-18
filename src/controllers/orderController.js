@@ -1,6 +1,7 @@
 const orderService = require('../services/orderService');
 const catchAsync = require('../utils/catchAsync');
 const { CANCELLATION_REASONS, RETURN_REASONS } = require('../constants/orderStatus');
+const Razorpay = require('razorpay');
 
 exports.getOrders = catchAsync(async (req, res, next) => {
   const searchQuery = req.query.search || req.query.q || '';
@@ -9,6 +10,12 @@ exports.getOrders = catchAsync(async (req, res, next) => {
 
   const { orders, currentPage, totalPages, totalCount } = await orderService.getUserOrders(req.user._id, searchQuery, sort, page, 5);
 
+  const formattedOrders = (orders || []).map((o) => {
+    const obj = o.toObject ? o.toObject() : { ...o };
+    obj.isRetryAvailable = orderService.isRetryEligible(o);
+    return obj;
+  });
+
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
   const error_msg = req.session.error_msg || null;
@@ -16,7 +23,7 @@ exports.getOrders = catchAsync(async (req, res, next) => {
 
   res.render('user/orders/list', {
     title: 'My Orders - Livora',
-    orders,
+    orders: formattedOrders,
     searchQuery,
     sort,
     currentPage,
@@ -30,6 +37,9 @@ exports.getOrders = catchAsync(async (req, res, next) => {
 exports.getOrderDetails = catchAsync(async (req, res, next) => {
   const orderId = req.params.id;
   const order = await orderService.getOrderById(orderId, req.user._id);
+
+  const orderObj = order.toObject ? order.toObject() : { ...order };
+  orderObj.isRetryAvailable = orderService.isRetryEligible(order);
 
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
@@ -49,8 +59,8 @@ exports.getOrderDetails = catchAsync(async (req, res, next) => {
   delete req.session.activeItemId;
 
   res.render('user/orders/detail', {
-    title: `Order #${order.orderId} - Livora`,
-    order,
+    title: `Order #${orderObj.orderId} - Livora`,
+    order: orderObj,
     cancellationReasons: CANCELLATION_REASONS,
     returnReasons: RETURN_REASONS,
     oldInput,
@@ -205,5 +215,4 @@ exports.downloadInvoice = catchAsync(async (req, res, next) => {
   );
 
   orderService.generateInvoicePdf(order, res);
-});
- 
+}); 

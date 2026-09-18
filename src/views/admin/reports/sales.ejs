@@ -26,13 +26,13 @@
   </div>
 
   <!-- Success & Error Alerts -->
-  <% if (success_msg) { %>
+  <% if (typeof success_msg !== 'undefined' && success_msg) { %>
     <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
       <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
       <span><%= success_msg %></span>
     </div>
   <% } %>
-  <% if (error_msg) { %>
+  <% if (typeof error_msg !== 'undefined' && error_msg) { %>
     <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm font-medium flex items-center gap-3">
       <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       <span><%= error_msg %></span>
@@ -67,152 +67,306 @@
     </div>
 
     <!-- Metrics Cards Grid -->
-    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 pt-2">
-      <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 pt-2">
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 min-w-0 flex flex-col justify-between space-y-1">
         <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">Total Orders</span>
-        <span class="text-xl font-bold text-slate-900"><%= reportData.salesCount %></span>
+        <span class="text-base sm:text-lg font-bold text-slate-900 break-words leading-tight"><%= reportData.totalOrdersCount || reportData.salesCount %></span>
       </div>
 
-      <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1">
+      <div class="bg-emerald-50/60 rounded-xl p-3 border border-emerald-200/80 min-w-0 flex flex-col justify-between space-y-1">
+        <span class="text-[11px] text-emerald-700 font-bold uppercase tracking-wider block">Completed</span>
+        <span class="text-base sm:text-lg font-bold text-emerald-700 break-words leading-tight"><%= reportData.completedCount || 0 %></span>
+      </div>
+
+      <div class="bg-rose-50/60 rounded-xl p-3 border border-rose-200/80 min-w-0 flex flex-col justify-between space-y-1">
+        <span class="text-[11px] text-rose-700 font-bold uppercase tracking-wider block">Cancelled</span>
+        <div>
+          <span class="text-base sm:text-lg font-bold text-rose-700 break-words leading-tight"><%= reportData.cancelledCount || 0 %></span>
+          <span class="block text-[10px] text-rose-600 font-medium">Refund: ₹<%= (reportData.cancelledAmount || 0).toLocaleString('en-IN') %></span>
+        </div>
+      </div>
+
+      <div class="bg-amber-50/60 rounded-xl p-3 border border-amber-200/80 min-w-0 flex flex-col justify-between space-y-1">
+        <span class="text-[11px] text-amber-700 font-bold uppercase tracking-wider block">Returned</span>
+        <div>
+          <span class="text-base sm:text-lg font-bold text-amber-700 break-words leading-tight"><%= reportData.returnedCount || 0 %></span>
+          <span class="block text-[10px] text-amber-600 font-medium">Refund: ₹<%= (reportData.returnedAmount || 0).toLocaleString('en-IN') %></span>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 min-w-0 flex flex-col justify-between space-y-1">
         <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">Gross Sales</span>
-        <span class="text-xl font-bold text-slate-900">₹<%= reportData.orderAmount.toLocaleString('en-IN') %></span>
+        <span class="text-base sm:text-lg font-bold text-slate-900 break-words leading-tight">₹<%= (reportData.orderAmount || 0).toLocaleString('en-IN') %></span>
       </div>
 
-      <div class="bg-emerald-50/60 rounded-xl p-3.5 border border-emerald-100 space-y-1">
+      <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/80 min-w-0 flex flex-col justify-between space-y-1">
         <span class="text-[11px] text-emerald-700 font-bold uppercase tracking-wider block">Offer Discounts</span>
-        <span class="text-xl font-bold text-emerald-600">₹<%= reportData.productDiscount.toLocaleString('en-IN') %></span>
+        <span class="text-base sm:text-lg font-bold text-emerald-600 break-words leading-tight">₹<%= (reportData.productDiscount || 0).toLocaleString('en-IN') %></span>
       </div>
 
-      <div class="bg-amber-50/60 rounded-xl p-3.5 border border-amber-100 space-y-1">
+      <div class="bg-amber-50/70 rounded-xl p-3 border border-amber-200/80 min-w-0 flex flex-col justify-between space-y-1">
         <span class="text-[11px] text-amber-700 font-bold uppercase tracking-wider block">Coupon Discounts</span>
-        <span class="text-xl font-bold text-amber-600">₹<%= reportData.couponDiscount.toLocaleString('en-IN') %></span>
+        <span class="text-base sm:text-lg font-bold text-amber-600 break-words leading-tight">₹<%= (reportData.couponDiscount || 0).toLocaleString('en-IN') %></span>
       </div>
 
-      <div class="bg-blue-50/60 rounded-xl p-3.5 border border-blue-100 space-y-1">
-        <span class="text-[11px] text-blue-700 font-bold uppercase tracking-wider block">GST Collected</span>
-        <span class="text-xl font-bold text-blue-600">₹<%= (reportData.gstCollected || 0).toLocaleString('en-IN') %></span>
-      </div>
-
-      <div class="bg-purple-50/60 rounded-xl p-3.5 border border-purple-100 space-y-1">
-        <span class="text-[11px] text-purple-700 font-bold uppercase tracking-wider block">Shipping Fee</span>
-        <span class="text-xl font-bold text-purple-600">₹<%= (reportData.shippingCollected || 0).toLocaleString('en-IN') %></span>
-      </div>
-
-      <div class="bg-indigo-50 rounded-xl p-3.5 border border-indigo-100 space-y-1 col-span-2 md:col-span-1">
+      <div class="bg-indigo-50 rounded-xl p-3 border border-indigo-200 min-w-0 flex flex-col justify-between space-y-1">
         <span class="text-[11px] text-indigo-700 font-bold uppercase tracking-wider block">Net Sales (Paid)</span>
-        <span class="text-xl font-extrabold text-[#7C6AD8]">₹<%= reportData.netSales.toLocaleString('en-IN') %></span>
+        <span class="text-base sm:text-lg font-extrabold text-[#7C6AD8] break-words leading-tight">₹<%= (reportData.netSales || 0).toLocaleString('en-IN') %></span>
       </div>
     </div>
   </div>
 
-  <!-- Detailed Orders Table -->
-  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
-    <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Completed Orders & Price Breakdown</h2>
-
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm text-slate-600">
-        <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500 border-b border-slate-200">
-          <tr>
-            <th class="px-4 py-3">Order ID & Date</th>
-            <th class="px-4 py-3">Customer</th>
-            <th class="px-4 py-3">Product / Variant</th>
-            <th class="px-4 py-3 text-center">Qty</th>
-            <th class="px-4 py-3 text-right">Original Price</th>
-            <th class="px-4 py-3 text-right">Offer Discount</th>
-            <th class="px-4 py-3 text-right">Coupon Share</th>
-            <th class="px-4 py-3 text-right">GST (18%)</th>
-            <th class="px-4 py-3 text-right">Final Amount Paid</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-200">
-          <% if (reportData.orders && reportData.orders.length > 0) { %>
-            <% reportData.orders.forEach(ord => { %>
-              <tr class="bg-slate-50/80 border-t-2 border-slate-200 font-semibold text-xs text-slate-900">
-                <td class="px-4 py-2.5 font-mono">
-                  <a href="/admin/orders/<%= ord.orderId %>" class="text-[#7C6AD8] hover:underline font-bold">
-                    <%= ord.orderId %>
-                  </a>
-                  <span class="block text-[10px] text-slate-400 font-normal"><%= new Date(ord.createdAt).toLocaleDateString('en-IN') %></span>
-                </td>
-                <td class="px-4 py-2.5">
-                  <%= ord.user ? ord.user.name : (ord.shippingAddress?.fullName || 'Guest') %>
-                  <span class="block text-[10px] text-slate-400 font-normal">Method: <%= ord.paymentMethod %></span>
-                </td>
-                <td colspan="3" class="px-4 py-2.5 text-slate-700 text-[11px]">
-                  Subtotal: ₹<%= ord.subtotal.toLocaleString('en-IN') %> | Shipping: ₹<%= (ord.shippingFee || 0).toLocaleString('en-IN') %>
-                </td>
-                <td class="px-4 py-2.5 text-right text-emerald-600">
-                  -₹<%= (ord.discount || 0).toLocaleString('en-IN') %>
-                </td>
-                <td class="px-4 py-2.5 text-right text-amber-600">
-                  <%= ord.couponCode ? ord.couponCode + ' (-₹' + ord.couponDiscount.toLocaleString('en-IN') + ')' : '-₹0' %>
-                </td>
-                <td class="px-4 py-2.5 text-right text-slate-700">
-                  ₹<%= (ord.tax || 0).toLocaleString('en-IN') %>
-                </td>
-                <td class="px-4 py-2.5 text-right font-bold text-slate-900 text-sm">
-                  ₹<%= ord.totalAmount.toLocaleString('en-IN') %>
-                </td>
-              </tr>
-              <% (ord.items || []).forEach(item => { %>
-                <tr class="hover:bg-slate-50/40 text-xs">
-                  <td></td>
-                  <td></td>
-                  <td class="px-4 py-2 font-medium text-slate-800">
-                    <%= item.productName %>
-                    <% const vStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / '); %>
-                    <% if (vStr) { %>
-                      <span class="inline-block ml-1 text-[11px] text-slate-400 font-normal">(<%= vStr %>)</span>
-                    <% } %>
-                  </td>
-                  <td class="px-4 py-2 text-center text-slate-600"><%= item.quantity %></td>
-                  <td class="px-4 py-2 text-right text-slate-700">
-                    <% const origP = item.originalPrice || item.price || 0; %>
-                    <% const varP = item.variantPrice || item.price || 0; %>
-                    ₹<%= varP.toLocaleString('en-IN') %>
-                    <% if (origP !== varP) { %>
-                      <span class="block text-[10px] text-slate-400 line-through">₹<%= origP.toLocaleString('en-IN') %></span>
-                    <% } %>
-                  </td>
-                  <td class="px-4 py-2 text-right text-emerald-600">
-                    <% const appOff = item.appliedOfferDiscount || (varP - item.offerPrice) || 0; %>
-                    -₹<%= appOff.toLocaleString('en-IN') %>
-                  </td>
-                  <td class="px-4 py-2 text-right text-amber-600 text-[11px]">
-                    <% const itemCouponShare = ord.couponDiscount ? Math.round(ord.couponDiscount * ((item.itemTotal || 0) / (ord.subtotal || 1))) : 0; %>
-                    -₹<%= itemCouponShare.toLocaleString('en-IN') %>
-                  </td>
-                  <td class="px-4 py-2 text-right text-slate-400 text-[11px]">-</td>
-                  <td class="px-4 py-2 text-right font-semibold text-slate-800">
-                    ₹<%= (item.itemTotal || 0).toLocaleString('en-IN') %>
-                  </td>
-                </tr>
-              <% }); %>
-            <% }); %>
-          <% } else { %>
-            <tr>
-              <td colspan="9" class="px-4 py-8 text-center text-slate-400 italic">No eligible sales found for the selected period.</td>
-            </tr>
-          <% } %>
-        </tbody>
-      </table>
+  <!-- Detailed Orders & Price Breakdown Section -->
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h2 class="text-lg font-bold text-slate-900">Orders & Price Breakdown</h2>
+      <span class="text-xs font-semibold text-slate-500">Order-based Breakdown</span>
     </div>
+
+    <% if (reportData.orders && reportData.orders.length > 0) { %>
+      <div class="space-y-8">
+        <% reportData.orders.forEach((ord) => { %>
+          <% 
+            const stLower = (ord.orderStatus || '').toLowerCase();
+            const retStatuses = ['return approved', 'pickup initiated', 'picked up', 'refund processed'];
+            const isCancelledOrReturned = stLower === 'cancelled' || retStatuses.some((s) => s === stLower) || ord.paymentStatus === 'Refunded';
+
+            let refundAmt = 0;
+            if (isCancelledOrReturned) {
+              const itemRefundSum = (ord.items || []).reduce((sum, item) => sum + (item.refundAmount || 0), 0);
+              refundAmt = itemRefundSum > 0 ? itemRefundSum : (ord.totalAmount || 0);
+            }
+          %>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-0">
+            
+            <!-- Order Meta Header -->
+            <div class="bg-slate-50/90 px-6 py-4 border-b border-slate-200">
+              <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 sm:gap-x-4 lg:gap-x-6 gap-y-3 text-xs">
+                <div>
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Order Reference</span>
+                  <a href="/admin/orders/<%= ord.orderId %>" class="text-sm font-extrabold text-[#7C6AD8] hover:underline font-mono">
+                    Order #<%= ord.orderId %>
+                  </a>
+                </div>
+                <div class="border-l border-slate-200 pl-4 sm:pl-6">
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Customer</span>
+                  <span class="font-semibold text-slate-800"><%= ord.user ? ord.user.name : (ord.shippingAddress?.fullName || 'Guest') %></span>
+                </div>
+                <div class="border-l border-slate-200 pl-4 sm:pl-6">
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date</span>
+                  <span class="font-medium text-slate-700"><%= new Date(ord.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %></span>
+                </div>
+                <div class="border-l border-slate-200 pl-4 sm:pl-6">
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Payment</span>
+                  <span class="font-medium text-slate-700"><%= ord.paymentMethod %></span>
+                </div>
+                <div class="border-l border-slate-200 pl-4 sm:pl-6">
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Status</span>
+                  <% 
+                    let badgeBg = 'bg-slate-100 text-slate-800 border-slate-300';
+                    if (stLower === 'cancelled') {
+                      badgeBg = 'bg-rose-100 text-rose-800 border-rose-300';
+                    } else if (retStatuses.some((s) => s === stLower) || ord.paymentStatus === 'Refunded') {
+                      badgeBg = 'bg-amber-100 text-amber-800 border-amber-300';
+                    } else if (stLower === 'delivered' || stLower === 'completed') {
+                      badgeBg = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                    } else {
+                      badgeBg = 'bg-blue-100 text-blue-800 border-blue-300';
+                    }
+                  %>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border <%= badgeBg %>">
+                    <%= ord.orderStatus %>
+                  </span>
+                </div>
+                <div class="border-l border-slate-200 pl-4 sm:pl-6 flex items-center">
+                  <% if (isCancelledOrReturned) { %>
+                    <div class="bg-rose-50 border border-rose-200 px-3.5 py-1.5 rounded-xl flex items-center gap-2 whitespace-nowrap">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Amount Refunded:</span>
+                      <span class="text-base font-extrabold text-rose-700">₹<%= refundAmt.toLocaleString('en-IN') %></span>
+                    </div>
+                  <% } else { %>
+                    <div class="bg-indigo-50 border border-indigo-100 px-3.5 py-1.5 rounded-xl flex items-center gap-2 whitespace-nowrap">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Final Amount Paid:</span>
+                      <span class="text-base font-extrabold text-[#7C6AD8]">₹<%= ord.totalAmount.toLocaleString('en-IN') %></span>
+                    </div>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+
+            <!-- Order Body: Product Details First, Price Breakdown Summary Below -->
+            <div class="p-6 space-y-6">
+              
+              <!-- Items Breakdown Sub-Block (Product Details First) -->
+              <div class="space-y-3">
+                <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2 flex items-center justify-between">
+                  <span>Items (<%= (ord.items || []).length %>)</span>
+                </h3>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                  <table class="w-full text-left text-xs text-slate-600">
+                    <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5">Product</th>
+                        <th class="px-4 py-2.5">Variant</th>
+                        <th class="px-4 py-2.5 text-center">Qty</th>
+                        <th class="px-4 py-2.5 text-right">Original Price</th>
+                        <th class="px-4 py-2.5 text-right">Offer Discount</th>
+                        <th class="px-4 py-2.5 text-right">Coupon Discount</th>
+                        <th class="px-4 py-2.5 text-right">Final Item Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <% (ord.items || []).forEach((item) => { %>
+                        <tr class="hover:bg-slate-50/60 transition-colors">
+                          <td class="px-4 py-3 font-medium text-slate-800">
+                            <%= item.productName %>
+                          </td>
+                          <td class="px-4 py-3 text-slate-500 text-[11px]">
+                            <% const vStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / '); %>
+                            <%= vStr || '-' %>
+                          </td>
+                          <td class="px-4 py-3 text-center text-slate-700 font-semibold"><%= item.quantity %></td>
+                          <td class="px-4 py-3 text-right text-slate-700">
+                            <% const origP = item.originalPrice || item.price || 0; %>
+                            <% const varP = item.variantPrice || item.price || 0; %>
+                            ₹<%= varP.toLocaleString('en-IN') %>
+                            <% if (origP !== varP) { %>
+                              <span class="block text-[10px] text-slate-400 line-through">₹<%= origP.toLocaleString('en-IN') %></span>
+                            <% } %>
+                          </td>
+                          <td class="px-4 py-3 text-right text-emerald-600 font-medium">
+                            <% const appOff = item.appliedOfferDiscount || (varP - item.offerPrice) || 0; %>
+                            <%= appOff > 0 ? '-₹' + appOff.toLocaleString('en-IN') : '₹0' %>
+                          </td>
+                          <td class="px-4 py-3 text-right text-amber-600 font-medium">
+                            <% const itemCouponShare = ord.couponDiscount ? Math.round(ord.couponDiscount * ((item.itemTotal || 0) / (ord.subtotal || 1))) : 0; %>
+                            <%= itemCouponShare > 0 ? '-₹' + itemCouponShare.toLocaleString('en-IN') : '₹0' %>
+                          </td>
+                          <td class="px-4 py-3 text-right font-bold text-slate-900">
+                            ₹<%= (item.itemTotal || 0).toLocaleString('en-IN') %>
+                          </td>
+                        </tr>
+                      <% }); %>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Order Summary Sub-Block (Price Breakdown Below) -->
+              <div class="space-y-3">
+                <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">
+                  Order Summary
+                </h3>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                  <table class="w-full text-left text-xs text-slate-600">
+                    <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5">Description</th>
+                        <th class="px-4 py-2.5 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="px-4 py-3 font-medium text-slate-700">Product Subtotal</td>
+                        <td class="px-4 py-3 text-right font-semibold text-slate-900">₹<%= ord.subtotal.toLocaleString('en-IN') %></td>
+                      </tr>
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="px-4 py-3 font-medium text-slate-700">Offer Discount</td>
+                        <td class="px-4 py-3 text-right font-semibold text-emerald-600"><%= (ord.discount || 0) > 0 ? '-₹' + (ord.discount || 0).toLocaleString('en-IN') : '₹0' %></td>
+                      </tr>
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="px-4 py-3 font-medium text-slate-700">Coupon Discount</td>
+                        <td class="px-4 py-3 text-right font-semibold text-amber-600">
+                          <% if ((ord.couponDiscount || 0) > 0) { %>
+                            -₹<%= ord.couponDiscount.toLocaleString('en-IN') %>
+                            <% if (ord.couponCode) { %>
+                              <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded ml-1 font-mono font-bold"><%= ord.couponCode %></span>
+                            <% } %>
+                          <% } else { %>
+                            ₹0
+                          <% } %>
+                        </td>
+                      </tr>
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="px-4 py-3 font-medium text-slate-700">GST</td>
+                        <td class="px-4 py-3 text-right font-semibold text-slate-900">₹<%= (ord.tax || 0).toLocaleString('en-IN') %></td>
+                      </tr>
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="px-4 py-3 font-medium text-slate-700">Shipping</td>
+                        <td class="px-4 py-3 text-right font-semibold text-slate-900">₹<%= (ord.shippingFee || 0).toLocaleString('en-IN') %></td>
+                      </tr>
+                      <% if (isCancelledOrReturned) { %>
+                        <tr class="bg-rose-50/80 border-t-2 border-rose-200 font-bold">
+                          <td class="px-4 py-3 text-rose-900 text-xs">Amount Refunded</td>
+                          <td class="px-4 py-3 text-right text-rose-700 text-sm">₹<%= refundAmt.toLocaleString('en-IN') %></td>
+                        </tr>
+                      <% } else { %>
+                        <tr class="bg-indigo-50/70 border-t-2 border-slate-300 font-bold">
+                          <td class="px-4 py-3 text-slate-900 text-xs">Final Amount Paid</td>
+                          <td class="px-4 py-3 text-right text-[#7C6AD8] text-sm">₹<%= ord.totalAmount.toLocaleString('en-IN') %></td>
+                        </tr>
+                      <% } %>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-slate-400 italic text-sm">
+        No eligible sales found for the selected period.
+      </div>
+    <% } %>
 
     <!-- Pagination Bar -->
     <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
+      <%
+        const buildPageUrl = (p) => {
+          let url = `/admin/reports/sales?filterType=${encodeURIComponent(filterType || 'daily')}&startDate=${encodeURIComponent(startDate || '')}&endDate=${encodeURIComponent(endDate || '')}`;
+          if (typeof fromDate !== 'undefined' && fromDate) url += `&fromDate=${encodeURIComponent(fromDate)}`;
+          if (typeof toDate !== 'undefined' && toDate) url += `&toDate=${encodeURIComponent(toDate)}`;
+          url += `&page=${p}`;
+          return url;
+        };
+      %>
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100 text-xs">
         <span class="text-slate-500 font-medium">
           Showing Page <b><%= currentPage %></b> of <b><%= totalPages %></b> (<%= totalCount %> total records)
         </span>
         <div class="flex items-center gap-1.5">
           <% if (currentPage > 1) { %>
-            <a href="/admin/reports/sales?filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>&page=<%= currentPage - 1 %>" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">‹ Prev</a>
+            <a href="<%= buildPageUrl(currentPage - 1) %>" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">‹ Prev</a>
           <% } %>
-          <% for (let i = 1; i <= totalPages; i++) { %>
-            <a href="/admin/reports/sales?filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>&page=<%= i %>" class="px-3 py-1.5 rounded-lg text-xs font-semibold <%= currentPage === i ? 'bg-[#7C6AD8] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50' %>"><%= i %></a>
+          
+          <% const _startPg = Math.max(1, currentPage - 2); %>
+          <% const _endPg = Math.min(totalPages, currentPage + 2); %>
+          
+          <% if (_startPg > 1) { %>
+            <a href="<%= buildPageUrl(1) %>" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">1</a>
+            <% if (_startPg > 2) { %>
+              <span class="px-1.5 py-1.5 text-slate-400">...</span>
+            <% } %>
           <% } %>
+
+          <% for (let i = _startPg; i <= _endPg; i++) { %>
+            <a href="<%= buildPageUrl(i) %>" class="px-3 py-1.5 rounded-lg text-xs font-semibold <%= currentPage === i ? 'bg-[#7C6AD8] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50' %>"><%= i %></a>
+          <% } %>
+
+          <% if (_endPg < totalPages) { %>
+            <% if (_endPg < totalPages - 1) { %>
+              <span class="px-1.5 py-1.5 text-slate-400">...</span>
+            <% } %>
+            <a href="<%= buildPageUrl(totalPages) %>" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"><%= totalPages %></a>
+          <% } %>
+
           <% if (currentPage < totalPages) { %>
-            <a href="/admin/reports/sales?filterType=<%= filterType %>&startDate=<%= startDate %>&endDate=<%= endDate %>&page=<%= currentPage + 1 %>" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Next ›</a>
+            <a href="<%= buildPageUrl(currentPage + 1) %>" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Next ›</a>
           <% } %>
         </div>
       </div>

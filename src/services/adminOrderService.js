@@ -22,7 +22,7 @@ const SORT_MAP = {
  */
 exports.getAdminOrders = async ({ search = '', sort = 'newest', status = 'all', page = 1, limit = 5 }) => {
   const skip = (page - 1) * limit;
-  const query = {};
+  const query = { paymentStatus: { $ne: 'Failed' } };
 
   if (status && status !== 'all') {
     query.$or = [

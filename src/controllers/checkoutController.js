@@ -139,6 +139,12 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
     });
 
     if (retryOrder) {
+      if (!orderService.isRetryEligible(retryOrder)) {
+        req.session.error_msg = 'The 5-minute window for Retrying Payment has expired. Please place a new order.';
+        delete req.session.retryOrderId;
+        return res.redirect('/checkout');
+      }
+
       const addresses = await addressService.getAddresses(userId);
       const availableCoupons = await couponService.getAvailableCoupons(userId);
 
@@ -215,10 +221,16 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
     return res.redirect('/cart');
   } 
 
-  let totals = calculateCartTotals(cart.items, cart.couponDiscount || 0);
+  if (!req.session.appliedCouponInSession && cart.couponCode) {
+    cart.couponCode = '';
+    cart.couponDiscount = 0;
+    await cart.save();
+  }
+
+  let totals = calculateCartTotals(cart.items, req.session.appliedCouponInSession ? (cart.couponDiscount || 0) : 0);
 
   // Auto re-validate coupon against current selected subtotal and user usage
-  if (cart.couponCode) {
+  if (req.session.appliedCouponInSession && cart.couponCode) {
     const Coupon = require('../models/Coupon');
     const coupon = await Coupon.findOne({ code: cart.couponCode, isListed: true, isDeleted: false });
     const baseEffectiveSubtotal = totals.subtotal - totals.productDiscount;
@@ -228,6 +240,7 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
       cart.couponCode = '';
       cart.couponDiscount = 0;
       await cart.save();
+      delete req.session.appliedCouponInSession;
       totals = calculateCartTotals(cart.items, 0);
     }
   }
@@ -263,7 +276,7 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
     addresses,
     availableCoupons,
     user: req.user,
-    couponCode: cart.couponCode || '',
+    couponCode: req.session.appliedCouponInSession ? (cart.couponCode || '') : '',
     couponDiscount: totals.couponDiscount,
     keyId: razorpayService.getKeyId(),
     oldInput,
@@ -303,6 +316,7 @@ exports.postApplyCoupon = catchAsync(async (req, res) => {
       baseTotals.effectiveSubtotal
     );
 
+    req.session.appliedCouponInSession = true;
     req.session.success_msg = result.message;
     return res.redirect('/checkout');
   } catch (err) {
@@ -316,6 +330,7 @@ exports.postApplyCoupon = catchAsync(async (req, res) => {
 });
 
 exports.postRemoveCoupon = catchAsync(async (req, res) => {
+  delete req.session.appliedCouponInSession;
   const result = await couponService.removeCoupon(req.user._id);
 
   req.session.success_msg = result.message;
@@ -323,6 +338,7 @@ exports.postRemoveCoupon = catchAsync(async (req, res) => {
 });
 
 exports.postPlaceOrder = catchAsync(async (req, res, next) => {
+  delete req.session.appliedCouponInSession;
   const { addressId, paymentMethod, retryOrderId } = req.body;
   const isAjax =
     req.xhr ||
@@ -467,10 +483,13 @@ exports.getPaymentFailurePage = catchAsync(async (req, res) => {
   const error_msg = req.session.error_msg || null;
   delete req.session.error_msg;
 
+  const isRetryAvailable = orderService.isRetryEligible(order);
+
   res.render('user/checkout/payment-failure', {
     title: 'Payment Failed - Livora',
     order,
     keyId: razorpayService.getKeyId(),
+    isRetryAvailable,
     error_msg
   });
 });
