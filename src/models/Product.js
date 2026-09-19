@@ -6,6 +6,7 @@ const variantRowSchema = new mongoose.Schema(
     fabric: { type: String, default: '' },
     size:   { type: String, default: '' },
     price:  { type: Number, default: 0 },
+    offerPrice: { type: Number, default: 0 },
     stock:  { type: Number, default: 0 },
     status: {
       type: String,
@@ -53,6 +54,7 @@ const variantStockSchema = new mongoose.Schema(
     size:   { type: String, default: '' },
     fabric: { type: String, default: '' },
     price:  { type: Number, default: 0 },
+    offerPrice: { type: Number, default: 0 },
     stock:  { type: Number, default: 0 },
     status: {
       type: String,
@@ -92,7 +94,7 @@ const productSchema = new mongoose.Schema(
     },
     price: {
       type: Number,
-      required: [true, 'Regular price is required'],
+      default: 0,
       min: [0, 'Price cannot be negative']
     },
     offerPrice: {
@@ -147,11 +149,12 @@ productSchema.pre('save', function () {
 
   if (this.variantRows && this.variantRows.length > 0) {
     for (const row of this.variantRows) {
-      const color  = row.color  || '';
-      const fabric = row.fabric || '';
-      const size   = row.size   || '';
-      const price  = typeof row.price === 'number' ? row.price : 0;
-      const stock  = typeof row.stock === 'number' ? row.stock : 0;
+      const color      = row.color  || '';
+      const fabric     = row.fabric || '';
+      const size       = row.size   || '';
+      const price      = typeof row.price === 'number' ? row.price : 0;
+      const offerPrice = typeof row.offerPrice === 'number' ? row.offerPrice : 0;
+      const stock      = typeof row.stock === 'number' ? row.stock : 0;
 
       if (color)  colorsSet.add(color);
       if (fabric) fabricsSet.add(fabric);
@@ -162,7 +165,13 @@ productSchema.pre('save', function () {
       if (status === 'Out of Stock' && stock > 0)   status = 'Active';
       row.status = status;
 
-      flatStocks.push({ color, fabric, size, price, stock, status, sku: '' });
+      flatStocks.push({ color, fabric, size, price, offerPrice, stock, status, sku: '' });
+    }
+
+    const firstActive = this.variantRows.find(r => r.status !== 'Disabled') || this.variantRows[0];
+    if (firstActive) {
+      this.price = firstActive.price || 0;
+      this.offerPrice = firstActive.offerPrice || 0;
     }
   } else if (this.colorVariants && this.colorVariants.length > 0) {
     for (const group of this.colorVariants) {
@@ -174,13 +183,19 @@ productSchema.pre('save', function () {
       for (const sizeEntry of group.sizes) {
         const size  = sizeEntry.size  || '';
         const price = typeof sizeEntry.price === 'number' ? sizeEntry.price : 0;
+        const offerPrice = typeof sizeEntry.offerPrice === 'number' ? sizeEntry.offerPrice : 0;
         const stock = sizeEntry.stock || 0;
         let   status = sizeEntry.status || 'Active';
         if (status === 'Active'       && stock === 0) status = 'Out of Stock';
         if (status === 'Out of Stock' && stock > 0)   status = 'Active';
         if (size) sizesSet.add(size);
-        flatStocks.push({ color, fabric, size, price, stock, status, sku: '' });
+        flatStocks.push({ color, fabric, size, price, offerPrice, stock, status, sku: '' });
       }
+    }
+
+    if (flatStocks.length > 0) {
+      this.price = flatStocks[0].price || 0;
+      this.offerPrice = flatStocks[0].offerPrice || 0;
     }
   }
 

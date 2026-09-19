@@ -13,26 +13,37 @@ function toArray(val) {
  * Parse flat variantRows from form body.
  */
 function parseVariantRows(body) {
-  const colors  = toArray(body['variantRowColor[]']  || body.variantRowColor);
-  const fabrics = toArray(body['variantRowFabric[]'] || body.variantRowFabric);
-  const sizes   = toArray(body['variantRowSize[]']   || body.variantRowSize);
-  const prices  = toArray(body['variantRowPrice[]']  || body.variantRowPrice);
-  const stocks  = toArray(body['variantRowStock[]']  || body.variantRowStock);
+  const colors      = toArray(body['variantRowColor[]']      || body.variantRowColor);
+  const fabrics     = toArray(body['variantRowFabric[]']     || body.variantRowFabric);
+  const sizes       = toArray(body['variantRowSize[]']       || body.variantRowSize);
+  const prices      = toArray(body['variantRowPrice[]']      || body.variantRowPrice);
+  const offerPrices = toArray(body['variantRowOfferPrice[]'] || body.variantRowOfferPrice);
+  const stocks      = toArray(body['variantRowStock[]']      || body.variantRowStock);
 
   const variantRows = [];
   const len = Math.min(colors.length, fabrics.length, sizes.length);
 
   for (let i = 0; i < len; i++) {
-    const color  = (colors[i]  || '').trim();
-    const fabric = (fabrics[i] || '').trim();
-    const size   = (sizes[i]   || '').trim();
-    const price  = Math.max(0, parseFloat(prices[i] || '0') || 0);
-    const stock  = Math.max(0, parseInt(stocks[i] || '0', 10) || 0);
+    const color      = (colors[i]  || '').trim();
+    const fabric     = (fabrics[i] || '').trim();
+    const size       = (sizes[i]   || '').trim();
+    const rawPrice   = prices[i] !== undefined && prices[i] !== null ? String(prices[i]).trim() : '';
+    const rawOffer   = offerPrices[i] !== undefined && offerPrices[i] !== null ? String(offerPrices[i]).trim() : '';
+    const rawStock   = stocks[i] !== undefined && stocks[i] !== null ? String(stocks[i]).trim() : '0';
 
     if (!color || !fabric || !size) continue;
 
-    const status = stock > 0 ? 'Active' : 'Out of Stock';
-    variantRows.push({ color, fabric, size, price, stock, status });
+    const parsedPrice = parseFloat(rawPrice);
+    const price = rawPrice !== '' && !isNaN(parsedPrice) && parsedPrice >= 0 ? parsedPrice : rawPrice;
+
+    const parsedOffer = parseFloat(rawOffer);
+    const offerPrice = rawOffer !== '' && !isNaN(parsedOffer) && parsedOffer >= 0 ? parsedOffer : rawOffer;
+
+    const parsedStock = parseInt(rawStock, 10);
+    const stock = rawStock !== '' && !isNaN(parsedStock) && parsedStock >= 0 ? parsedStock : rawStock;
+
+    const status = (parseInt(stock, 10) || 0) > 0 ? 'Active' : 'Out of Stock';
+    variantRows.push({ color, fabric, size, price, offerPrice, stock, status });
   }
 
   return variantRows;
@@ -167,7 +178,7 @@ function renderEditError(res, { product, categories, variantRows, colorImages, v
 // ── POST /admin/products/add ─────────────────────────────────
 exports.postAddProduct = async (req, res) => {
   try {
-    const { name, category, description, price, offerPrice, status, stock } = req.body;
+    const { name, category, description, status, stock } = req.body;
 
     const variantRows = parseVariantRows(req.body);
     if (variantRows.length === 0) {
@@ -193,13 +204,15 @@ exports.postAddProduct = async (req, res) => {
       ? colorImages[0].images
       : [];
 
+    const defaultVariant = variantRows[0] || {};
+
     const newProduct = await productService.createProduct({
       name:        name.trim(),
       category,
       description: description.trim(),
       brand:       'Livora',
-      price:       parseFloat(price),
-      offerPrice:  offerPrice ? parseFloat(offerPrice) : 0,
+      price:       defaultVariant.price || 0,
+      offerPrice:  defaultVariant.offerPrice || 0,
       stock:       parseInt(stock, 10) || 0,
       images:      mainImages,
       variantRows,
@@ -278,7 +291,7 @@ exports.postEditProduct = async (req, res) => {
       });
     }
 
-    const { name, category, description, price, offerPrice, status, stock } = req.body;
+    const { name, category, description, status, stock } = req.body;
 
     const imageCountErr = checkColorImageCounts(variantRows, colorImages);
     if (imageCountErr) {
@@ -315,13 +328,15 @@ exports.postEditProduct = async (req, res) => {
       ? colorImages[0].images
       : product.images;
 
+    const defaultVariant = variantRows[0] || {};
+
     const finalProductData = {
       name:         name.trim(),
       category,
       description:  description.trim(),
       brand:        'Livora',
-      price:        parseFloat(price),
-      offerPrice:   offerPrice ? parseFloat(offerPrice) : 0,
+      price:        defaultVariant.price || 0,
+      offerPrice:   defaultVariant.offerPrice || 0,
       stock:        parseInt(stock, 10) || 0,
       images:       mainImages,
       variantRows,

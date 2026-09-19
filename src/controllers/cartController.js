@@ -32,7 +32,7 @@ function getVariantStock(product, item) {
 }
 
 function getVariantPrice(product, item) {
-  if (!product) return 0;
+  if (!product) return { price: 0, offerPrice: 0 };
   const itemColor = (item.color || '').trim().toLowerCase();
   const itemSize = (item.size || '').trim().toLowerCase();
   const itemFabric = (item.fabric || '').trim().toLowerCase();
@@ -54,9 +54,15 @@ function getVariantPrice(product, item) {
   }
 
   if (match && typeof match.price === 'number' && match.price > 0) {
-    return match.price;
+    return {
+      price: match.price,
+      offerPrice: typeof match.offerPrice === 'number' ? match.offerPrice : 0
+    };
   }
-  return typeof product.price === 'number' ? product.price : 0;
+  return {
+    price: typeof product.price === 'number' ? product.price : 0,
+    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0
+  };
 }
 
 // Helper to calculate totals based on selected items
@@ -91,16 +97,20 @@ function calculateCartTotals(items) {
     }
 
     validItemsCount += item.quantity;
-    const price = getVariantPrice(product, item);
+    const variantPricing = getVariantPrice(product, item);
+    const price = variantPricing.price;
     let offerPrice = price;
+
+    if (variantPricing.offerPrice > 0 && variantPricing.offerPrice < price) {
+      offerPrice = variantPricing.offerPrice;
+    }
+
     const pOffer = product.productOffer || 0;
     const cOffer = (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed) ? (product.category.categoryOffer || 0) : 0;
     const bestOffer = Math.max(pOffer, cOffer);
     if (bestOffer > 0) {
-      offerPrice = Math.max(0, Math.round(price - (price * bestOffer) / 100));
-    } else if (product.offerPrice && product.offerPrice > 0 && product.price > 0 && product.offerPrice < product.price) {
-      const discountRatio = product.offerPrice / product.price;
-      offerPrice = Math.round(price * discountRatio);
+      const pctOfferPrice = Math.max(0, Math.round(price - (price * bestOffer) / 100));
+      offerPrice = Math.min(offerPrice, pctOfferPrice);
     }
 
     subtotal += price * item.quantity;

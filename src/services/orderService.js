@@ -144,22 +144,26 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
     if (avail <= 0) throw new AppError(`Product "${p.name}" is out of stock.`, 400);
     if (item.quantity > avail) throw new AppError(`Only ${avail} item(s) available for "${p.name}".`, 400);
 
-    const originalPrice = p.price || 0;
-    const variantPrice = variantService.getVariantPrice(p, item.color, item.size, item.fabric);
-    const itemBasePrice = variantPrice > 0 ? variantPrice : originalPrice;
+    const variantPricing = variantService.getVariantPricing(p, item.color, item.size, item.fabric);
+    const itemBasePrice = variantPricing.price || p.price || 0;
+    const originalPrice = itemBasePrice;
+    let vOfferPrice = (variantPricing.offerPrice > 0 && variantPricing.offerPrice < itemBasePrice) ? variantPricing.offerPrice : itemBasePrice;
 
     const pOfferPercent = p.productOffer || 0;
     const cOfferPercent = (p.category && typeof p.category === 'object' && !p.category.isDeleted && p.category.isListed) ? (p.category.categoryOffer || 0) : 0;
+    const bestOfferPercent = Math.max(pOfferPercent, cOfferPercent);
+
     let productOfferDiscount = 0;
     let categoryOfferDiscount = 0;
-    if (pOfferPercent > 0) {
-      productOfferDiscount = Math.round((itemBasePrice * pOfferPercent) / 100);
+    if (pOfferPercent > 0) productOfferDiscount = Math.round((itemBasePrice * pOfferPercent) / 100);
+    if (cOfferPercent > 0) categoryOfferDiscount = Math.round((itemBasePrice * cOfferPercent) / 100);
+
+    let offerPrice = vOfferPrice;
+    if (bestOfferPercent > 0) {
+      const pctOfferPrice = Math.max(0, Math.round(itemBasePrice - (itemBasePrice * bestOfferPercent) / 100));
+      offerPrice = Math.min(vOfferPrice, pctOfferPrice);
     }
-    if (cOfferPercent > 0) {
-      categoryOfferDiscount = Math.round((itemBasePrice * cOfferPercent) / 100);
-    }
-    const appliedOfferDiscount = Math.max(productOfferDiscount, categoryOfferDiscount);
-    const offerPrice = Math.max(0, itemBasePrice - appliedOfferDiscount);
+    const appliedOfferDiscount = Math.max(0, itemBasePrice - offerPrice);
     const itemTotal = offerPrice * item.quantity;
 
     subtotal += itemBasePrice * item.quantity;

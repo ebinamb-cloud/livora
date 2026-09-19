@@ -122,14 +122,23 @@
           </div>
 
           <!-- Price & Stock Status -->
-          <div class="pt-2 flex items-baseline gap-4">
-            <% const hasOffer = product.offerPrice > 0 && product.offerPrice < product.price; %>
-            <span class="text-3xl font-bold text-slate-900">
-              ₹<%= (hasOffer ? product.offerPrice : product.price).toLocaleString('en-IN') %>
+          <div class="pt-2 flex items-baseline gap-4" id="price-container">
+            <% 
+              const firstVariant = (product.variantStocks && product.variantStocks.length > 0) ? (product.variantStocks.find(v => v.status === 'Active' && v.stock > 0) || product.variantStocks[0]) : null;
+              const initPrice = firstVariant && firstVariant.price > 0 ? firstVariant.price : (product.price || 0);
+              const initOffer = firstVariant && firstVariant.offerPrice > 0 ? firstVariant.offerPrice : (product.offerPrice || 0);
+              const hasOffer = initOffer > 0 && initOffer < initPrice;
+              const initDiscount = hasOffer ? Math.round(((initPrice - initOffer) / initPrice) * 100) : 0;
+            %>
+            <span class="text-3xl font-bold text-slate-900" id="displayed-price">
+              ₹<%= (hasOffer ? initOffer : initPrice).toLocaleString('en-IN') %>
             </span>
-            <% if (hasOffer) { %>
-              <span class="text-lg text-slate-400 line-through">₹<%= product.price.toLocaleString('en-IN') %></span>
-            <% } %>
+            <span class="text-lg text-slate-400 line-through <%= hasOffer ? '' : 'hidden' %>" id="displayed-original-price">
+              ₹<%= initPrice.toLocaleString('en-IN') %>
+            </span>
+            <span class="text-xs font-bold text-rose-500 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full <%= (hasOffer && initDiscount > 0) ? '' : 'hidden' %>" id="displayed-discount-badge">
+              <%= initDiscount %>% OFF
+            </span>
 
             <!-- Stock Pill -->
             <div class="ml-auto">
@@ -437,6 +446,81 @@
   let selectedSize = null;
   let selectedFabric = null;
 
+  // Auto-select default active variant on page load
+  if (variantStocks && variantStocks.length > 0) {
+    const defaultVar = variantStocks.find(v => v.status === 'Active' && v.stock > 0) || variantStocks[0];
+    if (defaultVar) {
+      if (hasColors && defaultVar.color) selectedColor = defaultVar.color;
+      if (hasFabrics && defaultVar.fabric) selectedFabric = defaultVar.fabric;
+      if (hasSizes && defaultVar.size) selectedSize = defaultVar.size;
+    }
+  }
+
+  const productOfferPercent = <%= (product.productOffer || 0) %>;
+  const categoryOfferPercent = <%= (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed && product.category.categoryOffer) ? product.category.categoryOffer : 0 %>;
+  const bestPctOffer = Math.max(productOfferPercent, categoryOfferPercent);
+
+  function updateDisplayedPrice() {
+    let matchedVariant = null;
+    if (variantStocks && variantStocks.length > 0) {
+      matchedVariant = variantStocks.find(v =>
+        (!hasColors || (v.color || '') === (selectedColor || '')) &&
+        (!hasSizes || (v.size || '') === (selectedSize || '')) &&
+        (!hasFabrics || (v.fabric || '') === (selectedFabric || ''))
+      );
+      if (!matchedVariant && selectedColor) {
+        matchedVariant = variantStocks.find(v => (v.color || '') === selectedColor);
+      }
+      if (!matchedVariant) {
+        matchedVariant = variantStocks.find(v => v.status === 'Active' && v.stock > 0) || variantStocks[0];
+      }
+    }
+
+    let basePrice = 0;
+    let vOfferPrice = 0;
+
+    if (matchedVariant && typeof matchedVariant.price === 'number' && matchedVariant.price > 0) {
+      basePrice = matchedVariant.price;
+      vOfferPrice = (typeof matchedVariant.offerPrice === 'number' && matchedVariant.offerPrice > 0 && matchedVariant.offerPrice < basePrice) ? matchedVariant.offerPrice : basePrice;
+    } else {
+      basePrice = <%= product.price || 0 %>;
+      vOfferPrice = <%= (product.offerPrice > 0 && product.offerPrice < product.price) ? product.offerPrice : (product.price || 0) %>;
+    }
+
+    let effectivePrice = vOfferPrice;
+    if (bestPctOffer > 0 && basePrice > 0) {
+      const pctPrice = Math.max(0, Math.round(basePrice - (basePrice * bestPctOffer) / 100));
+      effectivePrice = Math.min(vOfferPrice, pctPrice);
+    }
+
+    const priceEl = document.getElementById('displayed-price');
+    const origPriceEl = document.getElementById('displayed-original-price');
+    const badgeEl = document.getElementById('displayed-discount-badge');
+
+    if (priceEl) {
+      priceEl.innerText = '₹' + effectivePrice.toLocaleString('en-IN');
+    }
+
+    if (effectivePrice < basePrice) {
+      const discPct = Math.round(((basePrice - effectivePrice) / basePrice) * 100);
+      if (origPriceEl) {
+        origPriceEl.innerText = '₹' + basePrice.toLocaleString('en-IN');
+        origPriceEl.classList.remove('hidden');
+      }
+      if (badgeEl) {
+        if (discPct > 0) {
+          badgeEl.innerText = discPct + '% OFF';
+          badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
+        }
+      }
+    } else {
+      if (origPriceEl) origPriceEl.classList.add('hidden');
+      if (badgeEl) badgeEl.classList.add('hidden');
+    }
+  }
+
   // ═══════════════════════════════════════════
   // Variant Stock Helpers
   // ═══════════════════════════════════════════
@@ -605,6 +689,7 @@
     });
 
     updateQtyLimits();
+    updateDisplayedPrice();
   }
 
   /**

@@ -117,10 +117,12 @@ exports.checkStock = (variantStocks = [], color = '', fabric = '', size = '') =>
 };
 
 /**
- * Resolve price for a specific product variant, falling back to product regular price if variant price is 0/unset.
+/**
+ * Resolve price and offerPrice for a specific product variant, falling back to product-level price if variant price is 0/unset.
+ * @returns {{ price: number, offerPrice: number }}
  */
-exports.getVariantPrice = (product, color = '', size = '', fabric = '') => {
-  if (!product) return 0;
+exports.getVariantPricing = (product, color = '', size = '', fabric = '') => {
+  if (!product) return { price: 0, offerPrice: 0 };
   const c = (color || '').trim().toLowerCase();
   const s = (size || '').trim().toLowerCase();
   const f = (fabric || '').trim().toLowerCase();
@@ -142,7 +144,21 @@ exports.getVariantPrice = (product, color = '', size = '', fabric = '') => {
   }
 
   if (matchedVariant && typeof matchedVariant.price === 'number' && matchedVariant.price > 0) {
-    return matchedVariant.price;
+    return {
+      price: matchedVariant.price,
+      offerPrice: typeof matchedVariant.offerPrice === 'number' ? matchedVariant.offerPrice : 0
+    };
   }
-  return typeof product.price === 'number' ? product.price : 0;
+  return {
+    price: typeof product.price === 'number' ? product.price : 0,
+    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0
+  };
+};
+
+/**
+ * Legacy single-numeric price helper for a specific product variant.
+ */
+exports.getVariantPrice = (product, color = '', size = '', fabric = '') => {
+  const pricing = exports.getVariantPricing(product, color, size, fabric);
+  return pricing.price;
 };

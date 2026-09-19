@@ -108,11 +108,12 @@ const statusValidator = () =>
 const variantRowsValidator = () =>
   body()
     .custom((value, { req }) => {
-      const colors  = toArray(req.body['variantRowColor[]']  || req.body.variantRowColor);
-      const fabrics = toArray(req.body['variantRowFabric[]'] || req.body.variantRowFabric);
-      const sizes   = toArray(req.body['variantRowSize[]']   || req.body.variantRowSize);
-      const prices  = toArray(req.body['variantRowPrice[]']  || req.body.variantRowPrice);
-      const stocks  = toArray(req.body['variantRowStock[]']  || req.body.variantRowStock);
+      const colors      = toArray(req.body['variantRowColor[]']      || req.body.variantRowColor);
+      const fabrics     = toArray(req.body['variantRowFabric[]']     || req.body.variantRowFabric);
+      const sizes       = toArray(req.body['variantRowSize[]']       || req.body.variantRowSize);
+      const prices      = toArray(req.body['variantRowPrice[]']      || req.body.variantRowPrice);
+      const offerPrices = toArray(req.body['variantRowOfferPrice[]'] || req.body.variantRowOfferPrice);
+      const stocks      = toArray(req.body['variantRowStock[]']      || req.body.variantRowStock);
 
       const len = Math.min(colors.length, fabrics.length, sizes.length);
       if (len === 0) {
@@ -126,6 +127,7 @@ const variantRowsValidator = () =>
         const fabric = (fabrics[i] || '').trim();
         const size   = (sizes[i]   || '').trim();
         const priceStr = String(prices[i] !== undefined && prices[i] !== null ? prices[i] : '').trim();
+        const offerPriceStr = String(offerPrices[i] !== undefined && offerPrices[i] !== null ? offerPrices[i] : '').trim();
         const stockStr = String(stocks[i] !== undefined ? stocks[i] : '0').trim();
 
         if (!color) throw new Error(`Variant #${i + 1}: Please select a color.`);
@@ -143,10 +145,27 @@ const variantRowsValidator = () =>
           throw new Error(`Variant #${i + 1}: Size "${size}" must be valid and up to 20 characters.`);
         }
 
-        if (priceStr !== '') {
-          const priceVal = parseFloat(priceStr);
-          if (isNaN(priceVal) || priceVal < 0 || priceVal > 1000000) {
-            throw new Error(`Variant #${i + 1}: Price must be a non-negative number up to 10,00,000.`);
+        if (!priceStr) {
+          throw new Error(`Variant #${i + 1}: Price is required.`);
+        }
+        const priceVal = parseFloat(priceStr);
+        if (isNaN(priceVal) || priceVal <= 0 || priceVal > 1000000) {
+          throw new Error(`Variant #${i + 1}: Price must be a positive number greater than 0 up to 10,00,000.`);
+        }
+        if (!/^\d+(\.\d{1,2})?$/.test(priceStr)) {
+          throw new Error(`Variant #${i + 1}: Price can have at most 2 decimal places.`);
+        }
+
+        if (offerPriceStr !== '') {
+          const offerVal = parseFloat(offerPriceStr);
+          if (isNaN(offerVal) || offerVal <= 0 || offerVal > 1000000) {
+            throw new Error(`Variant #${i + 1}: Offer price must be a positive number up to 10,00,000.`);
+          }
+          if (!/^\d+(\.\d{1,2})?$/.test(offerPriceStr)) {
+            throw new Error(`Variant #${i + 1}: Offer price can have at most 2 decimal places.`);
+          }
+          if (offerVal > priceVal) {
+            throw new Error(`Variant #${i + 1}: Offer price cannot be greater than variant price.`);
           }
         }
 
@@ -227,8 +246,6 @@ exports.addProductValidation = [
   nameValidator(false),
   categoryValidator(),
   descriptionValidator(),
-  priceValidator(),
-  offerPriceValidator(),
   stockValidator(),
   statusValidator(),
   variantRowsValidator(),
@@ -239,8 +256,6 @@ exports.editProductValidation = [
   nameValidator(true),
   categoryValidator(),
   descriptionValidator(),
-  priceValidator(),
-  offerPriceValidator(),
   stockValidator(),
   statusValidator(),
   variantRowsValidator(),
