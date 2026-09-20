@@ -454,6 +454,25 @@ const getError = (field) => {
         <form action="/orders/<%= order.orderId %>/cancel-item/<%= item._id %>" method="POST">
           <input type="hidden" name="modalType" value="cancel-item">
           <input type="hidden" name="itemId" value="<%= item._id %>">
+          
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Quantity to Cancel <span class="text-rose-500">*</span></label>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                <button type="button" onclick="decrementQty('cancel-qty-<%= item._id %>', 1, <%= item.quantity %>, 'cancel-qty-error-<%= item._id %>')" class="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold">-</button>
+                <input type="number" id="cancel-qty-<%= item._id %>" name="quantity" value="<%= (isCancelItemOpen && typeof oldInput !== 'undefined' && oldInput.quantity) ? oldInput.quantity : 1 %>" min="1" max="<%= item.quantity %>"
+                       class="w-12 text-center text-xs font-bold bg-transparent outline-none border-none py-1"
+                       oninput="validateQtyInput(this, 1, <%= item.quantity %>, 'cancel-qty-error-<%= item._id %>')">
+                <button type="button" onclick="incrementQty('cancel-qty-<%= item._id %>', 1, <%= item.quantity %>, 'cancel-qty-error-<%= item._id %>')" class="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold">+</button>
+              </div>
+              <span class="text-xs text-slate-400 font-medium">Available: <%= item.quantity %></span>
+            </div>
+            <p id="cancel-qty-error-<%= item._id %>" class="text-xs text-rose-500 font-semibold mt-1 hidden"></p>
+            <% if (isCancelItemOpen && getError('quantity')) { %>
+              <p class="text-xs text-rose-500 font-semibold mt-1">• <%= getError('quantity').msg %></p>
+            <% } %>
+          </div>
+
           <div class="mb-4">
             <label class="block text-xs font-bold text-slate-700 mb-2">Select Reason <span class="text-rose-500">*</span></label>
             <div class="space-y-2">
@@ -499,6 +518,25 @@ const getError = (field) => {
         <form action="/orders/<%= order.orderId %>/return-item/<%= item._id %>" method="POST">
           <input type="hidden" name="modalType" value="return-item">
           <input type="hidden" name="itemId" value="<%= item._id %>">
+
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Quantity to Return <span class="text-rose-500">*</span></label>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                <button type="button" onclick="decrementQty('return-qty-<%= item._id %>', 1, <%= item.quantity %>, 'return-qty-error-<%= item._id %>')" class="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold">-</button>
+                <input type="number" id="return-qty-<%= item._id %>" name="quantity" value="<%= (isReturnItemOpen && typeof oldInput !== 'undefined' && oldInput.quantity) ? oldInput.quantity : 1 %>" min="1" max="<%= item.quantity %>"
+                       class="w-12 text-center text-xs font-bold bg-transparent outline-none border-none py-1"
+                       oninput="validateQtyInput(this, 1, <%= item.quantity %>, 'return-qty-error-<%= item._id %>')">
+                <button type="button" onclick="incrementQty('return-qty-<%= item._id %>', 1, <%= item.quantity %>, 'return-qty-error-<%= item._id %>')" class="px-3 py-1.5 text-slate-600 hover:bg-slate-200 text-sm font-bold">+</button>
+              </div>
+              <span class="text-xs text-slate-400 font-medium">Available: <%= item.quantity %></span>
+            </div>
+            <p id="return-qty-error-<%= item._id %>" class="text-xs text-rose-500 font-semibold mt-1 hidden"></p>
+            <% if (isReturnItemOpen && getError('quantity')) { %>
+              <p class="text-xs text-rose-500 font-semibold mt-1">• <%= getError('quantity').msg %></p>
+            <% } %>
+          </div>
+
           <div class="mb-4">
             <label class="block text-xs font-bold text-slate-700 mb-2">Select Reason <span class="text-rose-500">*</span></label>
             <div class="space-y-2">
@@ -553,6 +591,46 @@ const getError = (field) => {
       target.classList.remove('hidden');
     } else {
       target.classList.add('hidden');
+    }
+  }
+
+  function decrementQty(inputId, min, max, errorId) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    let val = parseInt(input.value, 10) || 1;
+    if (val > min) {
+      input.value = val - 1;
+    }
+    validateQtyInput(input, min, max, errorId);
+  }
+
+  function incrementQty(inputId, min, max, errorId) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    let val = parseInt(input.value, 10) || 1;
+    if (val < max) {
+      input.value = val + 1;
+    }
+    validateQtyInput(input, min, max, errorId);
+  }
+
+  function validateQtyInput(input, min, max, errorId) {
+    const errorEl = document.getElementById(errorId);
+    const val = parseInt(input.value, 10);
+    if (isNaN(val) || val < min) {
+      if (errorEl) {
+        errorEl.innerText = 'Quantity must be at least ' + min;
+        errorEl.classList.remove('hidden');
+      }
+    } else if (val > max) {
+      if (errorEl) {
+        errorEl.innerText = 'Quantity cannot exceed ' + max;
+        errorEl.classList.remove('hidden');
+      }
+    } else {
+      if (errorEl) {
+        errorEl.classList.add('hidden');
+      }
     }
   }
 </script>

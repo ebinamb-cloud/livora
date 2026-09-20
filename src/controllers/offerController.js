@@ -72,6 +72,31 @@ exports.postAddOffer = catchAsync(async (req, res) => {
   // 1. Offer Title
   if (!title || !title.trim()) {
     validationErrors.push({ path: 'title', msg: 'Offer title is required.' });
+  } else {
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < 3 || trimmedTitle.length > 100) {
+      validationErrors.push({ path: 'title', msg: 'Offer title must be between 3 and 100 characters.' });
+    } else if (!/[a-zA-Z]/.test(trimmedTitle)) {
+      validationErrors.push({ path: 'title', msg: 'Offer title must contain letters and cannot consist of only numbers or special characters.' });
+    } else if (/(.)\1{3,}/i.test(trimmedTitle)) {
+      validationErrors.push({ path: 'title', msg: 'Please enter a meaningful title, not repeated characters.' });
+    } else {
+      const letters = (trimmedTitle.match(/[a-zA-Z]/g) || []);
+      const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
+      if (letters.length >= 4 && uniqueLetters.size < 2) {
+        validationErrors.push({ path: 'title', msg: 'Please enter a meaningful offer title.' });
+      }
+    }
+  }
+
+  // Description validation (if present)
+  if (req.body.description && req.body.description.trim()) {
+    const trimmedDesc = req.body.description.trim();
+    if (!/[a-zA-Z]/.test(trimmedDesc)) {
+      validationErrors.push({ path: 'description', msg: 'Description must contain meaningful letters and cannot consist of only numbers or special characters.' });
+    } else if (/(.)\1{3,}/i.test(trimmedDesc)) {
+      validationErrors.push({ path: 'description', msg: 'Description cannot consist of repeated characters.' });
+    }
   }
 
   // 2. Offer Type
@@ -132,7 +157,9 @@ exports.postAddOffer = catchAsync(async (req, res) => {
 
   // Date Logic Check
   if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
-    if (parsedExpiry < parsedStart) {
+    const startDay = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), parsedStart.getDate());
+    const expiryDay = new Date(parsedExpiry.getFullYear(), parsedExpiry.getMonth(), parsedExpiry.getDate());
+    if (expiryDay < startDay) {
       validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
     }
   }
@@ -261,6 +288,31 @@ exports.postEditOffer = catchAsync(async (req, res) => {
   // 1. Offer Title
   if (!title || !title.trim()) {
     validationErrors.push({ path: 'title', msg: 'Offer title is required.' });
+  } else {
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < 3 || trimmedTitle.length > 100) {
+      validationErrors.push({ path: 'title', msg: 'Offer title must be between 3 and 100 characters.' });
+    } else if (!/[a-zA-Z]/.test(trimmedTitle)) {
+      validationErrors.push({ path: 'title', msg: 'Offer title must contain letters and cannot consist of only numbers or special characters.' });
+    } else if (/(.)\1{3,}/i.test(trimmedTitle)) {
+      validationErrors.push({ path: 'title', msg: 'Please enter a meaningful title, not repeated characters.' });
+    } else {
+      const letters = (trimmedTitle.match(/[a-zA-Z]/g) || []);
+      const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
+      if (letters.length >= 4 && uniqueLetters.size < 2) {
+        validationErrors.push({ path: 'title', msg: 'Please enter a meaningful offer title.' });
+      }
+    }
+  }
+
+  // Description validation (if present)
+  if (req.body.description && req.body.description.trim()) {
+    const trimmedDesc = req.body.description.trim();
+    if (!/[a-zA-Z]/.test(trimmedDesc)) {
+      validationErrors.push({ path: 'description', msg: 'Description must contain meaningful letters and cannot consist of only numbers or special characters.' });
+    } else if (/(.)\1{3,}/i.test(trimmedDesc)) {
+      validationErrors.push({ path: 'description', msg: 'Description cannot consist of repeated characters.' });
+    }
   }
 
   // 2. Offer Type
@@ -322,7 +374,9 @@ exports.postEditOffer = catchAsync(async (req, res) => {
 
   // Date Logic Check
   if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
-    if (parsedExpiry < parsedStart) {
+    const startDay = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), parsedStart.getDate());
+    const expiryDay = new Date(parsedExpiry.getFullYear(), parsedExpiry.getMonth(), parsedExpiry.getDate());
+    if (expiryDay < startDay) {
       validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
     }
   }

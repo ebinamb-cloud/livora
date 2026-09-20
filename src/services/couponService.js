@@ -77,7 +77,7 @@ exports.createCoupon = async (couponData) => {
   const cleanCode = code.trim().toUpperCase();
   const numericValue = parseFloat(discountValue);
   const minPurch = parseFloat(minPurchase) || 0;
-  const maxDisc = discountType === 'percentage' && maxDiscount ? parseFloat(maxDiscount) : null;
+  const maxDisc = (maxDiscount !== null && maxDiscount !== '' && maxDiscount !== undefined) ? parseFloat(maxDiscount) : null;
   const sDate = startDate ? new Date(startDate) : new Date();
   const eDate = expiryDate ? new Date(expiryDate) : null;
   const limitVal = (usageLimit !== null && usageLimit !== '' && usageLimit !== undefined) ? parseInt(usageLimit, 10) : null;
@@ -128,7 +128,7 @@ exports.updateCoupon = async (id, couponData) => {
   const cleanCode = code.trim().toUpperCase();
   const numericValue = parseFloat(discountValue);
   const minPurch = parseFloat(minPurchase) || 0;
-  const maxDisc = discountType === 'percentage' && maxDiscount ? parseFloat(maxDiscount) : null;
+  const maxDisc = (maxDiscount !== null && maxDiscount !== '' && maxDiscount !== undefined) ? parseFloat(maxDiscount) : null;
   const sDate = startDate ? new Date(startDate) : new Date();
   const eDate = expiryDate ? new Date(expiryDate) : null;
   const limitVal = (usageLimit !== null && usageLimit !== '' && usageLimit !== undefined) ? parseInt(usageLimit, 10) : null;
@@ -274,11 +274,12 @@ exports.validateAndApplyCoupon = async (userId, couponCode, effectiveSubtotal) =
   let calculatedDiscount = 0;
   if (coupon.discountType === 'percentage') {
     calculatedDiscount = (effectiveSubtotal * coupon.discountValue) / 100;
-    if (coupon.maxDiscount && coupon.maxDiscount > 0) {
-      calculatedDiscount = Math.min(calculatedDiscount, coupon.maxDiscount);
-    }
   } else {
     calculatedDiscount = coupon.discountValue || coupon.discountAmount || 0;
+  }
+
+  if (coupon.maxDiscount && coupon.maxDiscount > 0) {
+    calculatedDiscount = Math.min(calculatedDiscount, coupon.maxDiscount);
   }
 
   const finalDiscount = Math.min(calculatedDiscount, effectiveSubtotal);

@@ -191,15 +191,16 @@ exports.createOrder = async (userId, addressId, paymentMethod = 'Cash on Deliver
     const hasUsed = coupon?.usedBy?.some((id) => id.toString() === userId.toString());
     const limitReached = coupon && coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit;
     if (coupon && baseEffectiveSubtotal >= coupon.minPurchase && !hasUsed && !limitReached) {
+      let disc = 0;
       if (coupon.discountType === 'percentage') {
-        let disc = (baseEffectiveSubtotal * coupon.discountValue) / 100;
-        if (coupon.maxDiscount && coupon.maxDiscount > 0) {
-          disc = Math.min(disc, coupon.maxDiscount);
-        }
-        couponDiscount = Math.min(disc, baseEffectiveSubtotal);
+        disc = (baseEffectiveSubtotal * coupon.discountValue) / 100;
       } else {
-        couponDiscount = Math.min(coupon.discountValue || coupon.discountAmount || 0, baseEffectiveSubtotal);
+        disc = coupon.discountValue || coupon.discountAmount || 0;
       }
+      if (coupon.maxDiscount && coupon.maxDiscount > 0) {
+        disc = Math.min(disc, coupon.maxDiscount);
+      }
+      couponDiscount = Math.min(disc, baseEffectiveSubtotal);
     } else {
       couponCode = '';
       couponDiscount = 0;
@@ -602,7 +603,7 @@ function setRequest(item, field, reasonOption, customReason) {
 /**
  * Cancellation requests
  */
-exports.cancelOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '') => {
+exports.cancelOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '', reqQty = null) => {
   const order = await exports.getOrderById(identifier, userId);
   if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
     throw new AppError('Cancellation is not available for failed-payment orders.', 400);
@@ -612,7 +613,38 @@ exports.cancelOrderItem = async (identifier, itemId, userId, reasonOption, custo
   if (item.status !== ORDER_STATUS.PENDING) throw new AppError(`Item cannot be cancelled because it is currently "${item.status}".`, 400);
   if (item.cancelRequest?.requested) throw new AppError('A cancellation request has already been submitted for this item.', 400);
 
-  setRequest(item, 'cancelRequest', reasonOption, customReason);
+  let qtyToCancel = item.quantity;
+  if (reqQty !== null && reqQty !== undefined && String(reqQty).trim() !== '') {
+    const parsedQty = parseInt(reqQty, 10);
+    if (isNaN(parsedQty) || parsedQty <= 0) {
+      throw new AppError('Cancellation quantity must be at least 1.', 400);
+    }
+    if (parsedQty > item.quantity) {
+      throw new AppError(`Cancellation quantity cannot exceed remaining cancellable quantity (${item.quantity}).`, 400);
+    }
+    qtyToCancel = parsedQty;
+  }
+
+  if (qtyToCancel < item.quantity) {
+    const remainingQty = item.quantity - qtyToCancel;
+    const unitOfferPrice = item.offerPrice || Math.round(item.itemTotal / item.quantity);
+
+    const cancelledItem = item.toObject();
+    delete cancelledItem._id;
+    cancelledItem._id = new mongoose.Types.ObjectId();
+    cancelledItem.quantity = qtyToCancel;
+    cancelledItem.itemTotal = unitOfferPrice * qtyToCancel;
+
+    item.quantity = remainingQty;
+    item.itemTotal = unitOfferPrice * remainingQty;
+
+    order.items.push(cancelledItem);
+    const newItemRef = order.items.id(cancelledItem._id);
+    setRequest(newItemRef, 'cancelRequest', reasonOption, customReason);
+  } else {
+    setRequest(item, 'cancelRequest', reasonOption, customReason);
+  }
+
   await order.save();
   return order;
 };
@@ -639,17 +671,48 @@ exports.cancelOrder = async (identifier, userId, reasonOption, customReason = ''
 /**
  * Return requests
  */
-exports.returnOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '') => {
+exports.returnOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '', reqQty = null) => {
   const order = await exports.getOrderById(identifier, userId);
   if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
     throw new AppError('Return requests are not available for failed-payment orders.', 400);
   }
   const item = order.items.id(itemId);
-  if (!item) throw new AppError('Item not found in this order.', 400);
+  if (!item) throw new AppError('Item not found in this order.', 404);
   if (item.status !== ORDER_STATUS.DELIVERED) throw new AppError('Return requests are allowed only for delivered items.', 400);
   if (item.returnRequest?.requested) throw new AppError('A return request has already been submitted for this item.', 400);
 
-  setRequest(item, 'returnRequest', reasonOption, customReason);
+  let qtyToReturn = item.quantity;
+  if (reqQty !== null && reqQty !== undefined && String(reqQty).trim() !== '') {
+    const parsedQty = parseInt(reqQty, 10);
+    if (isNaN(parsedQty) || parsedQty <= 0) {
+      throw new AppError('Return quantity must be at least 1.', 400);
+    }
+    if (parsedQty > item.quantity) {
+      throw new AppError(`Return quantity cannot exceed remaining returnable quantity (${item.quantity}).`, 400);
+    }
+    qtyToReturn = parsedQty;
+  }
+
+  if (qtyToReturn < item.quantity) {
+    const remainingQty = item.quantity - qtyToReturn;
+    const unitOfferPrice = item.offerPrice || Math.round(item.itemTotal / item.quantity);
+
+    const returnedItem = item.toObject();
+    delete returnedItem._id;
+    returnedItem._id = new mongoose.Types.ObjectId();
+    returnedItem.quantity = qtyToReturn;
+    returnedItem.itemTotal = unitOfferPrice * qtyToReturn;
+
+    item.quantity = remainingQty;
+    item.itemTotal = unitOfferPrice * remainingQty;
+
+    order.items.push(returnedItem);
+    const newItemRef = order.items.id(returnedItem._id);
+    setRequest(newItemRef, 'returnRequest', reasonOption, customReason);
+  } else {
+    setRequest(item, 'returnRequest', reasonOption, customReason);
+  }
+
   await order.save();
   return order;
 };
@@ -677,94 +740,178 @@ exports.returnOrder = async (identifier, userId, reasonOption, customReason = ''
  * Generate PDF Invoice
  */
 exports.generateInvoicePdf = (order, stream) => {
-  const doc = new PDFDocument({ margin: 50 });
+  const doc = new PDFDocument({ margin: 40, size: 'A4' });
   doc.pipe(stream);
 
-  // Header & Invoice Info
-  doc.fontSize(24).fillColor('#4F46E5').text('LIVORA', 50, 40)
-     .fontSize(10).fillColor('#6B7280').text('Bridal & Premium Fashion Couture', 50, 68)
-     .fontSize(18).fillColor('#111827').text('TAX INVOICE', 400, 40, { align: 'right' })
-     .fontSize(10).fillColor('#6B7280')
-     .text(`Invoice ID: ${order.orderId}`, 400, 65, { align: 'right' })
-     .text(`Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`, 400, 80, { align: 'right' });
-  doc.moveTo(50, 105).lineTo(550, 105).strokeColor('#E5E7EB').stroke();
+  const leftMargin = 40;
+  const rightMargin = 555;
+  const contentWidth = rightMargin - leftMargin;
 
-  // Address & Summary
-  const a = order.shippingAddress;
-  doc.fontSize(12).fillColor('#111827').text('Billed & Shipped To:', 50, 120)
-     .fontSize(10).fillColor('#374151')
-     .text(a.fullName, 50, 140).text(`${a.house}, ${a.street}`, 50, 155)
-     .text(`${a.city}, ${a.district}, ${a.state} - ${a.pincode}`, 50, 170).text(`Phone: ${a.phone}`, 50, 185);
+  // Header & Livora Branding
+  doc.fontSize(22).font('Helvetica-Bold').fillColor('#4F46E5').text('LIVORA', leftMargin, 35)
+     .fontSize(9).font('Helvetica').fillColor('#6B7280').text('Bridal & Premium Fashion Couture', leftMargin, 62)
+     .fontSize(16).font('Helvetica-Bold').fillColor('#111827').text('TAX INVOICE', 350, 35, { width: 205, align: 'right' })
+     .fontSize(9).font('Helvetica').fillColor('#6B7280')
+     .text(`Invoice ID: ${order.orderId}`, 350, 58, { width: 205, align: 'right' })
+     .text(`Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`, 350, 72, { width: 205, align: 'right' });
+  
+  doc.moveTo(leftMargin, 92).lineTo(rightMargin, 92).strokeColor('#E5E7EB').lineWidth(1).stroke();
 
-  doc.fontSize(12).fillColor('#111827').text('Order Info:', 350, 120)
-     .fontSize(10).fillColor('#374151')
-     .text(`Payment Method: ${order.paymentMethod}`, 350, 140)
-     .text(`Payment Status: ${order.paymentStatus}`, 350, 155)
-     .text(`Order Status: ${order.orderStatus}`, 350, 170);
-  doc.moveTo(50, 210).lineTo(550, 210).strokeColor('#E5E7EB').stroke();
+  // Billed & Shipped Address vs Order Info Section
+  const a = order.shippingAddress || {};
+  const addressText = [
+    a.fullName || '',
+    [a.house, a.street].filter(Boolean).join(', '),
+    a.landmark ? `Landmark: ${a.landmark}` : '',
+    [a.city, a.district, a.state].filter(Boolean).join(', ') + (a.pincode ? ` - ${a.pincode}` : ''),
+    `Phone: ${a.phone || ''}`
+  ].filter(Boolean).join('\n');
 
-  // Table Header
-  let y = 225;
-  doc.fontSize(10).fillColor('#111827')
-     .text('Item Description', 50, y).text('Variant', 240, y)
-     .text('Qty', 350, y, { width: 40, align: 'right' })
-     .text('Price', 400, y, { width: 60, align: 'right' })
-     .text('Total', 470, y, { width: 80, align: 'right' });
-  doc.moveTo(50, y + 15).lineTo(550, y + 15).strokeColor('#9CA3AF').stroke();
-  y += 25;
+  let orderInfoText = [
+    `Payment Method: ${order.paymentMethod || 'Online'}`,
+    `Payment Status: ${order.paymentStatus || 'Pending'}`,
+    `Order Status: ${order.orderStatus || 'Pending'}`
+  ];
+  if (order.estimatedDeliveryDate) {
+    orderInfoText.push(`Est. Delivery: ${new Date(order.estimatedDeliveryDate).toLocaleDateString('en-IN')}`);
+  }
+  if (order.deliveredAt) {
+    orderInfoText.push(`Delivered Date: ${new Date(order.deliveredAt).toLocaleDateString('en-IN')}`);
+  }
+  const orderInfoStr = orderInfoText.join('\n');
 
-  // Items
-  order.items.forEach((item) => {
-    const variantStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / ') || '-';
-    doc.fontSize(9).fillColor('#374151')
-       .text(item.productName, 50, y, { width: 180 })
-       .text(variantStr, 240, y, { width: 100 })
-       .text(item.quantity.toString(), 350, y, { width: 40, align: 'right' })
-       .text(`INR ${item.offerPrice.toLocaleString('en-IN')}`, 400, y, { width: 60, align: 'right' })
-       .text(`INR ${item.itemTotal.toLocaleString('en-IN')}`, 470, y, { width: 80, align: 'right' });
-    y += 25;
-    if (y > 700) { doc.addPage(); y = 50; }
-  });
+  const addrHeight = doc.heightOfString(addressText, { width: 240 });
+  const infoHeight = doc.heightOfString(orderInfoStr, { width: 240 });
+  const sectionHeight = Math.max(addrHeight, infoHeight);
 
-  doc.moveTo(50, y).lineTo(550, y).strokeColor('#E5E7EB').stroke();
+  const sectionTop = 105;
+  doc.fontSize(10).font('Helvetica-Bold').fillColor('#111827')
+     .text('Billed & Shipped To:', leftMargin, sectionTop)
+     .text('Order Info:', 310, sectionTop);
+
+  doc.fontSize(9).font('Helvetica').fillColor('#374151')
+     .text(addressText, leftMargin, sectionTop + 16, { width: 240 })
+     .text(orderInfoStr, 310, sectionTop + 16, { width: 245 });
+
+  let y = sectionTop + 20 + sectionHeight + 15;
+  doc.moveTo(leftMargin, y).lineTo(rightMargin, y).strokeColor('#E5E7EB').lineWidth(1).stroke();
   y += 15;
 
-  // Totals
-  doc.fontSize(10).fillColor('#374151')
-     .text('Subtotal:', 350, y, { width: 100, align: 'right' })
-     .text(`INR ${order.subtotal.toLocaleString('en-IN')}`, 460, y, { width: 90, align: 'right' });
-  y += 18;
+  // Table Header Function
+  function drawTableHeader(tableY) {
+    doc.fontSize(9.5).font('Helvetica-Bold').fillColor('#111827')
+       .text('Item Description', leftMargin, tableY, { width: 155 })
+       .text('Variant', 200, tableY, { width: 75 })
+       .text('Qty', 280, tableY, { width: 45, align: 'right' })
+       .text('Price', 330, tableY, { width: 60, align: 'right' })
+       .text('Total', 395, tableY, { width: 65, align: 'right' })
+       .text('Order Status', 465, tableY, { width: 90, align: 'left' });
+    doc.moveTo(leftMargin, tableY + 14).lineTo(rightMargin, tableY + 14).strokeColor('#9CA3AF').lineWidth(1).stroke();
+    return tableY + 22;
+  }
+
+  y = drawTableHeader(y);
+
+  // Render Table Items
+  order.items.forEach((item) => {
+    const variantStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / ') || '-';
+    
+    let qtyDisplay = (item.quantity !== undefined && item.quantity !== null) ? item.quantity.toString() : '1';
+    if (item.originalQty && item.originalQty > item.quantity) {
+      const diff = item.originalQty - item.quantity;
+      if (item.status === 'Cancelled' || item.cancelledQty) {
+        qtyDisplay = `Orig: ${item.originalQty}\nCanc: ${item.cancelledQty || diff}\nRem: ${item.quantity}`;
+      } else if (item.status === 'Returned' || item.returnedQty) {
+        qtyDisplay = `Orig: ${item.originalQty}\nRet: ${item.returnedQty || diff}\nRem: ${item.quantity}`;
+      } else {
+        qtyDisplay = `Orig: ${item.originalQty}\nRem: ${item.quantity}`;
+      }
+    } else if (item.originalQty) {
+      qtyDisplay = item.originalQty.toString();
+    }
+
+    const isFailedPayment = order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+    const activeReturnStatus = item.returnStatus && item.returnStatus !== 'None' ? item.returnStatus : (item.returnRequest && item.returnRequest.status === 'Approved' ? 'Return Approved' : null);
+    const itemStatus = isFailedPayment ? 'Payment Failed' : (activeReturnStatus || item.status || order.orderStatus || 'Pending');
+
+    const hName = doc.heightOfString(item.productName || '', { width: 155 });
+    const hVariant = doc.heightOfString(variantStr, { width: 75 });
+    const hQty = doc.heightOfString(qtyDisplay, { width: 45 });
+    const hStatus = doc.heightOfString(itemStatus, { width: 90 });
+    const rowHeight = Math.max(20, hName, hVariant, hQty, hStatus) + 8;
+
+    if (y + rowHeight > 760) {
+      doc.addPage();
+      y = drawTableHeader(40);
+    }
+
+    doc.fontSize(8.5).font('Helvetica').fillColor('#374151')
+       .text(item.productName || '', leftMargin, y, { width: 155 })
+       .text(variantStr, 200, y, { width: 75 })
+       .text(qtyDisplay, 280, y, { width: 45, align: 'right' })
+       .text(`INR ${item.offerPrice.toLocaleString('en-IN')}`, 330, y, { width: 60, align: 'right' })
+       .text(`INR ${item.itemTotal.toLocaleString('en-IN')}`, 395, y, { width: 65, align: 'right' })
+       .text(itemStatus, 465, y, { width: 90, align: 'left' });
+
+    y += rowHeight;
+  });
+
+  doc.moveTo(leftMargin, y).lineTo(rightMargin, y).strokeColor('#E5E7EB').lineWidth(1).stroke();
+  y += 15;
+
+  // Order Summary & Totals
+  if (y + 140 > 770) {
+    doc.addPage();
+    y = 40;
+  }
+
+  const labelX = 320;
+  const valX = 455;
+  const summaryWidth = 100;
+
+  doc.fontSize(9.5).font('Helvetica').fillColor('#374151')
+     .text('Subtotal:', labelX, y, { width: 130, align: 'right' })
+     .text(`INR ${order.subtotal.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+  y += 16;
 
   if (order.discount > 0) {
-    doc.text('Offer Discount:', 350, y, { width: 100, align: 'right' })
-       .text(`- INR ${order.discount.toLocaleString('en-IN')}`, 460, y, { width: 90, align: 'right' });
-    y += 18;
+    doc.text('Offer Discount:', labelX, y, { width: 130, align: 'right' })
+       .text(`- INR ${order.discount.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+    y += 16;
   }
 
   if (order.couponDiscount > 0) {
-    doc.text(`Coupon (${order.couponCode || 'Applied'}):`, 350, y, { width: 100, align: 'right' })
-       .text(`- INR ${order.couponDiscount.toLocaleString('en-IN')}`, 460, y, { width: 90, align: 'right' });
-    y += 18;
+    doc.text(`Coupon (${order.couponCode || 'Applied'}):`, labelX, y, { width: 130, align: 'right' })
+       .text(`- INR ${order.couponDiscount.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+    y += 16;
   }
 
   const taxVal = order.tax || 0;
-  doc.text(`Tax (${order.taxRate || 18}% GST):`, 350, y, { width: 100, align: 'right' })
-     .text(`INR ${taxVal.toLocaleString('en-IN')}`, 460, y, { width: 90, align: 'right' });
+  doc.text(`Tax (${order.taxRate || 18}% GST):`, labelX, y, { width: 130, align: 'right' })
+     .text(`INR ${taxVal.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+  y += 16;
+
+  doc.text('Shipping Fee:', labelX, y, { width: 130, align: 'right' })
+     .text(order.shippingFee > 0 ? `INR ${order.shippingFee}` : 'FREE', valX, y, { width: summaryWidth, align: 'right' });
   y += 18;
 
-  doc.text('Shipping Fee:', 350, y, { width: 100, align: 'right' })
-     .text(order.shippingFee > 0 ? `INR ${order.shippingFee}` : 'FREE', 460, y, { width: 90, align: 'right' });
-  y += 20;
-
-  doc.moveTo(350, y).lineTo(550, y).strokeColor('#111827').stroke();
+  doc.moveTo(labelX, y).lineTo(rightMargin, y).strokeColor('#111827').lineWidth(1).stroke();
   y += 8;
 
-  doc.fontSize(12).fillColor('#111827')
-     .text('Grand Total:', 350, y, { width: 100, align: 'right' })
-     .text(`INR ${order.totalAmount.toLocaleString('en-IN')}`, 460, y, { width: 90, align: 'right' });
+  doc.fontSize(11).font('Helvetica-Bold').fillColor('#111827')
+     .text('Grand Total:', labelX, y, { width: 130, align: 'right' })
+     .text(`INR ${order.totalAmount.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
 
-  doc.fontSize(9).fillColor('#9CA3AF')
-     .text('Thank you for shopping with Livora. For support contact support@livora.com', 50, 730, { align: 'center' });
+  // Optional Refund Banner
+  if (order.refundedAmount && order.refundedAmount > 0) {
+    y += 20;
+    doc.fontSize(9.5).font('Helvetica-Bold').fillColor('#047857')
+       .text(`Refunded to Wallet: INR ${order.refundedAmount.toLocaleString('en-IN')}`, labelX, y, { width: 235, align: 'right' });
+  }
+
+  // Footer
+  doc.fontSize(8.5).font('Helvetica').fillColor('#9CA3AF')
+     .text('Thank you for shopping with Livora. For support contact support@livora.com', leftMargin, 800, { width: contentWidth, align: 'center' });
 
   doc.end();
 };

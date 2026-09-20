@@ -57,12 +57,20 @@
               </p>
             </div>
 
-            <button id="openBankModalBtn" type="button" class="px-5 py-3 rounded-2xl bg-white text-xs font-bold hover:bg-slate-50 transition-all shadow-lg flex items-center gap-2 flex-shrink-0" style="color: #7b5cda;">
-              <svg class="w-4 h-4" style="color: #7b5cda;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>
-              </svg>
-              <span>Transfer to Bank</span>
-            </button>
+            <div class="flex items-center gap-3 flex-shrink-0 flex-wrap">
+              <button id="openAddMoneyModalBtn" type="button" class="px-5 py-3 rounded-2xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition-all shadow-lg flex items-center gap-2 border border-white/30">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+                <span>Add Money</span>
+              </button>
+              <button id="openBankModalBtn" type="button" class="px-5 py-3 rounded-2xl bg-white text-xs font-bold hover:bg-slate-50 transition-all shadow-lg flex items-center gap-2" style="color: #7b5cda;">
+                <svg class="w-4 h-4" style="color: #7b5cda;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>
+                </svg>
+                <span>Transfer to Bank</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -179,14 +187,57 @@
   </div>
 </div>
 
-<%# Bank Transfer Modal %>
+<%# Modals Section %>
 <%
   const findErr = (field) => (typeof errors !== 'undefined' && Array.isArray(errors)) ? errors.find(e => e.path === field || e.param === field) : null;
   const getVal = (field) => (typeof oldInput !== 'undefined' && oldInput && typeof oldInput[field] !== 'undefined') ? oldInput[field] : '';
   const hasValidationErrors = typeof errors !== 'undefined' && Array.isArray(errors) && errors.length > 0;
+  const activeModalType = (typeof activeModal !== 'undefined' && activeModal) ? activeModal : (hasValidationErrors ? (findErr('bankName') || findErr('holderName') || findErr('accountNumber') || findErr('confirmAccountNumber') || findErr('ifsc') ? 'bank' : 'addMoney') : null);
 %>
 
-<div id="bankModal" class="fixed inset-0 z-50 <%= hasValidationErrors ? '' : 'hidden' %> bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+<%# Add Money Modal %>
+<div id="addMoneyModal" class="fixed inset-0 z-50 <%= activeModalType === 'addMoney' ? '' : 'hidden' %> bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-6 relative border border-slate-100">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div>
+        <h3 class="font-bold text-slate-900 text-lg font-playfair">Add Money to Wallet</h3>
+        <p class="text-xs text-slate-400">Deposit funds directly into your Livora wallet balance</p>
+      </div>
+      <button id="closeAddMoneyModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="addMoneyForm" action="/wallet/add-money" method="POST" class="space-y-4" novalidate>
+      <input type="hidden" name="modalType" value="addMoney">
+      <input type="hidden" name="idempotencyKey" value="<%= Date.now() %>_<%= Math.random().toString(36).substring(2, 9) %>">
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Deposit Amount (₹)</label>
+        <input type="number" step="0.01" min="1" max="100000" name="amount" value="<%= getVal('amount') %>" placeholder="Enter amount (e.g. 500)"
+          class="w-full px-4 py-2.5 rounded-xl border <%= findErr('amount') ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200' %> text-xs font-medium focus:ring-2 focus:ring-[#7C6AD8]/20 focus:border-[#7C6AD8] outline-none">
+        <% const errAmtAdd = findErr('amount'); if (errAmtAdd) { %>
+          <p class="text-rose-600 text-xs font-semibold mt-1 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+            <%= errAmtAdd.msg %>
+          </p>
+        <% } %>
+      </div>
+
+      <div class="pt-3 flex items-center justify-end gap-3">
+        <button id="cancelAddMoneyModalBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#7C6AD8] text-white text-xs font-bold hover:bg-[#6853C3] transition shadow-md">
+          Add Funds
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%# Bank Transfer Modal %>
+<div id="bankModal" class="fixed inset-0 z-50 <%= activeModalType === 'bank' ? '' : 'hidden' %> bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
   <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-6 relative border border-slate-100">
     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
       <div>
@@ -199,6 +250,8 @@
     </div>
 
     <form id="bankWithdrawalForm" action="/wallet/withdraw" method="POST" class="space-y-4" novalidate>
+      <input type="hidden" name="modalType" value="bank">
+      <input type="hidden" name="idempotencyKey" value="<%= Date.now() %>_<%= Math.random().toString(36).substring(2, 9) %>">
       
       <%# Bank Name %>
       <div>
@@ -231,6 +284,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Account Number</label>
           <input type="text" id="accNo" name="accountNumber" value="<%= getVal('accountNumber') %>" placeholder="Bank Account No."
+            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
             class="w-full px-4 py-2.5 rounded-xl border <%= findErr('accountNumber') ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200' %> text-xs font-medium focus:ring-2 focus:ring-[#7C6AD8]/20 focus:border-[#7C6AD8] outline-none">
           <% const errAcc = findErr('accountNumber'); if (errAcc) { %>
             <p class="text-rose-600 text-xs font-semibold mt-1 flex items-center gap-1">
@@ -242,6 +296,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Confirm Account</label>
           <input type="text" id="confirmAccNo" name="confirmAccountNumber" value="<%= getVal('confirmAccountNumber') %>" placeholder="Re-enter Account No."
+            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
             class="w-full px-4 py-2.5 rounded-xl border <%= findErr('confirmAccountNumber') ? 'border-rose-500 bg-rose-50/30' : 'border-slate-200' %> text-xs font-medium focus:ring-2 focus:ring-[#7C6AD8]/20 focus:border-[#7C6AD8] outline-none">
           <% const errConfAcc = findErr('confirmAccountNumber'); if (errConfAcc) { %>
             <p class="text-rose-600 text-xs font-semibold mt-1 flex items-center gap-1">
@@ -293,20 +348,31 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('bankModal');
-    const openBtn = document.getElementById('openBankModalBtn');
-    const closeBtn = document.getElementById('closeBankModalBtn');
-    const cancelBtn = document.getElementById('cancelBankModalBtn');
-    const form = document.getElementById('bankWithdrawalForm');
+    const bankModal = document.getElementById('bankModal');
+    const openBankBtn = document.getElementById('openBankModalBtn');
+    const closeBankBtn = document.getElementById('closeBankModalBtn');
+    const cancelBankBtn = document.getElementById('cancelBankModalBtn');
+    const bankForm = document.getElementById('bankWithdrawalForm');
 
-    const toggleModal = (show) => {
+    const addMoneyModal = document.getElementById('addMoneyModal');
+    const openAddMoneyBtn = document.getElementById('openAddMoneyModalBtn');
+    const closeAddMoneyBtn = document.getElementById('closeAddMoneyModalBtn');
+    const cancelAddMoneyBtn = document.getElementById('cancelAddMoneyModalBtn');
+    const addMoneyForm = document.getElementById('addMoneyForm');
+
+    const toggleModal = (modal, show) => {
+      if (!modal) return;
       if (show) modal.classList.remove('hidden');
       else modal.classList.add('hidden');
     };
 
-    if (openBtn) openBtn.addEventListener('click', () => toggleModal(true));
-    if (closeBtn) closeBtn.addEventListener('click', () => toggleModal(false));
-    if (cancelBtn) cancelBtn.addEventListener('click', () => toggleModal(false));
+    if (openBankBtn) openBankBtn.addEventListener('click', () => toggleModal(bankModal, true));
+    if (closeBankBtn) closeBankBtn.addEventListener('click', () => toggleModal(bankModal, false));
+    if (cancelBankBtn) cancelBankBtn.addEventListener('click', () => toggleModal(bankModal, false));
+
+    if (openAddMoneyBtn) openAddMoneyBtn.addEventListener('click', () => toggleModal(addMoneyModal, true));
+    if (closeAddMoneyBtn) closeAddMoneyBtn.addEventListener('click', () => toggleModal(addMoneyModal, false));
+    if (cancelAddMoneyBtn) cancelAddMoneyBtn.addEventListener('click', () => toggleModal(addMoneyModal, false));
 
     function clearFieldError(input) {
       if (!input) return;
@@ -335,8 +401,8 @@
       }
     }
 
-    if (form) {
-      const inputs = form.querySelectorAll('input');
+    if (bankForm) {
+      const inputs = bankForm.querySelectorAll('input');
       inputs.forEach(input => {
         const handleValueChange = () => {
           const val = input.value ? input.value.trim() : '';
@@ -347,7 +413,7 @@
           else if (name === 'holderName') isValid = val.length > 0;
           else if (name === 'accountNumber') isValid = val.length > 0;
           else if (name === 'confirmAccountNumber') {
-            const accNoVal = form.querySelector('[name="accountNumber"]')?.value?.trim() || '';
+            const accNoVal = bankForm.querySelector('[name="accountNumber"]')?.value?.trim() || '';
             isValid = val.length > 0 && val === accNoVal;
           } else if (name === 'ifsc') isValid = val.length > 0;
           else if (name === 'amount') isValid = !isNaN(val) && Number(val) > 0;
@@ -362,15 +428,15 @@
         input.addEventListener('change', handleValueChange);
       });
 
-      form.addEventListener('submit', (e) => {
+      bankForm.addEventListener('submit', (e) => {
         let hasError = false;
 
-        const bankName = form.querySelector('[name="bankName"]');
-        const holderName = form.querySelector('[name="holderName"]');
-        const accountNumber = form.querySelector('[name="accountNumber"]');
-        const confirmAccountNumber = form.querySelector('[name="confirmAccountNumber"]');
-        const ifsc = form.querySelector('[name="ifsc"]');
-        const amount = form.querySelector('[name="amount"]');
+        const bankName = bankForm.querySelector('[name="bankName"]');
+        const holderName = bankForm.querySelector('[name="holderName"]');
+        const accountNumber = bankForm.querySelector('[name="accountNumber"]');
+        const confirmAccountNumber = bankForm.querySelector('[name="confirmAccountNumber"]');
+        const ifsc = bankForm.querySelector('[name="ifsc"]');
+        const amount = bankForm.querySelector('[name="amount"]');
 
         if (!bankName || !bankName.value.trim()) {
           showFieldError(bankName, 'Bank name is required.');
@@ -401,6 +467,28 @@
         }
 
         if (hasError) {
+          e.preventDefault();
+        }
+      });
+    }
+
+    if (addMoneyForm) {
+      const amtInput = addMoneyForm.querySelector('[name="amount"]');
+      if (amtInput) {
+        amtInput.addEventListener('input', () => {
+          const val = amtInput.value ? amtInput.value.trim() : '';
+          if (val && !isNaN(val) && Number(val) > 0 && Number(val) <= 100000) {
+            clearFieldError(amtInput);
+          }
+        });
+      }
+
+      addMoneyForm.addEventListener('submit', (e) => {
+        if (!amtInput || !amtInput.value.trim() || isNaN(amtInput.value) || Number(amtInput.value) <= 0) {
+          showFieldError(amtInput, 'Deposit amount must be greater than ₹0.');
+          e.preventDefault();
+        } else if (Number(amtInput.value) > 100000) {
+          showFieldError(amtInput, 'Maximum deposit amount per transaction is ₹1,00,000.');
           e.preventDefault();
         }
       });

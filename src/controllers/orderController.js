@@ -107,14 +107,14 @@ exports.postCancelOrder = catchAsync(async (req, res, next) => {
 
 exports.postCancelItem = catchAsync(async (req, res, next) => {
   const { id: orderId, itemId } = req.params;
-  const { reasonOption, customReason } = req.body;
+  const { reasonOption, customReason, quantity } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await orderService.cancelOrderItem(orderId, itemId, req.user._id, reasonOption, customReason);
+    const updatedOrder = await orderService.cancelOrderItem(orderId, itemId, req.user._id, reasonOption, customReason, quantity);
 
     if (isAjax) {
       return res.json({
@@ -173,14 +173,14 @@ exports.postReturnOrder = catchAsync(async (req, res, next) => {
 
 exports.postReturnItem = catchAsync(async (req, res, next) => {
   const { id: orderId, itemId } = req.params;
-  const { reasonOption, customReason } = req.body;
+  const { reasonOption, customReason, quantity } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await orderService.returnOrderItem(orderId, itemId, req.user._id, reasonOption, customReason);
+    const updatedOrder = await orderService.returnOrderItem(orderId, itemId, req.user._id, reasonOption, customReason, quantity);
 
     if (isAjax) {
       return res.json({
@@ -211,7 +211,7 @@ exports.downloadInvoice = catchAsync(async (req, res, next) => {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader(
     'Content-Disposition',
-    `attachment; filename=Invoice-${order.orderId}.pdf`
+    `inline; filename=Invoice-${order.orderId}.pdf`
   );
 
   orderService.generateInvoicePdf(order, res);

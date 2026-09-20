@@ -37,7 +37,19 @@ exports.cancelOrderValidation = [
     .isLength({ min: 5, max: 200 }).withMessage('Custom reason must be between 5 and 200 characters')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText)
-    .custom(validateReasonText)
+    .custom(validateReasonText),
+
+  body('quantity')
+    .optional({ checkFalsy: true })
+    .custom((val) => {
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        const num = Number(val);
+        if (isNaN(num) || !Number.isInteger(num) || num <= 0) {
+          throw new Error('Quantity must be at least 1');
+        }
+      }
+      return true;
+    })
 ];
 
 exports.returnOrderValidation = [
@@ -53,7 +65,19 @@ exports.returnOrderValidation = [
     .isLength({ min: 5, max: 300 }).withMessage('Custom reason must be between 5 and 300 characters')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText)
-    .custom(validateReasonText)
+    .custom(validateReasonText),
+
+  body('quantity')
+    .optional({ checkFalsy: true })
+    .custom((val) => {
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        const num = Number(val);
+        if (isNaN(num) || !Number.isInteger(num) || num <= 0) {
+          throw new Error('Quantity must be at least 1');
+        }
+      }
+      return true;
+    })
 ];
 
 

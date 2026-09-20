@@ -86,15 +86,16 @@ const offerPriceValidator = () =>
       return true;
     });
 
-const stockValidator = () =>
+const stockValidator = (isEdit = false) =>
   body('stock')
     .notEmpty().withMessage('Stock quantity is required.').bail()
     .custom(v => {
       const strVal = String(v).trim();
       if (!/^\d+$/.test(strVal)) throw new Error('Stock must be a whole number.');
       const intVal = parseInt(strVal, 10);
-      if (isNaN(intVal) || intVal < 5 || intVal > 50000) {
-        throw new Error('Stock must be between 5 and 50,000.');
+      const minStock = isEdit ? 0 : 5;
+      if (isNaN(intVal) || intVal < minStock || intVal > 50000) {
+        throw new Error(isEdit ? 'Stock must be between 0 and 50,000.' : 'Stock must be between 5 and 50,000.');
       }
       return true;
     });
@@ -246,7 +247,7 @@ exports.addProductValidation = [
   nameValidator(false),
   categoryValidator(),
   descriptionValidator(),
-  stockValidator(),
+  stockValidator(false),
   statusValidator(),
   variantRowsValidator(),
   colorImagesValidator()
@@ -256,7 +257,7 @@ exports.editProductValidation = [
   nameValidator(true),
   categoryValidator(),
   descriptionValidator(),
-  stockValidator(),
+  stockValidator(true),
   statusValidator(),
   variantRowsValidator(),
   colorImagesValidator()

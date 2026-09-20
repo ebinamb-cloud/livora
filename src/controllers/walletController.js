@@ -16,6 +16,9 @@ exports.getWalletPage = catchAsync(async (req, res) => {
   const errors = req.session.validationErrors || [];
   delete req.session.validationErrors;
 
+  const activeModal = req.session.activeModal || null;
+  delete req.session.activeModal;
+
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
   const error_msg = req.session.error_msg || null;
@@ -33,6 +36,7 @@ exports.getWalletPage = catchAsync(async (req, res) => {
     path: '/wallet',
     oldInput,
     errors,
+    activeModal,
     success_msg,
     error_msg
   });
@@ -42,7 +46,7 @@ exports.getWalletPage = catchAsync(async (req, res) => {
  * Handle Bank Account Withdrawal Request
  */
 exports.postBankWithdrawal = catchAsync(async (req, res) => {
-  const { accountNumber, confirmAccountNumber, holderName, bankName, ifsc, amount } = req.body;
+  const { accountNumber, confirmAccountNumber, holderName, bankName, ifsc, amount, idempotencyKey } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
@@ -53,6 +57,14 @@ exports.postBankWithdrawal = catchAsync(async (req, res) => {
       throw new Error('Account number and confirm account number do not match.');
     }
 
+    // Idempotency check
+    const txnKey = idempotencyKey ? `withdraw_${idempotencyKey}` : null;
+    if (txnKey && req.session.processedTxns && req.session.processedTxns.includes(txnKey)) {
+      if (isAjax) return res.json({ success: true, message: 'Withdrawal request already processed.' });
+      req.session.success_msg = 'Withdrawal request already processed.';
+      return res.redirect('/wallet');
+    }
+
     const result = await walletService.requestBankWithdrawal(req.user._id, {
       accountNumber,
       holderName,
@@ -60,6 +72,11 @@ exports.postBankWithdrawal = catchAsync(async (req, res) => {
       ifsc,
       amount
     });
+
+    if (txnKey) {
+      req.session.processedTxns = req.session.processedTxns || [];
+      req.session.processedTxns.push(txnKey);
+    }
 
     if (isAjax) {
       return res.json({
@@ -84,4 +101,55 @@ exports.postBankWithdrawal = catchAsync(async (req, res) => {
     req.session.error_msg = errorMsg;
     res.redirect('/wallet');
   }
+});
+
+/**
+ * Handle Add Money to Wallet
+ */
+exports.postAddMoney = catchAsync(async (req, res) => {
+  const { amount, idempotencyKey } = req.body;
+  const isAjax =
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  const numericAmount = parseFloat(amount);
+  if (isNaN(numericAmount) || numericAmount <= 0) {
+    if (isAjax) return res.status(400).json({ success: false, message: 'Invalid deposit amount.' });
+    req.session.error_msg = 'Invalid deposit amount.';
+    return res.redirect('/wallet');
+  }
+
+  // Idempotency check
+  const txnKey = idempotencyKey ? `add_${idempotencyKey}` : null;
+  if (txnKey && req.session.processedTxns && req.session.processedTxns.includes(txnKey)) {
+    if (isAjax) return res.json({ success: true, message: 'Amount already credited to your wallet.' });
+    req.session.success_msg = `Amount ₹${numericAmount.toFixed(2)} already credited to your wallet.`;
+    return res.redirect('/wallet');
+  }
+
+  const result = await walletService.creditWallet(
+    req.user._id,
+    numericAmount,
+    'Added funds to wallet',
+    'Deposit via Add Money'
+  );
+
+  if (txnKey) {
+    req.session.processedTxns = req.session.processedTxns || [];
+    req.session.processedTxns.push(txnKey);
+  }
+
+  const successMessage = `Successfully added ₹${numericAmount.toFixed(2)} to your wallet!`;
+
+  if (isAjax) {
+    return res.json({
+      success: true,
+      message: successMessage,
+      walletBalance: result.walletBalance
+    });
+  }
+
+  req.session.success_msg = successMessage;
+  res.redirect('/wallet');
 });

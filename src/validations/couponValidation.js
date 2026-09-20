@@ -3,6 +3,26 @@ const Coupon = require('../models/Coupon');
 
 const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
 
+const validateCouponCodeText = (value) => {
+  if (!value) return true;
+  const str = value.trim();
+  if (!/^[A-Za-z0-9_-]+$/.test(str)) {
+    throw new Error('Coupon code contains invalid characters.');
+  }
+  const alphanums = (str.match(/[A-Za-z0-9]/g) || []);
+  if (alphanums.length < 2) {
+    throw new Error('Please enter a valid coupon code, not only symbols.');
+  }
+  if (/(.)\1{3,}/i.test(str)) {
+    throw new Error('Please enter a valid coupon code, not repeated characters.');
+  }
+  const uniqueSet = new Set(alphanums.map(c => c.toLowerCase()));
+  if (alphanums.length >= 4 && uniqueSet.size < 2) {
+    throw new Error('Please enter a valid coupon code, not repeated characters.');
+  }
+  return true;
+};
+
 exports.applyCouponValidation = [
   body('couponCode')
     .trim()
@@ -12,8 +32,7 @@ exports.applyCouponValidation = [
     .isLength({ min: 3, max: 30 })
     .withMessage('Coupon code must be between 3 and 30 characters.')
     .bail()
-    .matches(/^[A-Za-z0-9_-]+$/)
-    .withMessage('Coupon code contains invalid characters.')
+    .custom(validateCouponCodeText)
 ];
 
 exports.addCouponValidation = [
@@ -25,8 +44,7 @@ exports.addCouponValidation = [
     .isLength({ min: 3, max: 30 })
     .withMessage('Coupon code must be between 3 and 30 characters.')
     .bail()
-    .matches(/^[A-Za-z0-9_-]+$/)
-    .withMessage('Coupon code should not contain invalid characters.')
+    .custom(validateCouponCodeText)
     .bail()
     .custom(async (value) => {
       const cleanCode = value.trim().toUpperCase();
@@ -92,14 +110,17 @@ exports.addCouponValidation = [
     }),
 
   body('maxDiscount')
-    .custom((val, { req }) => {
-      if (req.body.discountType === 'percentage') {
-        if (val !== undefined && val !== null && String(val).trim() !== '') {
-          const num = parseFloat(val);
-          if (isNaN(num) || num <= 0) {
-            throw new Error('Maximum discount amount must be greater than 0.');
-          }
-        }
+    .trim()
+    .notEmpty()
+    .withMessage('Maximum discount amount is required.')
+    .bail()
+    .isNumeric()
+    .withMessage('Maximum discount amount must be a valid number.')
+    .bail()
+    .custom((val) => {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) {
+        throw new Error('Maximum discount amount must be greater than 0.');
       }
       return true;
     }),
@@ -160,6 +181,9 @@ exports.addCouponValidation = [
         const start = new Date(req.body.startDate);
         if (!isNaN(start.getTime())) {
           const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+          if (expiryDay.getTime() === startDay.getTime()) {
+            throw new Error('Start date and expiry date cannot be the same.');
+          }
           if (expiryDay < startDay) {
             throw new Error('Expiry date cannot be before the start date.');
           }
@@ -185,8 +209,7 @@ exports.editCouponValidation = [
     .isLength({ min: 3, max: 30 })
     .withMessage('Coupon code must be between 3 and 30 characters.')
     .bail()
-    .matches(/^[A-Za-z0-9_-]+$/)
-    .withMessage('Coupon code should not contain invalid characters.')
+    .custom(validateCouponCodeText)
     .bail()
     .custom(async (value, { req }) => {
       const couponId = req.params.id;
@@ -254,14 +277,17 @@ exports.editCouponValidation = [
     }),
 
   body('maxDiscount')
-    .custom((val, { req }) => {
-      if (req.body.discountType === 'percentage') {
-        if (val !== undefined && val !== null && String(val).trim() !== '') {
-          const num = parseFloat(val);
-          if (isNaN(num) || num <= 0) {
-            throw new Error('Maximum discount amount must be greater than 0.');
-          }
-        }
+    .trim()
+    .notEmpty()
+    .withMessage('Maximum discount amount is required.')
+    .bail()
+    .isNumeric()
+    .withMessage('Maximum discount amount must be a valid number.')
+    .bail()
+    .custom((val) => {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) {
+        throw new Error('Maximum discount amount must be greater than 0.');
       }
       return true;
     }),
@@ -322,6 +348,9 @@ exports.editCouponValidation = [
         const start = new Date(req.body.startDate);
         if (!isNaN(start.getTime())) {
           const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+          if (expiryDay.getTime() === startDay.getTime()) {
+            throw new Error('Start date and expiry date cannot be the same.');
+          }
           if (expiryDay < startDay) {
             throw new Error('Expiry date cannot be before the start date.');
           }

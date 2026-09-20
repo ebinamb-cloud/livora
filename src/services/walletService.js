@@ -31,6 +31,44 @@ exports.getWalletData = async (userId, page = 1, limit = 5) => {
 };
 
 /**
+ * Calculate user's total Add Money wallet credits for the current calendar day.
+ */
+exports.getTodayAddMoneyTotal = async (userId) => {
+  const user = await User.findById(userId).select('walletTransactions');
+  if (!user || !user.walletTransactions) return 0;
+
+  const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+  let todayTotal = 0;
+  for (const tx of user.walletTransactions) {
+    if (tx.type !== 'credit') continue;
+
+    const txDate = new Date(tx.date || tx.createdAt);
+    if (txDate < startOfDay || txDate > endOfDay) continue;
+
+    const desc = (tx.description || '').toLowerCase();
+    const reasonStr = (tx.reason || '').toLowerCase();
+
+    const isAddMoney =
+      (desc.includes('added funds') || desc.includes('add money') || reasonStr.includes('deposit via add money') || reasonStr.includes('add money')) &&
+      !reasonStr.includes('refund') &&
+      !reasonStr.includes('referral') &&
+      !reasonStr.includes('cancellation') &&
+      !reasonStr.includes('return') &&
+      !desc.includes('refund') &&
+      !desc.includes('referral');
+
+    if (isAddMoney) {
+      todayTotal += Number(tx.amount || 0);
+    }
+  }
+
+  return todayTotal;
+};
+
+/**
  * Credit funds to user wallet
  */
 exports.creditWallet = async (userId, amount, description, reason = '', orderId = null, session = null) => {
@@ -40,6 +78,23 @@ exports.creditWallet = async (userId, amount, description, reason = '', orderId 
   }
 
   const roundedAmount = Math.round(numericAmount * 100) / 100;
+
+  const descLower = (description || '').toLowerCase();
+  const reasonLower = (reason || '').toLowerCase();
+  const isAddMoney =
+    (descLower.includes('added funds') || descLower.includes('add money') || reasonLower.includes('deposit via add money') || reasonLower.includes('add money')) &&
+    !reasonLower.includes('refund') &&
+    !reasonLower.includes('referral') &&
+    !reasonLower.includes('cancellation') &&
+    !reasonLower.includes('return');
+
+  if (isAddMoney) {
+    const todayTotal = await exports.getTodayAddMoneyTotal(userId);
+    if (todayTotal + roundedAmount > 50000) {
+      throw new AppError('You can add a maximum of ₹50,000 to your wallet per day.', 400);
+    }
+  }
+
   const updateData = {
     $inc: { walletBalance: roundedAmount },
     $push: {

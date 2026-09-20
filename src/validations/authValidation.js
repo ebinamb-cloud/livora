@@ -113,8 +113,24 @@ exports.signupValidation = [
     .isLength({ min: 3 })
     .withMessage('Name must be at least 3 characters long')
     .bail()
-    .matches(/^(?=.*[A-Za-z])[A-Za-z\s]+$/)
-    .withMessage('Name must contain at least one alphabet and can only contain letters and spaces'),
+    .custom((value) => {
+      const trimmed = value.trim();
+      if (!/^[A-Za-z\s.'-]+$/.test(trimmed)) {
+        throw new Error('Name can only contain letters, spaces, periods, hyphens, and apostrophes');
+      }
+      const letters = (trimmed.match(/[A-Za-z]/g) || []);
+      if (letters.length < 2) {
+        throw new Error('Name must contain at least 2 alphabetic characters');
+      }
+      if (/(.)\1{3,}/i.test(trimmed)) {
+        throw new Error('Please enter a valid full name, not repeated characters');
+      }
+      const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
+      if (letters.length >= 4 && uniqueLetters.size < 2) {
+        throw new Error('Please enter a valid full name, not repeated characters');
+      }
+      return true;
+    }),
 
   body('email')
     .trim()
