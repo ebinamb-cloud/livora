@@ -79,8 +79,14 @@ async function syncAllProductOffers() {
       }
     });
 
-    const { offerPrice } = calculateBestOffer(product.price, bestProductOffer, bestCategoryOffer);
-    product.offerPrice = offerPrice;
+    const { bestOfferPercent, offerPrice } = calculateBestOffer(product.price, bestProductOffer, bestCategoryOffer);
+    if (bestOfferPercent > 0 && offerPrice > 0) {
+      product.offerPrice = offerPrice;
+    } else {
+      const firstActive = (product.variantRows && product.variantRows.length > 0) ? (product.variantRows.find(r => r.status !== 'Disabled') || product.variantRows[0]) : null;
+      const variantOffer = (firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0) ? firstActive.offerPrice : undefined;
+      product.offerPrice = variantOffer;
+    }
     await product.save();
   }
 }
@@ -111,8 +117,14 @@ async function syncProductOfferPrice(product, categoryOfferPercent = null) {
     }
   });
 
-  const { offerPrice } = calculateBestOffer(product.price, bestProductOffer, bestCategoryOffer);
-  product.offerPrice = offerPrice;
+  const { bestOfferPercent, offerPrice } = calculateBestOffer(product.price, bestProductOffer, bestCategoryOffer);
+  if (bestOfferPercent > 0 && offerPrice > 0) {
+    product.offerPrice = offerPrice;
+  } else {
+    const firstActive = (product.variantRows && product.variantRows.length > 0) ? (product.variantRows.find(r => r.status !== 'Disabled') || product.variantRows[0]) : null;
+    const variantOffer = (firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0) ? firstActive.offerPrice : undefined;
+    product.offerPrice = variantOffer;
+  }
   await product.save();
   return product;
 }

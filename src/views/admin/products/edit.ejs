@@ -547,7 +547,7 @@
         fabric: r.fabric || '',
         size: r.size || '',
         price: r.price !== undefined && r.price !== null ? r.price : '',
-        offerPrice: r.offerPrice !== undefined && r.offerPrice !== null ? r.offerPrice : '',
+        offerPrice: (r.offerPrice !== undefined && r.offerPrice !== null && r.offerPrice !== '' && r.offerPrice !== 0 && r.offerPrice !== '0' && r.offerPrice !== '0.00') ? r.offerPrice : '',
         stock: r.stock !== undefined && r.stock !== null ? r.stock : 10
       }));
     } else if (legacyVariants.length > 0) {
@@ -562,7 +562,7 @@
             fabric,
             size: sz.size || '',
             price: sz.price !== undefined && sz.price !== null ? sz.price : '',
-            offerPrice: sz.offerPrice !== undefined && sz.offerPrice !== null ? sz.offerPrice : '',
+            offerPrice: (sz.offerPrice !== undefined && sz.offerPrice !== null && sz.offerPrice !== '' && sz.offerPrice !== 0 && sz.offerPrice !== '0' && sz.offerPrice !== '0.00') ? sz.offerPrice : '',
             stock: sz.stock !== undefined && sz.stock !== null ? sz.stock : 10
           });
         });
@@ -908,7 +908,8 @@
   function updateTableRowOfferPrice(id, offerPriceVal) {
     const row = variantRows.find(r => r.id === id);
     if (row) {
-      row.offerPrice = offerPriceVal;
+      const valStr = offerPriceVal !== undefined && offerPriceVal !== null ? String(offerPriceVal).trim() : '';
+      row.offerPrice = (valStr !== '' && valStr !== '0' && valStr !== '0.00') ? valStr : '';
       row.offerPriceError = null;
       const errEl = document.getElementById(`variant-offer-price-error-${id}`);
       const inpEl = document.getElementById(`variant-offer-price-input-${id}`);
@@ -1245,11 +1246,19 @@
     }
     const offerVal = parseFloat(offerStr);
     const priceVal = priceEl ? parseFloat(priceEl.value.trim()) : NaN;
-    if (!isNaN(offerVal) && offerVal >= 0 && offerVal <= 1000000 && /^\d+(\.\d{1,2})?$/.test(offerStr)) {
-      if (isNaN(priceVal) || offerVal <= priceVal) {
-        err.textContent = '';
-      }
+    if (isNaN(offerVal) || offerVal <= 0 || offerVal > 1000000) {
+      err.textContent = 'Offer price must be a positive number up to 10,00,000.';
+      return;
     }
+    if (!/^\d+(\.\d{1,2})?$/.test(offerStr)) {
+      err.textContent = 'Offer price can have at most 2 decimal places.';
+      return;
+    }
+    if (!isNaN(priceVal) && offerVal > priceVal) {
+      err.textContent = 'Offer price cannot be greater than product price.';
+      return;
+    }
+    err.textContent = '';
   }
 
   function validateStockField() {
@@ -1413,12 +1422,13 @@
           hasVariantErrors = true;
         }
 
-        if (row.offerPrice !== undefined && row.offerPrice !== '' && row.offerPrice !== null && row.offerPrice !== 0 && row.offerPrice !== '0') {
-          const oVal = parseFloat(row.offerPrice);
+        const offerStr = String(row.offerPrice !== undefined && row.offerPrice !== null ? row.offerPrice : '').trim();
+        if (offerStr !== '') {
+          const oVal = parseFloat(offerStr);
           if (isNaN(oVal) || oVal <= 0 || oVal > 1000000) {
             row.offerPriceError = 'Offer price must be a positive number up to 10,00,000.';
             hasVariantErrors = true;
-          } else if (!/^\d+(\.\d{1,2})?$/.test(String(row.offerPrice).trim())) {
+          } else if (!/^\d+(\.\d{1,2})?$/.test(offerStr)) {
             row.offerPriceError = 'Offer price can have at most 2 decimal places.';
             hasVariantErrors = true;
           } else if (!isNaN(pVal) && oVal > pVal) {
@@ -1486,7 +1496,7 @@
       form.appendChild(pInput);
 
       const poInput = document.createElement('input');
-      poInput.type = 'hidden'; poInput.name = 'variantRowOfferPrice[]'; poInput.value = row.offerPrice !== undefined && row.offerPrice !== '' ? row.offerPrice : ''; poInput.className = 'dynamic-variant-row-input';
+      poInput.type = 'hidden'; poInput.name = 'variantRowOfferPrice[]'; poInput.value = (row.offerPrice !== undefined && row.offerPrice !== null && row.offerPrice !== '' && row.offerPrice !== 0 && row.offerPrice !== '0' && row.offerPrice !== '0.00') ? row.offerPrice : ''; poInput.className = 'dynamic-variant-row-input';
       form.appendChild(poInput);
 
       const stInput = document.createElement('input');

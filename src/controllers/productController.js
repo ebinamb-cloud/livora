@@ -36,8 +36,11 @@ function parseVariantRows(body) {
     const parsedPrice = parseFloat(rawPrice);
     const price = rawPrice !== '' && !isNaN(parsedPrice) && parsedPrice >= 0 ? parsedPrice : rawPrice;
 
-    const parsedOffer = parseFloat(rawOffer);
-    const offerPrice = rawOffer !== '' && !isNaN(parsedOffer) && parsedOffer >= 0 ? parsedOffer : rawOffer;
+    let offerPrice = undefined;
+    if (rawOffer !== '') {
+      const parsedOffer = parseFloat(rawOffer);
+      offerPrice = (!isNaN(parsedOffer) && parsedOffer > 0) ? parsedOffer : rawOffer;
+    }
 
     const parsedStock = parseInt(rawStock, 10);
     const stock = rawStock !== '' && !isNaN(parsedStock) && parsedStock >= 0 ? parsedStock : rawStock;
@@ -130,9 +133,15 @@ exports.getProducts = async (req, res) => {
 exports.getAddProduct = async (req, res) => {
   try {
     const categories = await Category.find({ isDeleted: false, isListed: true }).sort({ name: 1 });
+    const oldInput = req.session.oldInput || {};
+    const validationErrors = req.session.validationErrors || [];
+    delete req.session.oldInput;
+    delete req.session.validationErrors;
     res.render('admin/products/add', {
       title: 'Add New Product - Livora Admin',
       categories,
+      oldInput,
+      validationErrors,
       layout: 'layouts/admin-layout'
     });
   } catch (err) {
@@ -212,7 +221,7 @@ exports.postAddProduct = async (req, res) => {
       description: description.trim(),
       brand:       'Livora',
       price:       defaultVariant.price || 0,
-      offerPrice:  defaultVariant.offerPrice || 0,
+      offerPrice:  (typeof defaultVariant.offerPrice === 'number' && defaultVariant.offerPrice > 0) ? defaultVariant.offerPrice : undefined,
       stock:       parseInt(stock, 10) || 0,
       images:      mainImages,
       variantRows,
@@ -336,7 +345,7 @@ exports.postEditProduct = async (req, res) => {
       description:  description.trim(),
       brand:        'Livora',
       price:        defaultVariant.price || 0,
-      offerPrice:   defaultVariant.offerPrice || 0,
+      offerPrice:   (typeof defaultVariant.offerPrice === 'number' && defaultVariant.offerPrice > 0) ? defaultVariant.offerPrice : undefined,
       stock:        parseInt(stock, 10) || 0,
       images:       mainImages,
       variantRows,

@@ -418,6 +418,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
 <script src="/js/utils/toast.js"></script>
 <script src="/js/utils/confirm-modal.js"></script>
+<script>
+  document.addEventListener('click', async function(e) {
+    const logoutLink = e.target.closest('a[href="/admin/logout"]');
+    if (logoutLink) {
+      e.preventDefault();
+      const confirmed = await window.showConfirmModal({
+        title: 'Admin Logout',
+        message: 'Are you sure you want to log out of the Admin Panel?',
+        confirmText: 'Log Out',
+        cancelText: 'Cancel',
+        type: 'danger'
+      });
+      if (confirmed) {
+        window.location.href = logoutLink.href;
+      }
+    }
+  });
+</script>
 
   </body>
 </html>
+

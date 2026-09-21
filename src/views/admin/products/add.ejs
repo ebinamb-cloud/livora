@@ -148,7 +148,10 @@
       <!-- ═══════════════════════════════════════════════════════
            Product Variants — Compact Multi-Select & Generator UI
            ═══════════════════════════════════════════════════════ -->
-      <div class="pt-2 space-y-6" id="product-variants-section">
+      <div class="pt-2 space-y-6" id="product-variants-section"
+        data-old-input="<%= JSON.stringify(typeof oldInput !== 'undefined' ? oldInput : {}) %>"
+        data-validation-errors="<%= JSON.stringify(typeof validationErrors !== 'undefined' ? validationErrors : []) %>"
+      >
         <div>
           <h2 class="text-sm font-bold text-slate-900 tracking-tight">Product Variants Configuration</h2>
           <p class="text-xs text-slate-400 mt-0.5">Select multiple colors, fabrics, and sizes to generate all variant combinations automatically.</p>
@@ -815,7 +818,8 @@
   function updateTableRowOfferPrice(id, offerPriceVal) {
     const row = variantRows.find(r => r.id === id);
     if (row) {
-      row.offerPrice = offerPriceVal;
+      const valStr = offerPriceVal !== undefined && offerPriceVal !== null ? String(offerPriceVal).trim() : '';
+      row.offerPrice = (valStr !== '' && valStr !== '0' && valStr !== '0.00') ? valStr : '';
       row.offerPriceError = null;
       const errEl = document.getElementById(`variant-offer-price-error-${id}`);
       const inpEl = document.getElementById(`variant-offer-price-input-${id}`);
@@ -993,8 +997,74 @@
     }
   }
 
+  // Hydrate old inputs if present after backend validation failure
+  const variantsSectionEl = document.getElementById('product-variants-section');
+  if (variantsSectionEl) {
+    try {
+      const rawOld = JSON.parse(variantsSectionEl.getAttribute('data-old-input') || '{}');
+      function toArr(val) {
+        if (!val) return [];
+        return Array.isArray(val) ? val : [val];
+      }
+      const oldColors = toArr(rawOld['variantRowColor[]'] || rawOld.variantRowColor);
+      const oldFabrics = toArr(rawOld['variantRowFabric[]'] || rawOld.variantRowFabric);
+      const oldSizes = toArr(rawOld['variantRowSize[]'] || rawOld.variantRowSize);
+      const oldPrices = toArr(rawOld['variantRowPrice[]'] || rawOld.variantRowPrice);
+      const oldOffers = toArr(rawOld['variantRowOfferPrice[]'] || rawOld.variantRowOfferPrice);
+      const oldStocks = toArr(rawOld['variantRowStock[]'] || rawOld.variantRowStock);
+
+      const maxLen = Math.min(oldColors.length, oldFabrics.length, oldSizes.length);
+      for (let i = 0; i < maxLen; i++) {
+        const color = (oldColors[i] || '').trim();
+        const fabric = (oldFabrics[i] || '').trim();
+        const size = (oldSizes[i] || '').trim();
+        if (!color || !fabric || !size) continue;
+        if (!selectedColors.includes(color)) selectedColors.push(color);
+        if (!selectedFabrics.includes(fabric)) selectedFabrics.push(fabric);
+        if (!selectedSizes.includes(size)) selectedSizes.push(size);
+        variantRows.push({
+          id: 'row_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+          color, fabric, size,
+          price: oldPrices[i] !== undefined && oldPrices[i] !== null ? oldPrices[i] : '',
+          offerPrice: oldOffers[i] !== undefined && oldOffers[i] !== null ? oldOffers[i] : '',
+          stock: oldStocks[i] !== undefined && oldStocks[i] !== null ? oldStocks[i] : '10'
+        });
+      }
+
+      const serverErrors = JSON.parse(variantsSectionEl.getAttribute('data-validation-errors') || '[]');
+      if (Array.isArray(serverErrors) && serverErrors.length > 0) {
+        serverErrors.forEach(err => {
+          const msg = err.msg || '';
+          const match = msg.match(/^Variant #(\d+):\s*(.*)$/);
+          if (match) {
+            const rowIdx = parseInt(match[1], 10) - 1;
+            const detail = match[2];
+            if (variantRows[rowIdx]) {
+              if (detail.toLowerCase().includes('offer price')) {
+                variantRows[rowIdx].offerPriceError = detail;
+              } else if (detail.toLowerCase().includes('price')) {
+                variantRows[rowIdx].priceError = detail;
+              } else if (detail.toLowerCase().includes('stock')) {
+                variantRows[rowIdx].stockError = detail;
+              } else if (detail.toLowerCase().includes('color')) {
+                variantRows[rowIdx].colorError = detail;
+              } else if (detail.toLowerCase().includes('fabric')) {
+                variantRows[rowIdx].fabricError = detail;
+              } else if (detail.toLowerCase().includes('size')) {
+                variantRows[rowIdx].sizeError = detail;
+              }
+            }
+          }
+        });
+      }
+    } catch(e) {
+      console.error('Error restoring old variant inputs:', e);
+    }
+  }
+
   // Initialize controls
   renderMultiSelectDropdowns();
+  renderVariantTable();
 
   /* ═══════════════════════════════════════════════════════════
      Form Submission & Multi-part Files Binding & Realtime Clearing
@@ -1077,8 +1147,8 @@
       const offerVal = parseFloat(offerRaw);
       const priceInput = document.getElementById('price');
       const priceVal = priceInput ? parseFloat(priceInput.value.trim()) : NaN;
-      if (isNaN(offerVal) || offerVal < 0 || offerVal > 1000000) {
-        errEl.textContent = 'Offer price must be a non-negative number up to 10,00,000.';
+      if (isNaN(offerVal) || offerVal <= 0 || offerVal > 1000000) {
+        errEl.textContent = 'Offer price must be a positive number up to 10,00,000.';
         return false;
       } else if (!/^\d+(\.\d{1,2})?$/.test(offerRaw)) {
         errEl.textContent = 'Offer price can have at most 2 decimal places.';
@@ -1137,13 +1207,18 @@
         rowsErr.textContent = `Variant #${i + 1}: Price must be a positive number greater than 0 up to 10,00,000.`;
         return false;
       }
-      if (row.offerPrice !== undefined && row.offerPrice !== '' && row.offerPrice !== null && row.offerPrice !== 0 && row.offerPrice !== '0') {
-        const oVal = parseFloat(row.offerPrice);
+      const offerStr = String(row.offerPrice !== undefined && row.offerPrice !== null ? row.offerPrice : '').trim();
+      if (offerStr !== '') {
+        const oVal = parseFloat(offerStr);
         if (isNaN(oVal) || oVal <= 0 || oVal > 1000000) {
           rowsErr.textContent = `Variant #${i + 1}: Offer price must be a positive number up to 10,00,000.`;
           return false;
         }
-        if (oVal > pVal) {
+        if (!/^\d+(\.\d{1,2})?$/.test(offerStr)) {
+          rowsErr.textContent = `Variant #${i + 1}: Offer price can have at most 2 decimal places.`;
+          return false;
+        }
+        if (!isNaN(pVal) && oVal > pVal) {
           rowsErr.textContent = `Variant #${i + 1}: Offer price cannot be greater than variant price.`;
           return false;
         }
@@ -1258,7 +1333,7 @@
       form.appendChild(pInput);
 
       const poInput = document.createElement('input');
-      poInput.type = 'hidden'; poInput.name = 'variantRowOfferPrice[]'; poInput.value = row.offerPrice !== undefined && row.offerPrice !== '' ? row.offerPrice : ''; poInput.className = 'dynamic-variant-row-input';
+      poInput.type = 'hidden'; poInput.name = 'variantRowOfferPrice[]'; poInput.value = (row.offerPrice !== undefined && row.offerPrice !== null && row.offerPrice !== '' && row.offerPrice !== 0 && row.offerPrice !== '0' && row.offerPrice !== '0.00') ? row.offerPrice : ''; poInput.className = 'dynamic-variant-row-input';
       form.appendChild(poInput);
 
       const stInput = document.createElement('input');

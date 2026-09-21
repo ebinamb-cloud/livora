@@ -67,19 +67,16 @@ const priceValidator = () =>
 const offerPriceValidator = () =>
   body('offerPrice')
     .optional({ checkFalsy: true })
-    .isFloat({ min: 0, max: 1000000 }).withMessage('Offer price must be a non-negative number up to 10,00,000.').bail()
-    .custom(v => {
-      if (v !== undefined && v !== null && String(v).trim() !== '') {
-        const strVal = String(v).trim();
-        if (!/^\d+(\.\d{1,2})?$/.test(strVal)) throw new Error('Offer price can have at most 2 decimal places.');
-      }
-      return true;
-    }).bail()
     .custom((value, { req }) => {
-      if (value !== undefined && value !== null && String(value).trim() !== '') {
+      const rawOffer = value !== undefined && value !== null ? String(value).trim() : '';
+      if (rawOffer !== '' && rawOffer !== '0' && rawOffer !== '0.00' && rawOffer !== '0.0') {
+        const offerVal = parseFloat(rawOffer);
+        if (isNaN(offerVal) || offerVal <= 0 || offerVal > 1000000) {
+          throw new Error('Offer price must be a positive number up to 10,00,000.');
+        }
+        if (!/^\d+(\.\d{1,2})?$/.test(rawOffer)) throw new Error('Offer price can have at most 2 decimal places.');
         const price = parseFloat(req.body.price);
-        const offer = parseFloat(value);
-        if (!isNaN(price) && !isNaN(offer) && offer > price) {
+        if (!isNaN(price) && offerVal > price) {
           throw new Error('Offer price cannot be greater than product price.');
         }
       }
@@ -128,7 +125,8 @@ const variantRowsValidator = () =>
         const fabric = (fabrics[i] || '').trim();
         const size   = (sizes[i]   || '').trim();
         const priceStr = String(prices[i] !== undefined && prices[i] !== null ? prices[i] : '').trim();
-        const offerPriceStr = String(offerPrices[i] !== undefined && offerPrices[i] !== null ? offerPrices[i] : '').trim();
+        const rawOffer = offerPrices[i] !== undefined && offerPrices[i] !== null ? String(offerPrices[i]).trim() : '';
+        const offerPriceStr = (rawOffer !== '' && rawOffer !== '0' && rawOffer !== '0.00' && rawOffer !== '0.0') ? rawOffer : '';
         const stockStr = String(stocks[i] !== undefined ? stocks[i] : '0').trim();
 
         if (!color) throw new Error(`Variant #${i + 1}: Please select a color.`);

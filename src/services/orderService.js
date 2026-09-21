@@ -361,7 +361,9 @@ exports.verifyOnlinePayment = async (userId, { razorpay_order_id, razorpay_payme
     return { success: true, order };
   } else {
     pendingOrder.paymentStatus = 'Failed';
-    pendingOrder.paymentFailedAt = new Date();
+    if (!pendingOrder.paymentFailedAt) {
+      pendingOrder.paymentFailedAt = new Date();
+    }
     await pendingOrder.save();
     throw new AppError('Payment signature verification failed. Please try again.', 400);
   }
@@ -529,7 +531,7 @@ exports.retryRazorpayPayment = async (userId, orderIdentifier) => {
  * Get user orders
  */
 exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest', page = 1, limit = 5) => {
-  const query = { user: userId, paymentStatus: { $ne: 'Failed' } };
+  const query = { user: userId };
   if (searchQuery?.trim()) query.orderId = { $regex: searchQuery.trim(), $options: 'i' };
 
   const SORT_MAP = {
@@ -548,8 +550,15 @@ exports.getUserOrders = async (userId, searchQuery = '', sort = 'newest', page =
     PendingOrder.find(pendingQuery).sort(SORT_MAP[sort] || SORT_MAP.newest)
   ]);
 
-  const validPending = pendingOrders.filter((p) => exports.isRetryEligible(p));
-  const allOrders = [...validPending, ...orders];
+  // Combine and deduplicate orders by orderId (preferring final Order doc over PendingOrder)
+  const orderMap = new Map();
+  for (const p of pendingOrders) {
+    orderMap.set(p.orderId, p);
+  }
+  for (const o of orders) {
+    orderMap.set(o.orderId, o);
+  }
+  const allOrders = Array.from(orderMap.values());
 
   allOrders.sort((a, b) => {
     if (sort === 'oldest') return new Date(a.createdAt) - new Date(b.createdAt);

@@ -71,5 +71,26 @@
   <script src="/js/utils/toast.js"></script>
   <script src="/js/utils/confirm-modal.js"></script>
   <script src="/js/auth-validation.js"></script>
+
+  <!-- Logout Confirmation -->
+  <script>
+    document.addEventListener('submit', async function(e) {
+      const form = e.target;
+      if (form && form.getAttribute('action') === '/logout') {
+        e.preventDefault();
+        const confirmed = await window.showConfirmModal({
+          title: 'Log Out',
+          message: 'Are you sure you want to log out of your account?',
+          confirmText: 'Log Out',
+          cancelText: 'Cancel',
+          type: 'danger'
+        });
+        if (confirmed) {
+          form.submit();
+        }
+      }
+    });
+  </script>
 </body>
 </html>
+

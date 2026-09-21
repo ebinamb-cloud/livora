@@ -141,14 +141,14 @@ exports.getCheckoutPage = catchAsync(async (req, res, next) => {
   const retryOrderId = req.query.retryOrderId || req.session.retryOrderId || null;
 
   if (retryOrderId) {
-    const Order = require('../models/Order');
-    const retryOrder = await Order.findOne({
-      orderId: retryOrderId.trim(),
-      user: userId,
-      paymentStatus: { $ne: 'Paid' }
-    });
+    let retryOrder;
+    try {
+      retryOrder = await orderService.getOrderById(retryOrderId.trim(), userId);
+    } catch (e) {
+      retryOrder = null;
+    }
 
-    if (retryOrder) {
+    if (retryOrder && retryOrder.paymentStatus !== 'Paid') {
       if (!orderService.isRetryEligible(retryOrder)) {
         req.session.error_msg = 'The 5-minute window for Retrying Payment has expired. Please place a new order.';
         delete req.session.retryOrderId;
