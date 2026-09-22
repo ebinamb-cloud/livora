@@ -141,11 +141,9 @@ app.use((req, res) => {
       .json({ success: false, message: 'Resource not found' });
   }
 
-  if (req.path.startsWith('/admin')) {
-    return res.redirect('/admin/login');
-  }
-
-  res.redirect('/home');
+  res.status(404).render('errors/404', {
+    title: '404 - Page Not Found'
+  });
 });
 
 // ---------------- ERROR HANDLER ----------------
