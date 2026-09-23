@@ -52,16 +52,21 @@ const getError = (field) => {
             <%# Avatar preview circle %>
             <div class="relative group cursor-pointer flex-shrink-0"
               onclick="document.getElementById('profileImageInput').click()">
-              <div class="w-24 h-24 rounded-full overflow-hidden border-4 border-[#EDE9FF] shadow-lg shadow-[#7C6AD8]/15 flex items-center justify-center <%= (user && user.profileImage) ? 'bg-white' : 'bg-[#7C6AD8]' %>">
-                <% if (user && user.profileImage) { %>
-                  <img id="imagePreview" src="<%= user.profileImage %>" alt="Profile" class="w-full h-full object-cover">
+              <%
+                const hasTempImg = typeof oldInput !== 'undefined' && oldInput.tempProfileImage && oldInput.tempProfileImage.startsWith('data:image/');
+                const isRemoved = typeof oldInput !== 'undefined' && oldInput.removeImage === 'true';
+                const displayImg = isRemoved ? '' : (hasTempImg ? oldInput.tempProfileImage : (user && user.profileImage ? user.profileImage : ''));
+              %>
+              <div class="w-24 h-24 rounded-full overflow-hidden border-4 border-[#EDE9FF] shadow-lg shadow-[#7C6AD8]/15 flex items-center justify-center <%= displayImg ? 'bg-white' : 'bg-[#7C6AD8]' %>">
+                <% if (displayImg) { %>
+                  <img id="imagePreview" src="<%= displayImg %>" alt="Profile" class="w-full h-full object-cover">
                   <span id="imageInitials" class="text-white font-bold text-4xl font-playfair hidden">
-                    <%= user.name.charAt(0).toUpperCase() %>
+                    <%= user && user.name ? user.name.charAt(0).toUpperCase() : 'U' %>
                   </span>
                 <% } else { %>
                   <img id="imagePreview" src="" class="w-full h-full object-cover hidden">
                   <span id="imageInitials" class="text-white font-bold text-4xl font-playfair">
-                    <%= user.name.charAt(0).toUpperCase() %>
+                    <%= user && user.name ? user.name.charAt(0).toUpperCase() : 'U' %>
                   </span>
                 <% } %>
               </div>
@@ -77,7 +82,8 @@ const getError = (field) => {
             <div class="flex-1">
               <input type="file" name="profileImage" id="profileImageInput"
                 accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewImage(event)">
-              <input type="hidden" name="removeImage" id="removeImage" value="false">
+              <input type="hidden" name="removeImage" id="removeImage" value="<%= (typeof oldInput !== 'undefined' && oldInput.removeImage) ? oldInput.removeImage : 'false' %>">
+              <input type="hidden" name="tempProfileImage" id="tempProfileImage" value="<%= (typeof oldInput !== 'undefined' && oldInput.tempProfileImage) ? oldInput.tempProfileImage : '' %>">
               <div class="flex flex-wrap gap-3">
                 <button type="button"
                   onclick="document.getElementById('profileImageInput').click()"
@@ -211,7 +217,7 @@ const getError = (field) => {
                         </span>
                       <% } %>
                     </div>
-                    <a href="/profile/edit-email"
+                    <a href="/profile/edit-email" id="change-email-btn" onclick="preserveDraftAndGoToEmail(event)"
                       class="px-5 py-3 rounded-xl bg-[#7C6AD8] text-white text-sm font-semibold hover:bg-[#6853C3] transition-colors shadow-sm whitespace-nowrap flex items-center gap-2">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/>
@@ -264,18 +270,46 @@ const getError = (field) => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      document.getElementById('imagePreview').src = reader.result;
-      document.getElementById('imagePreview').classList.remove('hidden');
-      document.getElementById('imageInitials').classList.add('hidden');
-      document.getElementById('removeImage').value = 'false';
-      document.getElementById('imagePreview').parentElement.classList.add('bg-white');
-      document.getElementById('imagePreview').parentElement.classList.remove('bg-[#7C6AD8]');
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_DIM = 600;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > MAX_DIM) {
+            height = Math.round(height * (MAX_DIM / width));
+            width = MAX_DIM;
+          }
+        } else {
+          if (height > MAX_DIM) {
+            width = Math.round(width * (MAX_DIM / height));
+            height = MAX_DIM;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+        document.getElementById('imagePreview').src = compressedDataUrl;
+        document.getElementById('tempProfileImage').value = compressedDataUrl;
+        document.getElementById('imagePreview').classList.remove('hidden');
+        document.getElementById('imageInitials').classList.add('hidden');
+        document.getElementById('removeImage').value = 'false';
+        document.getElementById('imagePreview').parentElement.classList.add('bg-white');
+        document.getElementById('imagePreview').parentElement.classList.remove('bg-[#7C6AD8]');
+      };
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
 
   function removeProfileImage() {
     document.getElementById('profileImageInput').value = '';
+    document.getElementById('tempProfileImage').value = '';
+    document.getElementById('imagePreview').src = '';
     document.getElementById('imagePreview').classList.add('hidden');
     document.getElementById('imageInitials').classList.remove('hidden');
     document.getElementById('removeImage').value = 'true';
@@ -283,8 +317,49 @@ const getError = (field) => {
     document.getElementById('imagePreview').parentElement.classList.add('bg-[#7C6AD8]');
   }
 
+  // ── Preserve Unsaved Profile Draft ─────────────────────
+  window.preserveDraftAndGoToEmail = async function(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const nameEl = document.getElementById('edit-name');
+    const phoneEl = document.getElementById('edit-phone');
+    const dobEl = document.getElementById('edit-dob');
+    const genderEl = document.getElementById('edit-gender');
+    const imagePreview = document.getElementById('imagePreview');
+    const removeImageEl = document.getElementById('removeImage');
+    const tempInput = document.getElementById('tempProfileImage');
+
+    let tempProfileImage = tempInput ? tempInput.value : '';
+    if (imagePreview && imagePreview.src && imagePreview.src.startsWith('data:image/')) {
+      tempProfileImage = imagePreview.src;
+    }
+
+    const data = {
+      name: nameEl ? nameEl.value : '',
+      phone: phoneEl ? phoneEl.value : '',
+      dob: dobEl ? dobEl.value : '',
+      gender: genderEl ? genderEl.value : '',
+      removeImage: removeImageEl ? removeImageEl.value : 'false',
+      tempProfileImage
+    };
+
+    try {
+      await fetch('/profile/preserve-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+    } catch (err) {
+      console.error('Draft preserve error:', err);
+    }
+    window.location.href = '/profile/edit-email';
+  };
+
   // ── Per-field Error Clearing ─────────────────────
   document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('change-email-btn');
+    if (btn) {
+      btn.addEventListener('click', window.preserveDraftAndGoToEmail);
+    }
     ['edit-name', 'edit-phone', 'edit-dob', 'edit-gender'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;

@@ -1,5 +1,6 @@
 const orderService = require('../services/orderService');
 const catchAsync = require('../utils/catchAsync');
+const AppError = require('../utils/AppError');
 const { CANCELLATION_REASONS, RETURN_REASONS } = require('../constants/orderStatus');
 const Razorpay = require('razorpay');
 
@@ -207,6 +208,11 @@ exports.postReturnItem = catchAsync(async (req, res, next) => {
 exports.downloadInvoice = catchAsync(async (req, res, next) => {
   const orderId = req.params.id;
   const order = await orderService.getOrderById(orderId, req.user._id);
+
+  const isFailedPayment = order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+  if (isFailedPayment) {
+    throw new AppError('Invoice is not available for orders with failed payments.', 400);
+  }
 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader(

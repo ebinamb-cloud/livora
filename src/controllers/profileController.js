@@ -24,6 +24,7 @@ exports.getProfile = catchAsync(async (req, res) => {
   const user = await userService.findById(req.user._id);
   if (!user) return res.redirect('/login');
 
+  delete req.session.editProfileDraft;
   const { success_msg, error_msg } = consumeFlash(req, res);
 
   res.render('user/profile/index', {
@@ -34,12 +35,26 @@ exports.getProfile = catchAsync(async (req, res) => {
   });
 });
 
+exports.preserveDraft = catchAsync(async (req, res) => {
+  const { name, phone, dob, gender, tempProfileImage, removeImage } = req.body;
+  req.session.editProfileDraft = { name, phone, dob, gender, tempProfileImage, removeImage };
+  req.session.save((err) => {
+    if (err) return sendJsonError(res, 'Session error.', 500);
+    return sendJsonSuccess(res, 'Draft preserved successfully.');
+  });
+});
+
 exports.getEditProfile = catchAsync(async (req, res) => {
   const user = await userService.findById(req.user._id);
   if (!user) return res.redirect('/login');
 
   const { oldInput, errors, success_msg, error_msg } = consumeFlash(req, res);
   const verifiedEmail = req.session.verifiedEmail || null;
+  const draftInput = req.session.editProfileDraft || null;
+
+  const effectiveOldInput = (oldInput && Object.keys(oldInput).length > 0)
+    ? oldInput
+    : (draftInput || {});
 
   // Suppress top error flash banner when field-level validation errors exist,
   // so errors appear exclusively below their respective input fields.
@@ -48,7 +63,7 @@ exports.getEditProfile = catchAsync(async (req, res) => {
   res.render('user/profile/edit', {
     title: 'Edit Profile - Livora',
     user,
-    oldInput,
+    oldInput: effectiveOldInput,
     errors,
     success_msg,
     error_msg: topErrorMsg,
@@ -57,8 +72,8 @@ exports.getEditProfile = catchAsync(async (req, res) => {
 });
 
 exports.postEditProfile = catchAsync(async (req, res) => {
-  const { name, phone, dob, gender, removeImage } = req.body;
-  const updateData = { name, phone, dob, gender, removeImage };
+  const { name, phone, dob, gender, removeImage, tempProfileImage } = req.body;
+  const updateData = { name, phone, dob, gender, removeImage, tempProfileImage };
 
   if (req.session.verifiedEmail) {
     const user = await userService.findById(req.user._id);
@@ -72,6 +87,7 @@ exports.postEditProfile = catchAsync(async (req, res) => {
   try {
     await profileService.updateProfile(req.user._id, updateData, req.file);
 
+    delete req.session.editProfileDraft;
     req.session.success_msg = 'Profile updated successfully.';
     res.redirect('/profile');
   } catch (error) {
@@ -309,6 +325,18 @@ exports.verifyNewEmailOtp = catchAsync(async (req, res) => {
   );
 
   if (!isValid) return sendJsonError(res, message, 400);
+
+  const user = await userService.findById(req.user._id);
+  if (!user) return sendJsonError(res, 'User not found.', 404);
+
+  if (user.googleId) {
+    return sendJsonError(res, 'Email address cannot be changed for Google accounts.', 400);
+  }
+
+  await userService.updateById(req.user._id, {
+    email: flow.newEmailPending.toLowerCase(),
+    emailVerified: true
+  });
 
   req.session.verifiedEmail = flow.newEmailPending;
   delete req.session.editEmail;

@@ -48,8 +48,8 @@ app.set('views', path.join(__dirname, 'views'));
 
 // ---------------- BODY PARSER ----------------
 
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
+app.use(express.json({ limit: '10mb' }));
 
 // ---------------- STATIC ----------------
 

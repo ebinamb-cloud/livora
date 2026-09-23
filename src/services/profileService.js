@@ -16,10 +16,18 @@ exports.updateProfile = async (userId, data, file) => {
     }
   }
 
-  user.name = data.name;
-  if (data.phone) user.phone = data.phone;
-  if (data.gender) user.gender = data.gender;
-  if (data.dob) user.dob = new Date(data.dob);
+  if (data.name !== undefined && data.name !== null && String(data.name).trim() !== '') {
+    user.name = String(data.name).trim();
+  }
+  if (data.phone !== undefined && data.phone !== null) {
+    user.phone = data.phone;
+  }
+  if (data.gender !== undefined && data.gender !== null && data.gender !== '') {
+    user.gender = data.gender;
+  }
+  if (data.dob) {
+    user.dob = new Date(data.dob);
+  }
 
   // Update email if provided (after OTP verification, the controller sets this for non-Google users)
   if (data.email && !user.googleId) {
@@ -36,6 +44,12 @@ exports.updateProfile = async (userId, data, file) => {
   if (file) {
     const cloudinaryService = require('../services/cloudinaryService');
     const result = await cloudinaryService.uploadFromBuffer(file.buffer, 'livora/users');
+    user.profileImage = result.secure_url;
+  } else if (data.tempProfileImage && typeof data.tempProfileImage === 'string' && data.tempProfileImage.startsWith('data:image/') && data.removeImage !== 'true') {
+    const cloudinaryService = require('../services/cloudinaryService');
+    const base64Data = data.tempProfileImage.replace(/^data:image\/\w+;base64,/, '');
+    const imageBuffer = Buffer.from(base64Data, 'base64');
+    const result = await cloudinaryService.uploadFromBuffer(imageBuffer, 'livora/users');
     user.profileImage = result.secure_url;
   }
 

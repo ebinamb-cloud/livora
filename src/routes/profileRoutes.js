@@ -21,6 +21,7 @@ router.get('/', profileController.getProfile);
 
 router.get('/edit', profileController.getEditProfile);
 router.post('/edit', uploadProfileImage, editProfileValidation, validateRequest('/profile/edit'), profileController.postEditProfile);
+router.post('/preserve-draft', profileController.preserveDraft);
 
 
 router.get('/edit-email', profileController.getEditEmail);
