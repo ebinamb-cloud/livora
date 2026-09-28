@@ -8,7 +8,6 @@ exports.getOrders = catchAsync(async (req, res, next) => {
   const search = (req.query.search || '').trim();
   const sort = req.query.sort || 'newest';
   const status = req.query.status || 'all';
-
   const data = await adminOrderService.getAdminOrders({
     search,
     sort,
