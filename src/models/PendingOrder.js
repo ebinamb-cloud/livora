@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const pendingOrderSchema = new mongoose.Schema(
   {
@@ -82,4 +82,5 @@ const pendingOrderSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('PendingOrder', pendingOrderSchema);
+export default mongoose.model('PendingOrder', pendingOrderSchema);
+

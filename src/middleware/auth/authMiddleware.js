@@ -1,12 +1,13 @@
-const User = require('../../models/User');
-const Cart = require('../../models/Cart');
-const { isAjaxRequest } = require('../../utils/httpHelpers');
+import User from '../../models/User.js';
+import Cart from '../../models/Cart.js';
+
+const isAjaxRequest = (req) => Boolean(req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || (req.headers.accept && req.headers.accept.includes('application/json')));
 
 // ─── isAuthenticated (isAuth) ─────────────────────────────────────────────────
 // Verifies user session, loads user from DB, and blocks if account is blocked.
 // Sets req.user for downstream handlers.
 
-exports.isAuth = async (req, res, next) => {
+export const isAuth = async (req, res, next) => {
   if (req.session && req.session.isLoggedIn && req.session.userId) {
     try {
       const user = await User.findById(req.session.userId);
@@ -89,20 +90,20 @@ exports.isAuth = async (req, res, next) => {
   return res.redirect('/login');
 };
 
-exports.isAuthenticated = exports.isAuth;
+export const isAuthenticated = isAuth;
 
 // ─── isGuest ──────────────────────────────────────────────────────────────────
 // Blocks already-authenticated users from accessing guest-only pages (login, signup …)
 
-exports.isGuest = (req, res, next) => {
+export const isGuest = (req, res, next) => {
   if (req.session && req.session.isLoggedIn && req.session.userId) {
-    return res.redirect('/home');
+    return res.redirect('/');
   }
   next();
 };
 
 // ─── isNotBlocked ─────────────────────────────────────────────────────────────
-exports.isNotBlocked = async (req, res, next) => {
+export const isNotBlocked = async (req, res, next) => {
   next();
 };
 
@@ -111,7 +112,7 @@ exports.isNotBlocked = async (req, res, next) => {
 // Loads the full user document from the session into res.locals.user.
 // Also passes flash messages from session.
 
-exports.passUserToViews = async (req, res, next) => {
+export const passUserToViews = async (req, res, next) => {
   // Admin routes are handled by adminAuth middleware — skip here
 
   if (req.originalUrl.startsWith('/admin')) {

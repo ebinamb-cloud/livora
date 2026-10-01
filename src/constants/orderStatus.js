@@ -59,7 +59,7 @@ const RETURN_REASONS = [
 const LOW_STOCK_LIMIT = 5;
 const RETURN_WINDOW_DAYS = 7;
 
-module.exports = {
+export {
   ORDER_STATUS,
   ORDER_TRANSITIONS,
   RETURN_STATUS,
@@ -70,3 +70,4 @@ module.exports = {
   LOW_STOCK_LIMIT,
   RETURN_WINDOW_DAYS
 };
+

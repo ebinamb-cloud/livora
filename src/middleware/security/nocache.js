@@ -1,4 +1,4 @@
-module.exports = (req, res, next) => {
+export default (req, res, next) => {
   res.setHeader(
     'Cache-Control',
     'no-store, no-cache, must-revalidate, proxy-revalidate, private'
@@ -8,3 +8,4 @@ module.exports = (req, res, next) => {
   res.setHeader('Surrogate-Control', 'no-store');
   next();
 };
+

@@ -1,6 +1,6 @@
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
 
 const createStorage = (subfolder, prefix) => {
   return multer.memoryStorage();
@@ -36,7 +36,7 @@ const productUpload = multer({
   fileFilter: fileFilter
 });
 
-exports.uploadProfileImage = (req, res, next) => {
+export const uploadProfileImage = (req, res, next) => {
   const uploadSingle = profileUpload.single('profileImage');
   uploadSingle(req, res, function (err) {
     if (err instanceof multer.MulterError) {
@@ -50,7 +50,7 @@ exports.uploadProfileImage = (req, res, next) => {
   });
 };
 
-exports.uploadCategoryImage = (req, res, next) => {
+export const uploadCategoryImage = (req, res, next) => {
   const uploadSingle = categoryUpload.single('categoryImage');
   uploadSingle(req, res, function (err) {
     if (err instanceof multer.MulterError) {
@@ -66,7 +66,7 @@ exports.uploadCategoryImage = (req, res, next) => {
   });
 };
 
-exports.uploadProductImages = (req, res, next) => {
+export const uploadProductImages = (req, res, next) => {
   
   const uploadAny = productUpload.any();
   uploadAny(req, res, function (err) {

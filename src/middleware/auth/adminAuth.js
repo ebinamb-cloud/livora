@@ -1,5 +1,6 @@
-const User = require('../../models/User');
-const { isAjaxRequest } = require('../../utils/httpHelpers');
+import User from '../../models/User.js';
+
+const isAjaxRequest = (req) => Boolean(req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || (req.headers.accept && req.headers.accept.includes('application/json')));
 
 const isAdminSessionActive = (req) => {
   if (!req.session) return false;
@@ -9,7 +10,7 @@ const isAdminSessionActive = (req) => {
   return false;
 };
 
-exports.isAdminAuth = async (req, res, next) => {
+export const isAdminAuth = async (req, res, next) => {
   if (!isAdminSessionActive(req)) {
     if (isAjaxRequest(req)) {
       return res.status(401).json({
@@ -69,14 +70,14 @@ exports.isAdminAuth = async (req, res, next) => {
   }
 };
 
-exports.isAdminGuest = (req, res, next) => {
+export const isAdminGuest = (req, res, next) => {
   if (isAdminSessionActive(req)) {
     return res.redirect('/admin/dashboard');
   }
   next();
 };
 
-exports.passAdminToViews = async (req, res, next) => {
+export const passAdminToViews = async (req, res, next) => {
   res.locals.path = req.originalUrl.split('?')[0];
   res.locals.admin = null;
 

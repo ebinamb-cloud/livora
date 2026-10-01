@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const offerSchema = new mongoose.Schema(
   {
@@ -54,4 +54,5 @@ offerSchema.index({ offerType: 1, isDeleted: 1 });
 offerSchema.index({ product: 1 });
 offerSchema.index({ category: 1 });
 
-module.exports = mongoose.model('Offer', offerSchema);
+export default mongoose.model('Offer', offerSchema);
+

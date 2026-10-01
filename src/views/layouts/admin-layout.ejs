@@ -67,7 +67,7 @@
         <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
           <a
             href="/admin/dashboard"
-            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors <%= typeof path !== 'undefined' && path === '/admin/dashboard' ? 'bg-[#7C6AD8] text-white shadow-md shadow-[#7C6AD8]/20' : 'text-slate-600 hover:bg-[#F6F3FF] hover:text-[#7C6AD8]' %>"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors <%= typeof path !== 'undefined' && (path === '/admin/dashboard' || path.startsWith('/admin/report') || path.startsWith('/admin/reports')) ? 'bg-[#7C6AD8] text-white shadow-md shadow-[#7C6AD8]/20' : 'text-slate-600 hover:bg-[#F6F3FF] hover:text-[#7C6AD8]' %>"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

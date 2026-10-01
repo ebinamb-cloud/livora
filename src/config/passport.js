@@ -1,8 +1,8 @@
-const passport = require('passport');
-const GoogleStrategy = require('passport-google-oauth20').Strategy;
-const User = require('../models/User');
+import passport from 'passport';
+import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+import User from '../models/User.js';
 
- const clientID = process.env.GOOGLE_CLIENT_ID || 'DUMMY_CLIENT_ID';
+const clientID = process.env.GOOGLE_CLIENT_ID || 'DUMMY_CLIENT_ID';
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET || 'DUMMY_CLIENT_SECRET';
 
 if (clientID === 'DUMMY_CLIENT_ID' || clientSecret === 'DUMMY_CLIENT_SECRET') {
@@ -72,7 +72,6 @@ passport.use(new GoogleStrategy({
 
       await newUser.save();
       
-      
       delete req.session.referralCode;
 
       return done(null, newUser);
@@ -95,4 +94,4 @@ passport.deserializeUser(async (id, done) => {
   }
 });
 
-module.exports = passport;
+export default passport;

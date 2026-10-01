@@ -1,2 +1,3 @@
-const Referral = require('./Referral');
-module.exports = Referral;
+import Referral from './Referral.js';
+export default Referral;
+

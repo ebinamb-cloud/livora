@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const referralConfigSchema = new mongoose.Schema(
   {
@@ -30,4 +30,5 @@ const referralConfigSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('ReferralConfig', referralConfigSchema);
+export default mongoose.model('ReferralConfig', referralConfigSchema);
+

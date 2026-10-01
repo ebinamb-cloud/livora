@@ -375,5 +375,29 @@ const getError = (field) => {
       el.addEventListener('input', clearFieldError);
       el.addEventListener('change', clearFieldError);
     });
+
+    const form = document.getElementById('edit-profile-form');
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        try {
+          const res = await fetch('/profile/edit', {
+            method: 'PUT',
+            body: formData
+          });
+          if (res.redirected) {
+            window.location.href = res.url;
+          } else {
+            const html = await res.text();
+            document.open();
+            document.write(html);
+            document.close();
+          }
+        } catch (err) {
+          form.submit();
+        }
+      });
+    }
   });
 </script>

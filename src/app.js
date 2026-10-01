@@ -1,29 +1,34 @@
-require('dotenv').config();
+import 'dotenv/config';
 
-const express = require('express');
-const path = require('path');
-const mongoose = require('mongoose');
-const session = require('express-session');
-const passport = require('./config/passport');
-const { MongoStore } = require('connect-mongo');
-const expressLayouts = require('express-ejs-layouts');
+import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import mongoose from 'mongoose';
+import session from 'express-session';
+import passport from './config/passport.js';
+import MongoStore from 'connect-mongo';
+import expressLayouts from 'express-ejs-layouts';
 
 // Middleware
-const { passUserToViews, isAuthenticated } = require('./middleware/auth/authMiddleware');
-const nocache = require('./middleware/security/nocache');
+import { passUserToViews, isAuthenticated } from './middleware/auth/authMiddleware.js';
+import nocache from './middleware/security/nocache.js';
+import errorHandler from './middleware/error/errorHandler.js';
 
 // Routes
-const authRoutes = require('./routes/authRoutes');
-const profileRoutes = require('./routes/profileRoutes');
-const addressRoutes = require('./routes/addressRoutes');
-const adminRoutes = require('./routes/adminRoutes');
-const shopRoutes = require('./routes/shopRoutes');
-const cartRoutes = require('./routes/cartRoutes');
-const wishlistRoutes = require('./routes/wishlistRoutes');
-const checkoutRoutes = require('./routes/checkoutRoutes');
-const orderRoutes = require('./routes/orderRoutes');
-const walletRoutes = require('./routes/walletRoutes');
-const referralRoutes = require('./routes/referralRoutes');
+import authRoutes from './routes/user/authRoutes.js';
+import profileRoutes from './routes/user/profileRoutes.js';
+import addressRoutes from './routes/user/addressRoutes.js';
+import adminRoutes from './routes/admin/adminRoutes.js';
+import shopRoutes from './routes/user/shopRoutes.js';
+import cartRoutes from './routes/user/cartRoutes.js';
+import wishlistRoutes from './routes/user/wishlistRoutes.js';
+import checkoutRoutes from './routes/user/checkoutRoutes.js';
+import orderRoutes from './routes/user/orderRoutes.js';
+import walletRoutes from './routes/user/walletRoutes.js';
+import referralRoutes from './routes/user/referralRoutes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -44,7 +49,6 @@ app.use(expressLayouts);
 app.set('layout', 'layouts/layout');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-// app.locals.getImageUrl = require('./utils/imageHelpers').getImageUrl;
 
 // ---------------- BODY PARSER ----------------
 
@@ -148,7 +152,7 @@ app.use((req, res) => {
 
 // ---------------- ERROR HANDLER ----------------
 
-app.use(require('./middleware/error/errorHandler'));
+app.use(errorHandler);
 
 // ---------------- SERVER ----------------
 
@@ -156,4 +160,4 @@ app.listen(PORT, () => {
   console.log(`Livora Server running on http://localhost:${PORT}`);
 });
 
-module.exports = app;
+export default app;

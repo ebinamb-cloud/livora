@@ -1,4 +1,4 @@
-exports.validateAddressWithGoogle = async (pincode, city, district, state, country) => {
+export const validateAddressWithGoogle = async (pincode, city, district, state, country) => {
   try {
     if (!pincode || !city || !district || !state || !country) {
       return true;

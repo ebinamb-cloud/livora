@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const variantRowSchema = new mongoose.Schema(
   {
@@ -232,4 +232,5 @@ productSchema.pre('save', function () {
 productSchema.index({ name: 1 });
 productSchema.index({ category: 1 });
 
-module.exports = mongoose.model('Product', productSchema);
+export default mongoose.model('Product', productSchema);
+
