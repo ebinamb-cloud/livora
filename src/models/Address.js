@@ -5,77 +5,76 @@ const addressSchema = new mongoose.Schema(
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true
+      required: true,
     },
     fullName: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     phone: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     alternatePhone: {
       type: String,
       trim: true,
-      default: ''
+      default: '',
     },
     house: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     street: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     landmark: {
       type: String,
       trim: true,
-      default: ''
+      default: '',
     },
     city: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     district: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     state: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     country: {
       type: String,
       default: 'India',
-      trim: true
+      trim: true,
     },
     pincode: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
     addressType: {
       type: String,
       enum: ['Home', 'Office', 'Other'],
-      default: 'Home'
+      default: 'Home',
     },
     isDefault: {
       type: Boolean,
-      default: false
-    }
+      default: false,
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
 export default mongoose.model('Address', addressSchema);
-

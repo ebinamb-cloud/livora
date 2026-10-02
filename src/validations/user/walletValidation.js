@@ -36,7 +36,7 @@ export const addMoneyValidation = [
       }
 
       return true;
-    })
+    }),
 ];
 
 export const bankWithdrawalValidation = [
@@ -71,7 +71,7 @@ export const bankWithdrawalValidation = [
     .bail()
     .custom((val) => {
       const trimmed = val.trim();
-      const letters = (trimmed.match(/[A-Za-z]/g) || []);
+      const letters = trimmed.match(/[A-Za-z]/g) || [];
       if (letters.length < 2) {
         throw new Error('Account holder name must contain at least 2 letters.');
       }
@@ -139,9 +139,10 @@ export const bankWithdrawalValidation = [
       const amt = Number(value);
       const bal = Number(req.user ? req.user.walletBalance : 0);
       if (amt > bal) {
-        throw new Error(`Withdrawal amount cannot exceed available wallet balance of ₹${bal.toFixed(2)}.`);
+        throw new Error(
+          `Withdrawal amount cannot exceed available wallet balance of ₹${bal.toFixed(2)}.`
+        );
       }
       return true;
-    })
+    }),
 ];
-

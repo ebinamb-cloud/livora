@@ -6,7 +6,11 @@ import Category from '../../models/Category.js';
  * Aggregates sales chart data for Admin Dashboard.
  * Filter Types: 'daily', 'weekly', 'monthly', 'yearly'
  */
-export const getSalesChartData = async (filterType = 'daily', customStartDate = null, customEndDate = null) => {
+export const getSalesChartData = async (
+  filterType = 'daily',
+  customStartDate = null,
+  customEndDate = null
+) => {
   let start = null;
   let end = null;
 
@@ -41,16 +45,16 @@ export const getSalesChartData = async (filterType = 'daily', customStartDate = 
         $match: {
           createdAt: { $gte: start, $lte: end },
           orderStatus: { $ne: 'Cancelled' },
-          paymentStatus: { $ne: 'Failed' }
-        }
+          paymentStatus: { $ne: 'Failed' },
+        },
       },
       {
         $group: {
           _id: { $year: '$createdAt' },
           totalSales: { $sum: '$totalAmount' },
-          totalOrders: { $sum: 1 }
-        }
-      }
+          totalOrders: { $sum: 1 },
+        },
+      },
     ]);
 
     const salesMap = {};
@@ -90,16 +94,16 @@ export const getSalesChartData = async (filterType = 'daily', customStartDate = 
         $match: {
           createdAt: { $gte: start, $lte: end },
           orderStatus: { $ne: 'Cancelled' },
-          paymentStatus: { $ne: 'Failed' }
-        }
+          paymentStatus: { $ne: 'Failed' },
+        },
       },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
           totalSales: { $sum: '$totalAmount' },
-          totalOrders: { $sum: 1 }
-        }
-      }
+          totalOrders: { $sum: 1 },
+        },
+      },
     ]);
 
     const salesMap = {};
@@ -144,16 +148,16 @@ export const getSalesChartData = async (filterType = 'daily', customStartDate = 
         $match: {
           createdAt: { $gte: start, $lte: end },
           orderStatus: { $ne: 'Cancelled' },
-          paymentStatus: { $ne: 'Failed' }
-        }
+          paymentStatus: { $ne: 'Failed' },
+        },
       },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-W%V', date: '$createdAt' } },
           totalSales: { $sum: '$totalAmount' },
-          totalOrders: { $sum: 1 }
-        }
-      }
+          totalOrders: { $sum: 1 },
+        },
+      },
     ]);
 
     const salesMap = {};
@@ -163,7 +167,8 @@ export const getSalesChartData = async (filterType = 'daily', customStartDate = 
       ordersMap[item._id] = item.totalOrders || 0;
     });
 
-    const labels = salesData.length > 0 ? salesData.map((s) => s._id) : ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+    const labels =
+      salesData.length > 0 ? salesData.map((s) => s._id) : ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
     const sales = salesData.length > 0 ? salesData.map((s) => s.totalSales) : [0, 0, 0, 0];
     const orders = salesData.length > 0 ? salesData.map((s) => s.totalOrders) : [0, 0, 0, 0];
 
@@ -171,7 +176,20 @@ export const getSalesChartData = async (filterType = 'daily', customStartDate = 
   }
 
   // DEFAULT: 'monthly'
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
 
   if (!start || !end) {
     const targetYear = now.getFullYear();
@@ -184,16 +202,16 @@ export const getSalesChartData = async (filterType = 'daily', customStartDate = 
       $match: {
         createdAt: { $gte: start, $lte: end },
         orderStatus: { $ne: 'Cancelled' },
-        paymentStatus: { $ne: 'Failed' }
-      }
+        paymentStatus: { $ne: 'Failed' },
+      },
     },
     {
       $group: {
         _id: { $month: '$createdAt' },
         totalSales: { $sum: '$totalAmount' },
-        totalOrders: { $sum: 1 }
-      }
-    }
+        totalOrders: { $sum: 1 },
+      },
+    },
   ]);
 
   const salesMap = {};
@@ -230,8 +248,8 @@ export const getTopBestSellingProducts = async (limit = 10) => {
         productName: { $first: '$items.productName' },
         productImage: { $first: '$items.productImage' },
         totalSold: { $sum: '$items.quantity' },
-        totalRevenue: { $sum: '$items.itemTotal' }
-      }
+        totalRevenue: { $sum: '$items.itemTotal' },
+      },
     },
     { $sort: { totalSold: -1 } },
     { $limit: limit },
@@ -240,21 +258,21 @@ export const getTopBestSellingProducts = async (limit = 10) => {
         from: 'products',
         localField: '_id',
         foreignField: '_id',
-        as: 'productDetails'
-      }
+        as: 'productDetails',
+      },
     },
     {
-      $unwind: { path: '$productDetails', preserveNullAndEmptyArrays: true }
-    }
+      $unwind: { path: '$productDetails', preserveNullAndEmptyArrays: true },
+    },
   ]);
 
   return topProducts.map((p) => ({
     productId: p._id,
     name: p.productName || (p.productDetails ? p.productDetails.name : 'Unknown Product'),
-    image: p.productImage || (p.productDetails?.images?.[0]?.url || ''),
+    image: p.productImage || p.productDetails?.images?.[0]?.url || '',
     price: p.productDetails?.price || 0,
     totalSold: p.totalSold,
-    totalRevenue: p.totalRevenue
+    totalRevenue: p.totalRevenue,
   }));
 };
 
@@ -271,8 +289,8 @@ export const getTopBestSellingCategories = async (limit = 10) => {
         from: 'products',
         localField: 'items.product',
         foreignField: '_id',
-        as: 'productInfo'
-      }
+        as: 'productInfo',
+      },
     },
     { $unwind: '$productInfo' },
     {
@@ -280,8 +298,8 @@ export const getTopBestSellingCategories = async (limit = 10) => {
         from: 'categories',
         localField: 'productInfo.category',
         foreignField: '_id',
-        as: 'categoryInfo'
-      }
+        as: 'categoryInfo',
+      },
     },
     { $unwind: '$categoryInfo' },
     {
@@ -290,11 +308,11 @@ export const getTopBestSellingCategories = async (limit = 10) => {
         categoryName: { $first: '$categoryInfo.name' },
         categoryImage: { $first: '$categoryInfo.image' },
         totalSold: { $sum: '$items.quantity' },
-        totalRevenue: { $sum: '$items.itemTotal' }
-      }
+        totalRevenue: { $sum: '$items.itemTotal' },
+      },
     },
     { $sort: { totalSold: -1 } },
-    { $limit: limit }
+    { $limit: limit },
   ]);
 
   return topCategories.map((c) => ({
@@ -302,6 +320,6 @@ export const getTopBestSellingCategories = async (limit = 10) => {
     name: c.categoryName,
     image: c.categoryImage,
     totalSold: c.totalSold,
-    totalRevenue: c.totalRevenue
+    totalRevenue: c.totalRevenue,
   }));
 };

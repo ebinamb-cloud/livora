@@ -8,7 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const toast = document.createElement('div');
     toast.id = 'password-paste-toast';
     toast.textContent = 'Pasting is not allowed in password fields.';
-    toast.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg shadow-rose-500/30 transition-opacity duration-300 pointer-events-none opacity-0';
+    toast.className =
+      'fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg shadow-rose-500/30 transition-opacity duration-300 pointer-events-none opacity-0';
     document.body.appendChild(toast);
 
     // Fade in
@@ -24,14 +25,22 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   document.addEventListener('paste', (e) => {
-    if (e.target && e.target.tagName === 'INPUT' && (e.target.type === 'password' || e.target.id.toLowerCase().includes('password'))) {
+    if (
+      e.target &&
+      e.target.tagName === 'INPUT' &&
+      (e.target.type === 'password' || e.target.id.toLowerCase().includes('password'))
+    ) {
       e.preventDefault();
       showPasswordToast(e.target);
     }
   });
 
   document.addEventListener('drop', (e) => {
-    if (e.target && e.target.tagName === 'INPUT' && (e.target.type === 'password' || e.target.id.toLowerCase().includes('password'))) {
+    if (
+      e.target &&
+      e.target.tagName === 'INPUT' &&
+      (e.target.type === 'password' || e.target.id.toLowerCase().includes('password'))
+    ) {
       e.preventDefault();
       showPasswordToast(e.target);
     }
@@ -63,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  document.querySelectorAll('.password-toggle').forEach(btn => {
+  document.querySelectorAll('.password-toggle').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const targetId = btn.getAttribute('data-target');
@@ -110,5 +119,4 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
-
 });

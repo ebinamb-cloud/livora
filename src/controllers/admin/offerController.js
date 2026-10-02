@@ -34,7 +34,7 @@ export const getOffersPage = catchAsync(async (req, res) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/offers'
+    path: '/admin/offers',
   });
 });
 
@@ -58,7 +58,7 @@ export const getAddOfferPage = catchAsync(async (req, res) => {
     oldInput,
     validationErrors,
     layout: 'layouts/admin-layout',
-    path: '/admin/offers'
+    path: '/admin/offers',
   });
 });
 
@@ -67,7 +67,16 @@ export const getAddOfferPage = catchAsync(async (req, res) => {
  * Process Add Offer creation with strict field-level server-side validation
  */
 export const postAddOffer = catchAsync(async (req, res) => {
-  const { title, offerType, productId, categoryId, discountPercentage, startDate, expiryDate, status } = req.body;
+  const {
+    title,
+    offerType,
+    productId,
+    categoryId,
+    discountPercentage,
+    startDate,
+    expiryDate,
+    status,
+  } = req.body;
   const validationErrors = [];
 
   // 1. Offer Title
@@ -76,14 +85,23 @@ export const postAddOffer = catchAsync(async (req, res) => {
   } else {
     const trimmedTitle = title.trim();
     if (trimmedTitle.length < 3 || trimmedTitle.length > 100) {
-      validationErrors.push({ path: 'title', msg: 'Offer title must be between 3 and 100 characters.' });
+      validationErrors.push({
+        path: 'title',
+        msg: 'Offer title must be between 3 and 100 characters.',
+      });
     } else if (!/[a-zA-Z]/.test(trimmedTitle)) {
-      validationErrors.push({ path: 'title', msg: 'Offer title must contain letters and cannot consist of only numbers or special characters.' });
+      validationErrors.push({
+        path: 'title',
+        msg: 'Offer title must contain letters and cannot consist of only numbers or special characters.',
+      });
     } else if (/(.)\1{3,}/i.test(trimmedTitle)) {
-      validationErrors.push({ path: 'title', msg: 'Please enter a meaningful title, not repeated characters.' });
+      validationErrors.push({
+        path: 'title',
+        msg: 'Please enter a meaningful title, not repeated characters.',
+      });
     } else {
-      const letters = (trimmedTitle.match(/[a-zA-Z]/g) || []);
-      const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
+      const letters = trimmedTitle.match(/[a-zA-Z]/g) || [];
+      const uniqueLetters = new Set(letters.map((c) => c.toLowerCase()));
       if (letters.length >= 4 && uniqueLetters.size < 2) {
         validationErrors.push({ path: 'title', msg: 'Please enter a meaningful offer title.' });
       }
@@ -94,9 +112,15 @@ export const postAddOffer = catchAsync(async (req, res) => {
   if (req.body.description && req.body.description.trim()) {
     const trimmedDesc = req.body.description.trim();
     if (!/[a-zA-Z]/.test(trimmedDesc)) {
-      validationErrors.push({ path: 'description', msg: 'Description must contain meaningful letters and cannot consist of only numbers or special characters.' });
+      validationErrors.push({
+        path: 'description',
+        msg: 'Description must contain meaningful letters and cannot consist of only numbers or special characters.',
+      });
     } else if (/(.)\1{3,}/i.test(trimmedDesc)) {
-      validationErrors.push({ path: 'description', msg: 'Description cannot consist of repeated characters.' });
+      validationErrors.push({
+        path: 'description',
+        msg: 'Description cannot consist of repeated characters.',
+      });
     }
   }
 
@@ -106,24 +130,43 @@ export const postAddOffer = catchAsync(async (req, res) => {
   } else {
     // 3. Target Product / Category
     if (offerType === 'Product' && (!productId || !productId.trim())) {
-      validationErrors.push({ path: 'productId', msg: 'Product selection is required for product offer.' });
+      validationErrors.push({
+        path: 'productId',
+        msg: 'Product selection is required for product offer.',
+      });
     }
     if (offerType === 'Category' && (!categoryId || !categoryId.trim())) {
-      validationErrors.push({ path: 'categoryId', msg: 'Category selection is required for category offer.' });
+      validationErrors.push({
+        path: 'categoryId',
+        msg: 'Category selection is required for category offer.',
+      });
     }
   }
 
   // 4. Discount Percentage
-  if (discountPercentage === undefined || discountPercentage === null || discountPercentage.toString().trim() === '') {
+  if (
+    discountPercentage === undefined ||
+    discountPercentage === null ||
+    discountPercentage.toString().trim() === ''
+  ) {
     validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage is required.' });
   } else {
     const percent = parseFloat(discountPercentage);
     if (isNaN(percent)) {
-      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be a valid number.' });
+      validationErrors.push({
+        path: 'discountPercentage',
+        msg: 'Discount percentage must be a valid number.',
+      });
     } else if (percent <= 0) {
-      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be greater than 0%.' });
+      validationErrors.push({
+        path: 'discountPercentage',
+        msg: 'Discount percentage must be greater than 0%.',
+      });
     } else if (percent > 99) {
-      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage cannot exceed 99%.' });
+      validationErrors.push({
+        path: 'discountPercentage',
+        msg: 'Discount percentage cannot exceed 99%.',
+      });
     }
   }
 
@@ -138,9 +181,16 @@ export const postAddOffer = catchAsync(async (req, res) => {
     } else {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const startDay = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), parsedStart.getDate());
+      const startDay = new Date(
+        parsedStart.getFullYear(),
+        parsedStart.getMonth(),
+        parsedStart.getDate()
+      );
       if (startDay < today) {
-        validationErrors.push({ path: 'startDate', msg: 'Offer Start Date cannot be a previous date.' });
+        validationErrors.push({
+          path: 'startDate',
+          msg: 'Offer Start Date cannot be a previous date.',
+        });
       }
     }
   }
@@ -157,11 +207,27 @@ export const postAddOffer = catchAsync(async (req, res) => {
   }
 
   // Date Logic Check
-  if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
-    const startDay = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), parsedStart.getDate());
-    const expiryDay = new Date(parsedExpiry.getFullYear(), parsedExpiry.getMonth(), parsedExpiry.getDate());
+  if (
+    parsedStart &&
+    parsedExpiry &&
+    !isNaN(parsedStart.getTime()) &&
+    !isNaN(parsedExpiry.getTime())
+  ) {
+    const startDay = new Date(
+      parsedStart.getFullYear(),
+      parsedStart.getMonth(),
+      parsedStart.getDate()
+    );
+    const expiryDay = new Date(
+      parsedExpiry.getFullYear(),
+      parsedExpiry.getMonth(),
+      parsedExpiry.getDate()
+    );
     if (expiryDay < startDay) {
-      validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
+      validationErrors.push({
+        path: 'expiryDate',
+        msg: 'Expiry date cannot be before start date.',
+      });
     }
   }
 
@@ -175,8 +241,8 @@ export const postAddOffer = catchAsync(async (req, res) => {
       isListed: true,
       $and: [
         { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
-        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
-      ]
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] },
+      ],
     });
 
     if (existingActive) {
@@ -193,8 +259,8 @@ export const postAddOffer = catchAsync(async (req, res) => {
       isListed: true,
       $and: [
         { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
-        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
-      ]
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] },
+      ],
     });
 
     if (existingActive) {
@@ -212,7 +278,7 @@ export const postAddOffer = catchAsync(async (req, res) => {
       oldInput: req.body,
       validationErrors,
       layout: 'layouts/admin-layout',
-      path: '/admin/offers'
+      path: '/admin/offers',
     });
   }
 
@@ -240,7 +306,7 @@ export const postAddOffer = catchAsync(async (req, res) => {
       oldInput: req.body,
       validationErrors: [{ path: errPath, msg: errMsg }],
       layout: 'layouts/admin-layout',
-      path: '/admin/offers'
+      path: '/admin/offers',
     });
   }
 });
@@ -272,7 +338,7 @@ export const getEditOfferPage = catchAsync(async (req, res) => {
     oldInput,
     validationErrors,
     layout: 'layouts/admin-layout',
-    path: '/admin/offers'
+    path: '/admin/offers',
   });
 });
 
@@ -281,7 +347,16 @@ export const getEditOfferPage = catchAsync(async (req, res) => {
  * Process Edit Offer update with strict field-level server-side validation
  */
 export const postEditOffer = catchAsync(async (req, res) => {
-  const { title, offerType, productId, categoryId, discountPercentage, startDate, expiryDate, status } = req.body;
+  const {
+    title,
+    offerType,
+    productId,
+    categoryId,
+    discountPercentage,
+    startDate,
+    expiryDate,
+    status,
+  } = req.body;
   const validationErrors = [];
 
   // 1. Offer Title
@@ -290,14 +365,23 @@ export const postEditOffer = catchAsync(async (req, res) => {
   } else {
     const trimmedTitle = title.trim();
     if (trimmedTitle.length < 3 || trimmedTitle.length > 100) {
-      validationErrors.push({ path: 'title', msg: 'Offer title must be between 3 and 100 characters.' });
+      validationErrors.push({
+        path: 'title',
+        msg: 'Offer title must be between 3 and 100 characters.',
+      });
     } else if (!/[a-zA-Z]/.test(trimmedTitle)) {
-      validationErrors.push({ path: 'title', msg: 'Offer title must contain letters and cannot consist of only numbers or special characters.' });
+      validationErrors.push({
+        path: 'title',
+        msg: 'Offer title must contain letters and cannot consist of only numbers or special characters.',
+      });
     } else if (/(.)\1{3,}/i.test(trimmedTitle)) {
-      validationErrors.push({ path: 'title', msg: 'Please enter a meaningful title, not repeated characters.' });
+      validationErrors.push({
+        path: 'title',
+        msg: 'Please enter a meaningful title, not repeated characters.',
+      });
     } else {
-      const letters = (trimmedTitle.match(/[a-zA-Z]/g) || []);
-      const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
+      const letters = trimmedTitle.match(/[a-zA-Z]/g) || [];
+      const uniqueLetters = new Set(letters.map((c) => c.toLowerCase()));
       if (letters.length >= 4 && uniqueLetters.size < 2) {
         validationErrors.push({ path: 'title', msg: 'Please enter a meaningful offer title.' });
       }
@@ -308,9 +392,15 @@ export const postEditOffer = catchAsync(async (req, res) => {
   if (req.body.description && req.body.description.trim()) {
     const trimmedDesc = req.body.description.trim();
     if (!/[a-zA-Z]/.test(trimmedDesc)) {
-      validationErrors.push({ path: 'description', msg: 'Description must contain meaningful letters and cannot consist of only numbers or special characters.' });
+      validationErrors.push({
+        path: 'description',
+        msg: 'Description must contain meaningful letters and cannot consist of only numbers or special characters.',
+      });
     } else if (/(.)\1{3,}/i.test(trimmedDesc)) {
-      validationErrors.push({ path: 'description', msg: 'Description cannot consist of repeated characters.' });
+      validationErrors.push({
+        path: 'description',
+        msg: 'Description cannot consist of repeated characters.',
+      });
     }
   }
 
@@ -320,24 +410,43 @@ export const postEditOffer = catchAsync(async (req, res) => {
   } else {
     // 3. Target Product / Category
     if (offerType === 'Product' && (!productId || !productId.trim())) {
-      validationErrors.push({ path: 'productId', msg: 'Product selection is required for product offer.' });
+      validationErrors.push({
+        path: 'productId',
+        msg: 'Product selection is required for product offer.',
+      });
     }
     if (offerType === 'Category' && (!categoryId || !categoryId.trim())) {
-      validationErrors.push({ path: 'categoryId', msg: 'Category selection is required for category offer.' });
+      validationErrors.push({
+        path: 'categoryId',
+        msg: 'Category selection is required for category offer.',
+      });
     }
   }
 
   // 4. Discount Percentage
-  if (discountPercentage === undefined || discountPercentage === null || discountPercentage.toString().trim() === '') {
+  if (
+    discountPercentage === undefined ||
+    discountPercentage === null ||
+    discountPercentage.toString().trim() === ''
+  ) {
     validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage is required.' });
   } else {
     const percent = parseFloat(discountPercentage);
     if (isNaN(percent)) {
-      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be a valid number.' });
+      validationErrors.push({
+        path: 'discountPercentage',
+        msg: 'Discount percentage must be a valid number.',
+      });
     } else if (percent <= 0) {
-      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage must be greater than 0%.' });
+      validationErrors.push({
+        path: 'discountPercentage',
+        msg: 'Discount percentage must be greater than 0%.',
+      });
     } else if (percent > 99) {
-      validationErrors.push({ path: 'discountPercentage', msg: 'Discount percentage cannot exceed 99%.' });
+      validationErrors.push({
+        path: 'discountPercentage',
+        msg: 'Discount percentage cannot exceed 99%.',
+      });
     }
   }
 
@@ -372,11 +481,27 @@ export const postEditOffer = catchAsync(async (req, res) => {
   }
 
   // Date Logic Check
-  if (parsedStart && parsedExpiry && !isNaN(parsedStart.getTime()) && !isNaN(parsedExpiry.getTime())) {
-    const startDay = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), parsedStart.getDate());
-    const expiryDay = new Date(parsedExpiry.getFullYear(), parsedExpiry.getMonth(), parsedExpiry.getDate());
+  if (
+    parsedStart &&
+    parsedExpiry &&
+    !isNaN(parsedStart.getTime()) &&
+    !isNaN(parsedExpiry.getTime())
+  ) {
+    const startDay = new Date(
+      parsedStart.getFullYear(),
+      parsedStart.getMonth(),
+      parsedStart.getDate()
+    );
+    const expiryDay = new Date(
+      parsedExpiry.getFullYear(),
+      parsedExpiry.getMonth(),
+      parsedExpiry.getDate()
+    );
     if (expiryDay < startDay) {
-      validationErrors.push({ path: 'expiryDate', msg: 'Expiry date cannot be before start date.' });
+      validationErrors.push({
+        path: 'expiryDate',
+        msg: 'Expiry date cannot be before start date.',
+      });
     }
   }
 
@@ -391,8 +516,8 @@ export const postEditOffer = catchAsync(async (req, res) => {
       isListed: true,
       $and: [
         { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
-        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
-      ]
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] },
+      ],
     });
 
     if (existingActive) {
@@ -410,8 +535,8 @@ export const postEditOffer = catchAsync(async (req, res) => {
       isListed: true,
       $and: [
         { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
-        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] }
-      ]
+        { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] },
+      ],
     });
 
     if (existingActive) {
@@ -431,7 +556,7 @@ export const postEditOffer = catchAsync(async (req, res) => {
       oldInput: req.body,
       validationErrors,
       layout: 'layouts/admin-layout',
-      path: '/admin/offers'
+      path: '/admin/offers',
     });
   }
 
@@ -461,7 +586,7 @@ export const postEditOffer = catchAsync(async (req, res) => {
       oldInput: req.body,
       validationErrors: [{ path: errPath, msg: errMsg }],
       layout: 'layouts/admin-layout',
-      path: '/admin/offers'
+      path: '/admin/offers',
     });
   }
 });

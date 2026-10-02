@@ -11,18 +11,10 @@ router.use(isAuthenticated, nocache);
 router.get('/', addressController.getAddresses);
 
 router.get('/new', addressController.getAddAddressPage);
-router.post(
-  '/add',
-  addressValidation,
-  addressController.postAddAddress
-);
+router.post('/add', addressValidation, addressController.postAddAddress);
 
 router.get('/edit/:id', addressController.getEditAddressPage);
-router.post(
-  '/edit/:id',
-  addressValidation,
-  addressController.postEditAddress
-);
+router.post('/edit/:id', addressValidation, addressController.postEditAddress);
 
 router.post('/delete/:id', addressController.postDeleteAddress);
 

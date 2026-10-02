@@ -45,7 +45,12 @@ export const updateProfile = async (userId, data, file) => {
   if (file) {
     const result = await cloudinaryService.uploadFromBuffer(file.buffer, 'livora/users');
     user.profileImage = result.secure_url;
-  } else if (data.tempProfileImage && typeof data.tempProfileImage === 'string' && data.tempProfileImage.startsWith('data:image/') && data.removeImage !== 'true') {
+  } else if (
+    data.tempProfileImage &&
+    typeof data.tempProfileImage === 'string' &&
+    data.tempProfileImage.startsWith('data:image/') &&
+    data.removeImage !== 'true'
+  ) {
     const base64Data = data.tempProfileImage.replace(/^data:image\/\w+;base64,/, '');
     const imageBuffer = Buffer.from(base64Data, 'base64');
     const result = await cloudinaryService.uploadFromBuffer(imageBuffer, 'livora/users');
@@ -71,7 +76,7 @@ export const changePassword = async (userId, currentPassword, newPassword) => {
     if (!isMatch) {
       throw new AppError('Incorrect current password', 400);
     }
-    
+
     const isSame = await bcrypt.compare(newPassword, user.password);
     if (isSame) {
       throw new AppError('New password cannot be the same as the current password', 400);

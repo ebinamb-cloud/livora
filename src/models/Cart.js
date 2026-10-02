@@ -5,35 +5,35 @@ const cartItemSchema = new mongoose.Schema(
     product: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Product',
-      required: true
+      required: true,
     },
     color: {
       type: String,
-      default: ''
+      default: '',
     },
     size: {
       type: String,
-      default: ''
+      default: '',
     },
     fabric: {
       type: String,
-      default: ''
+      default: '',
     },
     quantity: {
       type: Number,
       required: true,
       min: [1, 'Quantity cannot be less than 1'],
       max: [5, 'Maximum quantity per product is 5'],
-      default: 1
+      default: 1,
     },
     addedAt: {
       type: Date,
-      default: Date.now
+      default: Date.now,
     },
     isSelected: {
       type: Boolean,
-      default: true
-    }
+      default: true,
+    },
   },
   { _id: true }
 );
@@ -44,24 +44,23 @@ const cartSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      unique: true
+      unique: true,
     },
     items: [cartItemSchema],
     couponCode: {
       type: String,
       default: '',
-      trim: true
+      trim: true,
     },
     couponDiscount: {
       type: Number,
       default: 0,
-      min: 0
-    }
+      min: 0,
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
 export default mongoose.model('Cart', cartSchema);
-

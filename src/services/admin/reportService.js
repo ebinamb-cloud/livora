@@ -5,7 +5,14 @@ import PDFDocument from 'pdfkit';
 /**
  * Get Sales Report Data using MongoDB Aggregations / Queries with database pagination
  */
-export const getSalesReportData = async ({ filterType = 'daily', startDate = null, endDate = null, page = 1, limit = 5, isExport = false }) => {
+export const getSalesReportData = async ({
+  filterType = 'daily',
+  startDate = null,
+  endDate = null,
+  page = 1,
+  limit = 5,
+  isExport = false,
+}) => {
   let start = new Date();
   let end = new Date();
 
@@ -50,15 +57,10 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
 
   const query = {
     createdAt: { $gte: start, $lte: end },
-    paymentStatus: { $ne: 'Failed' }
+    paymentStatus: { $ne: 'Failed' },
   };
 
-  const returnedStatuses = [
-    'Return Approved',
-    'Pickup Initiated',
-    'Picked Up',
-    'Refund Processed'
-  ];
+  const returnedStatuses = ['Return Approved', 'Pickup Initiated', 'Picked Up', 'Refund Processed'];
 
   // Aggregated Summary Metrics across all matching orders
   const summaryAgg = await Order.aggregate([
@@ -70,16 +72,16 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
             $group: {
               _id: null,
               count: { $sum: 1 },
-              totalAmount: { $sum: '$totalAmount' }
-            }
-          }
+              totalAmount: { $sum: '$totalAmount' },
+            },
+          },
         ],
         completedOrders: [
           {
             $match: {
               orderStatus: { $nin: ['Cancelled', ...returnedStatuses] },
-              paymentStatus: { $ne: 'Refunded' }
-            }
+              paymentStatus: { $ne: 'Refunded' },
+            },
           },
           {
             $group: {
@@ -90,21 +92,21 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
               couponDiscount: { $sum: '$couponDiscount' },
               gstCollected: { $sum: '$tax' },
               shippingCollected: { $sum: '$shippingFee' },
-              netSales: { $sum: '$totalAmount' }
-            }
-          }
+              netSales: { $sum: '$totalAmount' },
+            },
+          },
         ],
         cancelledOrders: [
           {
             $match: {
-              orderStatus: 'Cancelled'
-            }
+              orderStatus: 'Cancelled',
+            },
           },
           {
             $project: {
               totalAmount: 1,
-              refundAmountSum: { $sum: '$items.refundAmount' }
-            }
+              refundAmountSum: { $sum: '$items.refundAmount' },
+            },
           },
           {
             $group: {
@@ -112,30 +114,23 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
               count: { $sum: 1 },
               totalAmount: {
                 $sum: {
-                  $cond: [
-                    { $gt: ['$refundAmountSum', 0] },
-                    '$refundAmountSum',
-                    '$totalAmount'
-                  ]
-                }
-              }
-            }
-          }
+                  $cond: [{ $gt: ['$refundAmountSum', 0] }, '$refundAmountSum', '$totalAmount'],
+                },
+              },
+            },
+          },
         ],
         returnedOrders: [
           {
             $match: {
-              $or: [
-                { orderStatus: { $in: returnedStatuses } },
-                { paymentStatus: 'Refunded' }
-              ]
-            }
+              $or: [{ orderStatus: { $in: returnedStatuses } }, { paymentStatus: 'Refunded' }],
+            },
           },
           {
             $project: {
               totalAmount: 1,
-              refundAmountSum: { $sum: '$items.refundAmount' }
-            }
+              refundAmountSum: { $sum: '$items.refundAmount' },
+            },
           },
           {
             $group: {
@@ -143,18 +138,14 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
               count: { $sum: 1 },
               totalAmount: {
                 $sum: {
-                  $cond: [
-                    { $gt: ['$refundAmountSum', 0] },
-                    '$refundAmountSum',
-                    '$totalAmount'
-                  ]
-                }
-              }
-            }
-          }
-        ]
-      }
-    }
+                  $cond: [{ $gt: ['$refundAmountSum', 0] }, '$refundAmountSum', '$totalAmount'],
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
   ]);
 
   const facetRes = summaryAgg[0] || {};
@@ -166,7 +157,7 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
     couponDiscount: 0,
     gstCollected: 0,
     shippingCollected: 0,
-    netSales: 0
+    netSales: 0,
   };
   const cancRes = facetRes.cancelledOrders?.[0] || { count: 0, totalAmount: 0 };
   const retRes = facetRes.returnedOrders?.[0] || { count: 0, totalAmount: 0 };
@@ -193,9 +184,7 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
   const skip = (pageNum - 1) * limitNum;
   const totalPages = Math.ceil(totalOrdersCount / limitNum) || 1;
 
-  let ordersQuery = Order.find(query)
-    .populate('user', 'name email')
-    .sort({ createdAt: -1 });
+  let ordersQuery = Order.find(query).populate('user', 'name email').sort({ createdAt: -1 });
 
   if (!isExport) {
     ordersQuery = ordersQuery.skip(skip).limit(limitNum);
@@ -232,7 +221,7 @@ export const getSalesReportData = async ({ filterType = 'daily', startDate = nul
     currentPage: pageNum,
     totalPages,
     totalCount: totalOrdersCount,
-    limit: limitNum
+    limit: limitNum,
   };
 };
 
@@ -243,13 +232,27 @@ export const generateSalesReportPdf = (reportData, res) => {
   const doc = new PDFDocument({ margin: 30, size: 'A4', layout: 'landscape', bufferPages: true });
 
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename=sales_report_${reportData.startDate}_to_${reportData.endDate}.pdf`);
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename=sales_report_${reportData.startDate}_to_${reportData.endDate}.pdf`
+  );
 
   doc.pipe(res);
 
   // Header
-  doc.fontSize(18).fillColor('#7C6AD8').font('Helvetica-Bold').text('LIVORA SALES REPORT', { align: 'center' });
-  doc.fontSize(9).fillColor('#64748B').font('Helvetica').text(`Period: ${reportData.startDate} to ${reportData.endDate} (${(reportData.filterType || 'custom').toUpperCase()})`, { align: 'center' });
+  doc
+    .fontSize(18)
+    .fillColor('#7C6AD8')
+    .font('Helvetica-Bold')
+    .text('LIVORA SALES REPORT', { align: 'center' });
+  doc
+    .fontSize(9)
+    .fillColor('#64748B')
+    .font('Helvetica')
+    .text(
+      `Period: ${reportData.startDate} to ${reportData.endDate} (${(reportData.filterType || 'custom').toUpperCase()})`,
+      { align: 'center' }
+    );
   doc.moveDown(0.4);
 
   // Divider line
@@ -263,9 +266,19 @@ export const generateSalesReportPdf = (reportData, res) => {
 
   // Helper for drawing Summary Cards
   const drawCard = (x, cardY, width, height, title, valStr, isHighlight = false) => {
-    doc.rect(x, cardY, width, height).fillAndStroke(isHighlight ? '#EEF2FF' : '#F8FAFC', isHighlight ? '#C7D2FE' : '#E2E8F0');
-    doc.fontSize(7).fillColor(isHighlight ? '#4338CA' : '#64748B').font('Helvetica-Bold').text(title, x + 6, cardY + 5, { width: width - 12 });
-    doc.fontSize(9).fillColor(isHighlight ? '#4F46E5' : '#0F172A').font('Helvetica-Bold').text(valStr, x + 6, cardY + 18, { width: width - 12 });
+    doc
+      .rect(x, cardY, width, height)
+      .fillAndStroke(isHighlight ? '#EEF2FF' : '#F8FAFC', isHighlight ? '#C7D2FE' : '#E2E8F0');
+    doc
+      .fontSize(7)
+      .fillColor(isHighlight ? '#4338CA' : '#64748B')
+      .font('Helvetica-Bold')
+      .text(title, x + 6, cardY + 5, { width: width - 12 });
+    doc
+      .fontSize(9)
+      .fillColor(isHighlight ? '#4F46E5' : '#0F172A')
+      .font('Helvetica-Bold')
+      .text(valStr, x + 6, cardY + 18, { width: width - 12 });
   };
 
   const cardWidth = 185;
@@ -275,23 +288,84 @@ export const generateSalesReportPdf = (reportData, res) => {
   const fmtCurrency = (num) => Math.round(num || 0).toLocaleString('en-IN');
 
   // Row 1 Cards
-  drawCard(30, y, cardWidth, cardHeight, 'TOTAL FILTERED ORDERS', String(reportData.totalOrdersCount || reportData.salesCount || 0));
-  drawCard(30 + cardWidth + gap, y, cardWidth, cardHeight, 'COMPLETED ORDERS', String(reportData.completedCount || 0));
-  drawCard(30 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 'CANCELLED ORDERS', `${reportData.cancelledCount || 0} (Refund: INR ${fmtCurrency(reportData.cancelledAmount)})`);
-  drawCard(30 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 'RETURNED ORDERS', `${reportData.returnedCount || 0} (Refund: INR ${fmtCurrency(reportData.returnedAmount)})`);
+  drawCard(
+    30,
+    y,
+    cardWidth,
+    cardHeight,
+    'TOTAL FILTERED ORDERS',
+    String(reportData.totalOrdersCount || reportData.salesCount || 0)
+  );
+  drawCard(
+    30 + cardWidth + gap,
+    y,
+    cardWidth,
+    cardHeight,
+    'COMPLETED ORDERS',
+    String(reportData.completedCount || 0)
+  );
+  drawCard(
+    30 + (cardWidth + gap) * 2,
+    y,
+    cardWidth,
+    cardHeight,
+    'CANCELLED ORDERS',
+    `${reportData.cancelledCount || 0} (Refund: INR ${fmtCurrency(reportData.cancelledAmount)})`
+  );
+  drawCard(
+    30 + (cardWidth + gap) * 3,
+    y,
+    cardWidth,
+    cardHeight,
+    'RETURNED ORDERS',
+    `${reportData.returnedCount || 0} (Refund: INR ${fmtCurrency(reportData.returnedAmount)})`
+  );
 
   y += cardHeight + 8;
 
   // Row 2 Cards
-  drawCard(30, y, cardWidth, cardHeight, 'GROSS ORDER SUBTOTAL', `INR ${fmtCurrency(reportData.orderAmount)}`);
-  drawCard(30 + cardWidth + gap, y, cardWidth, cardHeight, 'OFFER DISCOUNTS', `INR ${fmtCurrency(reportData.productDiscount)}`);
-  drawCard(30 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 'COUPON DEDUCTIONS', `INR ${fmtCurrency(reportData.couponDiscount)}`);
-  drawCard(30 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 'NET COMPLETED SALES', `INR ${fmtCurrency(reportData.netSales)}`, true);
+  drawCard(
+    30,
+    y,
+    cardWidth,
+    cardHeight,
+    'GROSS ORDER SUBTOTAL',
+    `INR ${fmtCurrency(reportData.orderAmount)}`
+  );
+  drawCard(
+    30 + cardWidth + gap,
+    y,
+    cardWidth,
+    cardHeight,
+    'OFFER DISCOUNTS',
+    `INR ${fmtCurrency(reportData.productDiscount)}`
+  );
+  drawCard(
+    30 + (cardWidth + gap) * 2,
+    y,
+    cardWidth,
+    cardHeight,
+    'COUPON DEDUCTIONS',
+    `INR ${fmtCurrency(reportData.couponDiscount)}`
+  );
+  drawCard(
+    30 + (cardWidth + gap) * 3,
+    y,
+    cardWidth,
+    cardHeight,
+    'NET COMPLETED SALES',
+    `INR ${fmtCurrency(reportData.netSales)}`,
+    true
+  );
 
   y += cardHeight + 14;
 
   // Section Title: Order Breakdown
-  doc.fontSize(11).fillColor('#0F172A').font('Helvetica-Bold').text('ORDER & ITEM BREAKDOWN DETAILS', 30, y);
+  doc
+    .fontSize(11)
+    .fillColor('#0F172A')
+    .font('Helvetica-Bold')
+    .text('ORDER & ITEM BREAKDOWN DETAILS', 30, y);
   y += 16;
 
   const returnedStatuses = ['Return Approved', 'Pickup Initiated', 'Picked Up', 'Refund Processed'];
@@ -305,14 +379,20 @@ export const generateSalesReportPdf = (reportData, res) => {
     let statusDisplay = ord.orderStatus || 'Pending';
     let statusBg = '#DBEAFE';
     let statusText = '#1E40AF';
-    const stLower = (statusDisplay).toLowerCase();
-    const isCancelledOrReturned = stLower === 'cancelled' || returnedStatuses.some(s => s.toLowerCase() === stLower) || ord.paymentStatus === 'Refunded';
+    const stLower = statusDisplay.toLowerCase();
+    const isCancelledOrReturned =
+      stLower === 'cancelled' ||
+      returnedStatuses.some((s) => s.toLowerCase() === stLower) ||
+      ord.paymentStatus === 'Refunded';
 
     if (stLower === 'cancelled') {
       statusDisplay = 'CANCELLED';
       statusBg = '#FFE4E6';
       statusText = '#9F1239';
-    } else if (returnedStatuses.some(s => s.toLowerCase() === stLower) || ord.paymentStatus === 'Refunded') {
+    } else if (
+      returnedStatuses.some((s) => s.toLowerCase() === stLower) ||
+      ord.paymentStatus === 'Refunded'
+    ) {
       statusDisplay = `RETURNED (${statusDisplay})`;
       statusBg = '#FEF3C7';
       statusText = '#92400E';
@@ -327,46 +407,69 @@ export const generateSalesReportPdf = (reportData, res) => {
     // Determine actual historical refund amount if cancelled/returned
     let refundAmount = 0;
     if (isCancelledOrReturned) {
-      const itemRefundSum = (ord.items || []).reduce((sum, item) => sum + (item.refundAmount || 0), 0);
-      refundAmount = itemRefundSum > 0 ? itemRefundSum : (ord.totalAmount || 0);
+      const itemRefundSum = (ord.items || []).reduce(
+        (sum, item) => sum + (item.refundAmount || 0),
+        0
+      );
+      refundAmount = itemRefundSum > 0 ? itemRefundSum : ord.totalAmount || 0;
     }
 
-    const custName = ord.user ? ord.user.name : (ord.shippingAddress?.fullName || 'Guest');
+    const custName = ord.user ? ord.user.name : ord.shippingAddress?.fullName || 'Guest';
     const dateStr = new Date(ord.createdAt).toLocaleDateString('en-IN');
 
     // Order Header Box
     doc.rect(30, y, 781.89, 22).fillAndStroke('#F1F5F9', '#CBD5E1');
-    doc.fontSize(9).fillColor('#7C6AD8').font('Helvetica-Bold').text(`Order #${ord.orderId}`, 36, y + 6);
+    doc
+      .fontSize(9)
+      .fillColor('#7C6AD8')
+      .font('Helvetica-Bold')
+      .text(`Order #${ord.orderId}`, 36, y + 6);
 
     // Status Badge
-    const badgeWidth = doc.widthOfString(statusDisplay, { font: 'Helvetica-Bold', fontSize: 7 }) + 10;
+    const badgeWidth =
+      doc.widthOfString(statusDisplay, { font: 'Helvetica-Bold', fontSize: 7 }) + 10;
     doc.rect(175, y + 4, badgeWidth, 14).fillAndStroke(statusBg, statusBg);
-    doc.fontSize(7).fillColor(statusText).font('Helvetica-Bold').text(statusDisplay, 180, y + 7);
+    doc
+      .fontSize(7)
+      .fillColor(statusText)
+      .font('Helvetica-Bold')
+      .text(statusDisplay, 180, y + 7);
 
     // Date / Customer / Payment
-    doc.fontSize(8).fillColor('#475569').font('Helvetica')
-       .text(`Date: ${dateStr}   |   Customer: ${custName}   |   Payment Method: ${ord.paymentMethod}`, 180 + badgeWidth + 15, y + 6, { width: 600 - badgeWidth, align: 'right' });
+    doc
+      .fontSize(8)
+      .fillColor('#475569')
+      .font('Helvetica')
+      .text(
+        `Date: ${dateStr}   |   Customer: ${custName}   |   Payment Method: ${ord.paymentMethod}`,
+        180 + badgeWidth + 15,
+        y + 6,
+        { width: 600 - badgeWidth, align: 'right' }
+      );
 
     y += 26;
 
     // Items Table Header
     doc.rect(30, y, 781.89, 16).fillAndStroke('#F8FAFC', '#E2E8F0');
-    doc.fontSize(7.5).fillColor('#475569').font('Helvetica-Bold')
-       .text('Product / Variant', 36, y + 4, { width: 230, align: 'left' })
-       .text('Qty', 270, y + 4, { width: 30, align: 'center' })
-       .text('Original Price', 305, y + 4, { width: 75, align: 'right' })
-       .text('Variant Price', 385, y + 4, { width: 75, align: 'right' })
-       .text('Offer Disc', 465, y + 4, { width: 75, align: 'right' })
-       .text('Coupon Disc', 545, y + 4, { width: 75, align: 'right' })
-       .text('Tax / GST', 625, y + 4, { width: 65, align: 'right' })
-       .text('Final Item Amount', 695, y + 4, { width: 110, align: 'right' });
+    doc
+      .fontSize(7.5)
+      .fillColor('#475569')
+      .font('Helvetica-Bold')
+      .text('Product / Variant', 36, y + 4, { width: 230, align: 'left' })
+      .text('Qty', 270, y + 4, { width: 30, align: 'center' })
+      .text('Original Price', 305, y + 4, { width: 75, align: 'right' })
+      .text('Variant Price', 385, y + 4, { width: 75, align: 'right' })
+      .text('Offer Disc', 465, y + 4, { width: 75, align: 'right' })
+      .text('Coupon Disc', 545, y + 4, { width: 75, align: 'right' })
+      .text('Tax / GST', 625, y + 4, { width: 65, align: 'right' })
+      .text('Final Item Amount', 695, y + 4, { width: 110, align: 'right' });
 
     y += 18;
 
-    (ord.items || []).forEach(item => {
+    (ord.items || []).forEach((item) => {
       const vStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / ');
       const pName = `${item.productName}${vStr ? ' (' + vStr + ')' : ''}`;
-      
+
       doc.font('Helvetica').fontSize(8);
       const textHeight = doc.heightOfString(pName, { width: 230 });
       const rowHeight = Math.max(16, textHeight + 4);
@@ -378,19 +481,34 @@ export const generateSalesReportPdf = (reportData, res) => {
 
       const origP = item.originalPrice || item.price || 0;
       const varP = item.variantPrice || item.price || 0;
-      const offerD = item.appliedOfferDiscount || (varP - (item.offerPrice || varP)) || 0;
-      const itemCoupon = ord.couponDiscount ? Math.round(ord.couponDiscount * ((item.itemTotal || 0) / (ord.subtotal || 1))) : 0;
-      const itemTax = item.tax || (ord.tax ? Math.round(ord.tax * ((item.itemTotal || 0) / (ord.subtotal || 1))) : 0);
+      const offerD = item.appliedOfferDiscount || varP - (item.offerPrice || varP) || 0;
+      const itemCoupon = ord.couponDiscount
+        ? Math.round(ord.couponDiscount * ((item.itemTotal || 0) / (ord.subtotal || 1)))
+        : 0;
+      const itemTax =
+        item.tax ||
+        (ord.tax ? Math.round(ord.tax * ((item.itemTotal || 0) / (ord.subtotal || 1))) : 0);
       const finalAmt = item.itemTotal || 0;
 
-      doc.fillColor('#1E293B').font('Helvetica').text(pName, 36, y + 3, { width: 230, align: 'left' });
+      doc
+        .fillColor('#1E293B')
+        .font('Helvetica')
+        .text(pName, 36, y + 3, { width: 230, align: 'left' });
       doc.text(String(item.quantity), 270, y + 3, { width: 30, align: 'center' });
       doc.text(`INR ${fmtCurrency(origP)}`, 305, y + 3, { width: 75, align: 'right' });
       doc.text(`INR ${fmtCurrency(varP)}`, 385, y + 3, { width: 75, align: 'right' });
-      doc.text(offerD > 0 ? `-INR ${fmtCurrency(offerD)}` : 'INR 0', 465, y + 3, { width: 75, align: 'right' });
-      doc.text(itemCoupon > 0 ? `-INR ${fmtCurrency(itemCoupon)}` : 'INR 0', 545, y + 3, { width: 75, align: 'right' });
+      doc.text(offerD > 0 ? `-INR ${fmtCurrency(offerD)}` : 'INR 0', 465, y + 3, {
+        width: 75,
+        align: 'right',
+      });
+      doc.text(itemCoupon > 0 ? `-INR ${fmtCurrency(itemCoupon)}` : 'INR 0', 545, y + 3, {
+        width: 75,
+        align: 'right',
+      });
       doc.text(`INR ${fmtCurrency(itemTax)}`, 625, y + 3, { width: 65, align: 'right' });
-      doc.font('Helvetica-Bold').text(`INR ${fmtCurrency(finalAmt)}`, 695, y + 3, { width: 110, align: 'right' });
+      doc
+        .font('Helvetica-Bold')
+        .text(`INR ${fmtCurrency(finalAmt)}`, 695, y + 3, { width: 110, align: 'right' });
 
       y += rowHeight;
       doc.moveTo(30, y).lineTo(811.89, y).strokeColor('#F1F5F9').stroke();
@@ -408,28 +526,49 @@ export const generateSalesReportPdf = (reportData, res) => {
     const sumBoxH = 76;
 
     doc.rect(sumBoxX, y + 4, sumBoxW, sumBoxH).fillAndStroke('#F8FAFC', '#E2E8F0');
-    doc.fontSize(8).fillColor('#475569').font('Helvetica-Bold').text('ORDER SUMMARY', sumBoxX + 10, y + 9);
+    doc
+      .fontSize(8)
+      .fillColor('#475569')
+      .font('Helvetica-Bold')
+      .text('ORDER SUMMARY', sumBoxX + 10, y + 9);
 
     const drawSummaryLine = (lineY, label, valStr, isBold = false, isPurple = false) => {
-      doc.fontSize(7.5).fillColor(isPurple ? '#7C6AD8' : '#334155').font(isBold ? 'Helvetica-Bold' : 'Helvetica')
-         .text(label, sumBoxX + 10, lineY, { width: 130, align: 'left' });
+      doc
+        .fontSize(7.5)
+        .fillColor(isPurple ? '#7C6AD8' : '#334155')
+        .font(isBold ? 'Helvetica-Bold' : 'Helvetica')
+        .text(label, sumBoxX + 10, lineY, { width: 130, align: 'left' });
       doc.text(valStr, sumBoxX + 140, lineY, { width: sumBoxW - 150, align: 'right' });
     };
 
     drawSummaryLine(y + 22, 'Product Subtotal:', `INR ${fmtCurrency(ord.subtotal)}`);
-    drawSummaryLine(y + 32, 'Offer Discount:', (ord.discount || 0) > 0 ? `-INR ${fmtCurrency(ord.discount)}` : 'INR 0');
-    drawSummaryLine(y + 42, 'Coupon Discount:', (ord.couponDiscount || 0) > 0 ? `-INR ${fmtCurrency(ord.couponDiscount)}` : 'INR 0');
+    drawSummaryLine(
+      y + 32,
+      'Offer Discount:',
+      (ord.discount || 0) > 0 ? `-INR ${fmtCurrency(ord.discount)}` : 'INR 0'
+    );
+    drawSummaryLine(
+      y + 42,
+      'Coupon Discount:',
+      (ord.couponDiscount || 0) > 0 ? `-INR ${fmtCurrency(ord.couponDiscount)}` : 'INR 0'
+    );
     drawSummaryLine(y + 52, 'GST (18%):', `INR ${fmtCurrency(ord.tax)}`);
     drawSummaryLine(y + 62, 'Shipping Fee:', `INR ${fmtCurrency(ord.shippingFee)}`);
 
     // Divider inside summary box before Final Amount / Amount Refunded
-    doc.moveTo(sumBoxX + 10, y + 73).lineTo(sumBoxX + sumBoxW - 10, y + 73).strokeColor('#CBD5E1').stroke();
-    
+    doc
+      .moveTo(sumBoxX + 10, y + 73)
+      .lineTo(sumBoxX + sumBoxW - 10, y + 73)
+      .strokeColor('#CBD5E1')
+      .stroke();
+
     doc.rect(sumBoxX, y + 74, sumBoxW, 16).fill(isCancelledOrReturned ? '#FFE4E6' : '#EEF2FF');
-    
+
     const finalLabel = isCancelledOrReturned ? 'Amount Refunded:' : 'Final Amount Paid:';
-    const finalValStr = isCancelledOrReturned ? `INR ${fmtCurrency(refundAmount)}` : `INR ${fmtCurrency(ord.totalAmount)}`;
-    
+    const finalValStr = isCancelledOrReturned
+      ? `INR ${fmtCurrency(refundAmount)}`
+      : `INR ${fmtCurrency(ord.totalAmount)}`;
+
     drawSummaryLine(y + 78, finalLabel, finalValStr, true, true);
 
     y += 98;
@@ -439,11 +578,19 @@ export const generateSalesReportPdf = (reportData, res) => {
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
-    doc.fontSize(8).fillColor('#94A3B8').font('Helvetica')
-       .text(`LIVORA Sales Report   |   Period: ${reportData.startDate} to ${reportData.endDate}   |   Page ${i + 1} of ${range.count}`, 30, 565, {
-         align: 'center',
-         width: 781.89
-       });
+    doc
+      .fontSize(8)
+      .fillColor('#94A3B8')
+      .font('Helvetica')
+      .text(
+        `LIVORA Sales Report   |   Period: ${reportData.startDate} to ${reportData.endDate}   |   Page ${i + 1} of ${range.count}`,
+        30,
+        565,
+        {
+          align: 'center',
+          width: 781.89,
+        }
+      );
   }
 
   doc.end();
@@ -454,7 +601,10 @@ export const generateSalesReportPdf = (reportData, res) => {
  */
 export const generateSalesReportExcel = (reportData, res) => {
   res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', `attachment; filename=sales_report_${reportData.startDate}_to_${reportData.endDate}.csv`);
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename=sales_report_${reportData.startDate}_to_${reportData.endDate}.csv`
+  );
 
   let csvContent = 'LIVORA SALES REPORT\n';
   csvContent += `Period,${reportData.startDate} to ${reportData.endDate}\n`;
@@ -474,16 +624,23 @@ export const generateSalesReportExcel = (reportData, res) => {
   csvContent += `Net Completed Sales Revenue,${reportData.netSales}\n\n`;
 
   csvContent += 'DETAILED ORDER ITEM BREAKDOWN\n';
-  csvContent += 'Order ID,Order Status,Date,Customer Name,Customer Email,Product Name,Variant,Quantity,Original Price,Variant Price,Product Offer Disc,Category Offer Disc,Applied Offer Disc,Coupon Code,Coupon Discount,Order Subtotal,Tax (18%),Shipping,Amount Type,Final / Refund Amount\n';
+  csvContent +=
+    'Order ID,Order Status,Date,Customer Name,Customer Email,Product Name,Variant,Quantity,Original Price,Variant Price,Product Offer Disc,Category Offer Disc,Applied Offer Disc,Coupon Code,Coupon Discount,Order Subtotal,Tax (18%),Shipping,Amount Type,Final / Refund Amount\n';
 
   const returnedStatuses = ['Return Approved', 'Pickup Initiated', 'Picked Up', 'Refund Processed'];
 
   reportData.orders.forEach((ord) => {
     let statusDisplay = ord.orderStatus || 'Pending';
     const stLower = statusDisplay.toLowerCase();
-    const isCancelledOrReturned = stLower === 'cancelled' || returnedStatuses.some(s => s.toLowerCase() === stLower) || ord.paymentStatus === 'Refunded';
+    const isCancelledOrReturned =
+      stLower === 'cancelled' ||
+      returnedStatuses.some((s) => s.toLowerCase() === stLower) ||
+      ord.paymentStatus === 'Refunded';
 
-    if (returnedStatuses.some(s => s.toLowerCase() === stLower) || ord.paymentStatus === 'Refunded') {
+    if (
+      returnedStatuses.some((s) => s.toLowerCase() === stLower) ||
+      ord.paymentStatus === 'Refunded'
+    ) {
       statusDisplay = `Returned (${statusDisplay})`;
     }
     const escapedStatus = `"${statusDisplay.replace(/"/g, '""')}"`;
@@ -494,21 +651,24 @@ export const generateSalesReportExcel = (reportData, res) => {
 
     let refundAmount = 0;
     if (isCancelledOrReturned) {
-      const itemRefundSum = (ord.items || []).reduce((sum, item) => sum + (item.refundAmount || 0), 0);
-      refundAmount = itemRefundSum > 0 ? itemRefundSum : (ord.totalAmount || 0);
+      const itemRefundSum = (ord.items || []).reduce(
+        (sum, item) => sum + (item.refundAmount || 0),
+        0
+      );
+      refundAmount = itemRefundSum > 0 ? itemRefundSum : ord.totalAmount || 0;
     }
 
     const amountType = isCancelledOrReturned ? 'Amount Refunded' : 'Final Amount Paid';
     const finalVal = isCancelledOrReturned ? refundAmount : ord.totalAmount;
 
-    (ord.items || []).forEach(item => {
+    (ord.items || []).forEach((item) => {
       const pName = `"${(item.productName || '').replace(/"/g, '""')}"`;
       const vStr = `"${[item.color, item.size, item.fabric].filter(Boolean).join(' / ')}"`;
       const origP = item.originalPrice || item.price || 0;
       const varP = item.variantPrice || item.price || 0;
       const prodOff = item.productOfferDiscount || 0;
       const catOff = item.categoryOfferDiscount || 0;
-      const appOff = item.appliedOfferDiscount || (varP - item.offerPrice) || 0;
+      const appOff = item.appliedOfferDiscount || varP - item.offerPrice || 0;
 
       csvContent += `${ord.orderId},${escapedStatus},${dateStr},${custName},${custEmail},${pName},${vStr},${item.quantity},${origP},${varP},${prodOff},${catOff},${appOff},${cCode},${ord.couponDiscount},${ord.subtotal},${ord.tax || 0},${ord.shippingFee || 0},${amountType},${finalVal}\n`;
     });
@@ -516,4 +676,3 @@ export const generateSalesReportExcel = (reportData, res) => {
 
   res.send(csvContent);
 };
-

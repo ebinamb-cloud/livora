@@ -1,6 +1,11 @@
 import User from '../../models/User.js';
 
-const isAjaxRequest = (req) => Boolean(req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || (req.headers.accept && req.headers.accept.includes('application/json')));
+const isAjaxRequest = (req) =>
+  Boolean(
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'))
+  );
 
 const isAdminSessionActive = (req) => {
   if (!req.session) return false;
@@ -16,7 +21,7 @@ export const isAdminAuth = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: 'Unauthorized',
-        redirectUrl: '/admin/login'
+        redirectUrl: '/admin/login',
       });
     }
     return res.redirect('/admin/login');
@@ -33,7 +38,7 @@ export const isAdminAuth = async (req, res, next) => {
           return res.status(401).json({
             success: false,
             message: 'Unauthorized',
-            redirectUrl: '/admin/login'
+            redirectUrl: '/admin/login',
           });
         }
         return res.redirect('/admin/login');
@@ -49,7 +54,7 @@ export const isAdminAuth = async (req, res, next) => {
           return res.status(403).json({
             success: false,
             message: 'Admin account blocked.',
-            redirectUrl: '/admin/login'
+            redirectUrl: '/admin/login',
           });
         }
         return res.redirect('/admin/login');
@@ -59,11 +64,11 @@ export const isAdminAuth = async (req, res, next) => {
     res.locals.admin = admin;
     next();
   } catch (err) {
-    console.error("Admin Auth Error:", err);
+    console.error('Admin Auth Error:', err);
     if (isAjaxRequest(req)) {
       return res.status(500).json({
         success: false,
-        message: 'Internal Server Error'
+        message: 'Internal Server Error',
       });
     }
     return res.redirect('/admin/login');
@@ -88,7 +93,7 @@ export const passAdminToViews = async (req, res, next) => {
         res.locals.admin = admin;
       }
     } catch (err) {
-      console.error("passAdminToViews:", err);
+      console.error('passAdminToViews:', err);
     }
   }
 

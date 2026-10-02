@@ -7,7 +7,8 @@ import catchAsync from '../../utils/catchAsync.js';
  */
 export const getWalletPage = catchAsync(async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
-  const { walletBalance, transactions, currentPage, totalPages, totalCount } = await walletService.getWalletData(req.user._id, page, 5);
+  const { walletBalance, transactions, currentPage, totalPages, totalCount } =
+    await walletService.getWalletData(req.user._id, page, 5);
   const referralData = await referralService.getUserReferralData(req.user, req);
 
   const oldInput = req.session.oldInput || {};
@@ -38,7 +39,7 @@ export const getWalletPage = catchAsync(async (req, res) => {
     errors,
     activeModal,
     success_msg,
-    error_msg
+    error_msg,
   });
 });
 
@@ -46,7 +47,15 @@ export const getWalletPage = catchAsync(async (req, res) => {
  * Handle Bank Account Withdrawal Request
  */
 export const postBankWithdrawal = catchAsync(async (req, res) => {
-  const { accountNumber, confirmAccountNumber, holderName, bankName, ifsc, amount, idempotencyKey } = req.body;
+  const {
+    accountNumber,
+    confirmAccountNumber,
+    holderName,
+    bankName,
+    ifsc,
+    amount,
+    idempotencyKey,
+  } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
@@ -60,7 +69,8 @@ export const postBankWithdrawal = catchAsync(async (req, res) => {
     // Idempotency check
     const txnKey = idempotencyKey ? `withdraw_${idempotencyKey}` : null;
     if (txnKey && req.session.processedTxns && req.session.processedTxns.includes(txnKey)) {
-      if (isAjax) return res.json({ success: true, message: 'Withdrawal request already processed.' });
+      if (isAjax)
+        return res.json({ success: true, message: 'Withdrawal request already processed.' });
       req.session.success_msg = 'Withdrawal request already processed.';
       return res.redirect('/wallet');
     }
@@ -70,7 +80,7 @@ export const postBankWithdrawal = catchAsync(async (req, res) => {
       holderName,
       bankName,
       ifsc,
-      amount
+      amount,
     });
 
     if (txnKey) {
@@ -82,7 +92,7 @@ export const postBankWithdrawal = catchAsync(async (req, res) => {
       return res.json({
         success: true,
         message: result.message,
-        remainingBalance: result.remainingBalance
+        remainingBalance: result.remainingBalance,
       });
     }
 
@@ -94,7 +104,7 @@ export const postBankWithdrawal = catchAsync(async (req, res) => {
     if (isAjax) {
       return res.status(400).json({
         success: false,
-        message: errorMsg
+        message: errorMsg,
       });
     }
 
@@ -123,7 +133,8 @@ export const postAddMoney = catchAsync(async (req, res) => {
   // Idempotency check
   const txnKey = idempotencyKey ? `add_${idempotencyKey}` : null;
   if (txnKey && req.session.processedTxns && req.session.processedTxns.includes(txnKey)) {
-    if (isAjax) return res.json({ success: true, message: 'Amount already credited to your wallet.' });
+    if (isAjax)
+      return res.json({ success: true, message: 'Amount already credited to your wallet.' });
     req.session.success_msg = `Amount ₹${numericAmount.toFixed(2)} already credited to your wallet.`;
     return res.redirect('/wallet');
   }
@@ -146,7 +157,7 @@ export const postAddMoney = catchAsync(async (req, res) => {
     return res.json({
       success: true,
       message: successMessage,
-      walletBalance: result.walletBalance
+      walletBalance: result.walletBalance,
     });
   }
 

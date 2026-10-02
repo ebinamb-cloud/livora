@@ -3,7 +3,7 @@ import * as productController from '../../controllers/admin/productController.js
 
 import {
   addProductValidation,
-  editProductValidation
+  editProductValidation,
 } from '../../validations/admin/productValidation.js';
 
 import { uploadProductImages } from '../../middleware/upload/uploadMiddleware.js';
@@ -18,7 +18,12 @@ router.get('/add', productController.getAddProduct);
 router.post('/add', uploadProductImages, addProductValidation, productController.postAddProduct);
 
 router.get('/edit/:id', productController.getEditProduct);
-router.post('/edit/:id', uploadProductImages, editProductValidation, productController.postEditProduct);
+router.post(
+  '/edit/:id',
+  uploadProductImages,
+  editProductValidation,
+  productController.postEditProduct
+);
 
 // Soft Delete & Restore (PATCH with POST fallbacks)
 router.patch('/:id/delete', productController.softDeleteProduct);

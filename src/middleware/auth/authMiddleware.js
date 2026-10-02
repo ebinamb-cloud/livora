@@ -1,7 +1,12 @@
 import User from '../../models/User.js';
 import Cart from '../../models/Cart.js';
 
-const isAjaxRequest = (req) => Boolean(req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || (req.headers.accept && req.headers.accept.includes('application/json')));
+const isAjaxRequest = (req) =>
+  Boolean(
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'))
+  );
 
 // ─── isAuthenticated (isAuth) ─────────────────────────────────────────────────
 // Verifies user session, loads user from DB, and blocks if account is blocked.
@@ -28,7 +33,7 @@ export const isAuth = async (req, res, next) => {
             return res.status(403).json({
               success: false,
               message: 'Your account has been blocked by the administrator.',
-              redirectUrl: '/login?blocked=true'
+              redirectUrl: '/login?blocked=true',
             });
           }
           return res.redirect('/login?blocked=true');
@@ -136,7 +141,7 @@ export const passUserToViews = async (req, res, next) => {
             return res.status(403).json({
               success: false,
               message: 'Your account has been blocked by the administrator.',
-              redirectUrl: '/login?blocked=true'
+              redirectUrl: '/login?blocked=true',
             });
           }
           return res.redirect('/login?blocked=true');
@@ -147,9 +152,8 @@ export const passUserToViews = async (req, res, next) => {
       if (user) {
         const cart = await Cart.findOne({ user: user._id });
         // res.locals.cartCount = cart && cart.items ? cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0) : 0;
-      
-      res.locals.cartCount = cart && cart.items ? cart.items.length : 0;
-      
+
+        res.locals.cartCount = cart && cart.items ? cart.items.length : 0;
       } else {
         res.locals.cartCount = 0;
       }
@@ -163,18 +167,17 @@ export const passUserToViews = async (req, res, next) => {
     res.locals.cartCount = 0;
   }
 
-//   // Flash messages still live in session (temp state, not auth identity)
-//   res.locals.success_msg = req.session ? req.session.success_msg || null : null;
-//   res.locals.error_msg   = req.session ? req.session.error_msg   || null : null;
+  //   // Flash messages still live in session (temp state, not auth identity)
+  //   res.locals.success_msg = req.session ? req.session.success_msg || null : null;
+  //   res.locals.error_msg   = req.session ? req.session.error_msg   || null : null;
 
-//   if (req.session) {
-//     delete req.session.success_msg;
-//     delete req.session.error_msg;
-//   }
+  //   if (req.session) {
+  //     delete req.session.success_msg;
+  //     delete req.session.error_msg;
+  //   }
 
-//   next();
-// };
-
+  //   next();
+  // };
 
   res.locals.success_msg = req.session?.success_msg || null;
   res.locals.error_msg = req.session?.error_msg || null;

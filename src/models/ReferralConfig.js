@@ -5,30 +5,29 @@ const referralConfigSchema = new mongoose.Schema(
     rewardAmount: {
       type: Number,
       default: 100,
-      min: [0, 'Reward amount cannot be negative']
+      min: [0, 'Reward amount cannot be negative'],
     },
     startDate: {
       type: Date,
-      default: Date.now
+      default: Date.now,
     },
     expiryDate: {
       type: Date,
-      default: null
+      default: null,
     },
     status: {
       type: String,
       enum: ['active', 'inactive'],
-      default: 'active'
+      default: 'active',
     },
     isDeleted: {
       type: Boolean,
-      default: false
-    }
+      default: false,
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
 export default mongoose.model('ReferralConfig', referralConfigSchema);
-

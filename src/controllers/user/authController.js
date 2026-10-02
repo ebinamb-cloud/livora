@@ -12,7 +12,7 @@ import passport from 'passport';
 
 export const getSignup = (req, res) => {
   const oldInput = req.session.oldInput || {};
-  const errors   = req.session.validationErrors || [];
+  const errors = req.session.validationErrors || [];
 
   const refQuery = req.query.ref ? req.query.ref.trim().toUpperCase() : '';
   if (refQuery) {
@@ -25,7 +25,7 @@ export const getSignup = (req, res) => {
   }
 
   const successMsg = req.session.success_msg || res.locals.success_msg || null;
-  const errorMsg   = req.session.error_msg   || res.locals.error_msg   || null;
+  const errorMsg = req.session.error_msg || res.locals.error_msg || null;
 
   delete req.session.oldInput;
   delete req.session.validationErrors;
@@ -38,7 +38,7 @@ export const getSignup = (req, res) => {
     errors,
     success_msg: successMsg,
     error_msg: errorMsg,
-    hideHeaderFooter: true
+    hideHeaderFooter: true,
   });
 };
 
@@ -49,14 +49,14 @@ export const postSignup = catchAsync(async (req, res, next) => {
   if (existingUser) {
     req.session.validationErrors = [{ path: 'email', msg: 'Email already exists.' }];
     req.session.error_msg = 'Please correct the highlighted fields and try again.';
-    req.session.oldInput  = { name, email, referralCode };
+    req.session.oldInput = { name, email, referralCode };
     return req.session.save((err) => {
       if (err) return next(err);
       res.redirect('/signup');
     });
   }
 
-  const otp       = otpService.generateOtp();
+  const otp = otpService.generateOtp();
   const otpExpiry = otpService.generateOtpExpiry(2);
 
   try {
@@ -64,18 +64,19 @@ export const postSignup = catchAsync(async (req, res, next) => {
   } catch (mailError) {
     console.error('[Signup Flow] Signup OTP Email Send Error:', mailError);
     req.session.error_msg = 'Unable to send OTP email. Please try again.';
-    req.session.oldInput  = { name, email, referralCode };
+    req.session.oldInput = { name, email, referralCode };
     return res.redirect('/signup');
   }
 
-  const refCode = (referralCode && referralCode.trim() !== '')
-    ? referralCode.trim().toUpperCase()
-    : (req.session.referralCode || null);
+  const refCode =
+    referralCode && referralCode.trim() !== ''
+      ? referralCode.trim().toUpperCase()
+      : req.session.referralCode || null;
 
   req.session.pendingUser = { name, email, password, referredBy: refCode, otp, otpExpiry };
-  req.session.otpEmail    = email;
-  req.session.otpType     = 'signup';
-  req.session.otpExpiry   = otpExpiry;
+  req.session.otpEmail = email;
+  req.session.otpType = 'signup';
+  req.session.otpExpiry = otpExpiry;
   req.session.resendCount = 0;
   req.session.success_msg = 'OTP sent successfully.';
 
@@ -91,7 +92,7 @@ export const getVerifyOtp = (req, res) => {
   }
 
   const success_msg = req.session.success_msg || null;
-  const error_msg   = req.session.error_msg   || null;
+  const error_msg = req.session.error_msg || null;
   delete req.session.success_msg;
   delete req.session.error_msg;
 
@@ -107,30 +108,36 @@ export const getVerifyOtp = (req, res) => {
     success_msg,
     error_msg,
     hideHeaderFooter: true,
-    otpExpiry
+    otpExpiry,
   });
 };
 
 export const postVerifyOtp = catchAsync(async (req, res, next) => {
-  const { otp }   = req.body;
-  const otpType   = req.session.otpType;
+  const { otp } = req.body;
+  const otpType = req.session.otpType;
 
   if (otpType === 'signup') {
     const pendingUser = req.session.pendingUser;
     if (!pendingUser) {
-      return res.status(400).json({ success: false, message: 'Session expired. Please try again.' });
+      return res
+        .status(400)
+        .json({ success: false, message: 'Session expired. Please try again.' });
     }
 
-    const { isValid, message } = otpService.validateOtp(pendingUser.otp, otp, pendingUser.otpExpiry);
+    const { isValid, message } = otpService.validateOtp(
+      pendingUser.otp,
+      otp,
+      pendingUser.otpExpiry
+    );
     if (!isValid) {
       return res.status(400).json({ success: false, message });
     }
 
     const newUser = await userService.createUser({
-      name:       pendingUser.name,
-      email:      pendingUser.email,
-      password:   pendingUser.password,
-      isVerified: true
+      name: pendingUser.name,
+      email: pendingUser.email,
+      password: pendingUser.password,
+      isVerified: true,
     });
 
     if (pendingUser.referredBy) {
@@ -153,11 +160,12 @@ export const postVerifyOtp = catchAsync(async (req, res, next) => {
     delete req.session.returnTo;
 
     return res.json({ success: true, redirectUrl });
-
   } else if (otpType === 'forgot-password') {
     const email = req.session.otpEmail;
     if (!email) {
-      return res.status(400).json({ success: false, message: 'Session expired. Please try again.' });
+      return res
+        .status(400)
+        .json({ success: false, message: 'Session expired. Please try again.' });
     }
 
     const user = await userService.findByEmail(email);
@@ -170,9 +178,9 @@ export const postVerifyOtp = catchAsync(async (req, res, next) => {
       return res.status(400).json({ success: false, message });
     }
 
-    const resetToken  = crypto.randomBytes(32).toString('hex');
-    user.otp          = resetToken;
-    user.otpExpiry    = new Date(Date.now() + 10 * 60 * 1000);
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    user.otp = resetToken;
+    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
 
     delete req.session.otpEmail;
@@ -191,37 +199,40 @@ export const postVerifyOtp = catchAsync(async (req, res, next) => {
 const MAX_OTP_RESEND = 3;
 
 export const postResendOtp = catchAsync(async (req, res) => {
-  const otpType      = req.session.otpType;
+  const otpType = req.session.otpType;
   const currentCount = req.session.resendCount ?? 0;
 
   if (currentCount >= MAX_OTP_RESEND) {
     return res.status(429).json({
       success: false,
       resendLimitReached: true,
-      message: 'Maximum resend limit reached. Please restart the process to request a new OTP.'
+      message: 'Maximum resend limit reached. Please restart the process to request a new OTP.',
     });
   }
 
   if (otpType === 'signup') {
     const pendingUser = req.session.pendingUser;
     if (!pendingUser) {
-      return res.status(400).json({ success: false, message: 'Session expired. Please start over.' });
+      return res
+        .status(400)
+        .json({ success: false, message: 'Session expired. Please start over.' });
     }
 
-    const otp    = otpService.generateOtp();
+    const otp = otpService.generateOtp();
     const expiry = otpService.generateOtpExpiry(2);
-    pendingUser.otp       = otp;
+    pendingUser.otp = otp;
     pendingUser.otpExpiry = expiry;
 
     await emailService.sendOtpEmail(pendingUser.email, otp);
-    req.session.otpExpiry   = expiry;
+    req.session.otpExpiry = expiry;
     req.session.resendCount = currentCount + 1;
     return res.json({ success: true, message: 'OTP sent successfully.', otpExpiry: expiry });
-
   } else if (otpType === 'forgot-password') {
     const email = req.session.otpEmail;
     if (!email) {
-      return res.status(400).json({ success: false, message: 'Session expired. Please start over.' });
+      return res
+        .status(400)
+        .json({ success: false, message: 'Session expired. Please start over.' });
     }
 
     const user = await userService.findByEmail(email);
@@ -229,15 +240,15 @@ export const postResendOtp = catchAsync(async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
-    const otp    = otpService.generateOtp();
+    const otp = otpService.generateOtp();
     const expiry = otpService.generateOtpExpiry(2);
-    user.otp         = otp;
-    user.otpExpiry   = new Date(expiry);
+    user.otp = otp;
+    user.otpExpiry = new Date(expiry);
 
     await user.save();
     await emailService.sendOtpEmail(email, otp);
 
-    req.session.otpExpiry   = expiry;
+    req.session.otpExpiry = expiry;
     req.session.resendCount = currentCount + 1;
     return res.json({ success: true, message: 'OTP sent successfully.', otpExpiry: expiry });
   }
@@ -279,7 +290,7 @@ export const getLogin = (req, res) => {
     oldInput,
     success_msg: successMsg,
     error_msg: errorMsg,
-    hideHeaderFooter: true
+    hideHeaderFooter: true,
   });
 };
 
@@ -313,7 +324,6 @@ export const postLogin = catchAsync(async (req, res, next) => {
         return res.redirect(redirectUrl);
       });
     });
-
   } catch (error) {
     if (error.isOperational) {
       req.session.error_msg = error.message;
@@ -326,10 +336,10 @@ export const postLogin = catchAsync(async (req, res, next) => {
 });
 
 export const getForgotPassword = (req, res) => {
-  const oldInput   = req.session.oldInput || {};
-  const errors     = req.session.validationErrors || [];
+  const oldInput = req.session.oldInput || {};
+  const errors = req.session.validationErrors || [];
   const successMsg = req.session.success_msg || res.locals.success_msg || null;
-  const errorMsg   = req.session.error_msg   || res.locals.error_msg   || null;
+  const errorMsg = req.session.error_msg || res.locals.error_msg || null;
 
   delete req.session.oldInput;
   delete req.session.validationErrors;
@@ -342,7 +352,7 @@ export const getForgotPassword = (req, res) => {
     oldInput,
     success_msg: successMsg,
     error_msg: errorMsg,
-    hideHeaderFooter: true
+    hideHeaderFooter: true,
   });
 };
 
@@ -352,14 +362,14 @@ export const postForgotPassword = catchAsync(async (req, res, next) => {
   try {
     const { user, otp, expiry } = await authService.generateResetToken(email);
 
-    user.otp       = otp;
+    user.otp = otp;
     user.otpExpiry = expiry;
     await user.save();
 
     await emailService.sendResetPasswordOtpEmail(email, otp);
-    req.session.otpEmail    = email;
-    req.session.otpType     = 'forgot-password';
-    req.session.otpExpiry   = expiry;
+    req.session.otpEmail = email;
+    req.session.otpType = 'forgot-password';
+    req.session.otpExpiry = expiry;
     req.session.resendCount = 0;
     req.session.success_msg = 'OTP sent successfully.';
 
@@ -367,12 +377,11 @@ export const postForgotPassword = catchAsync(async (req, res, next) => {
       if (err) return next(err);
       return res.redirect('/verify-otp');
     });
-
   } catch (error) {
     if (error.isOperational) {
       req.session.validationErrors = [{ path: 'email', msg: error.message }];
-      req.session.error_msg        = 'Please correct the highlighted fields and try again.';
-      req.session.oldInput         = { email };
+      req.session.error_msg = 'Please correct the highlighted fields and try again.';
+      req.session.oldInput = { email };
 
       return req.session.save((err) => {
         if (err) return next(err);
@@ -395,10 +404,10 @@ export const getResetPassword = async (req, res) => {
       return res.redirect('/forgot-password');
     }
 
-    const errors     = req.session.validationErrors || [];
-    const oldInput   = req.session.oldInput || {};
+    const errors = req.session.validationErrors || [];
+    const oldInput = req.session.oldInput || {};
     const success_msg = req.session.success_msg || res.locals.success_msg || null;
-    const error_msg   = req.session.error_msg   || res.locals.error_msg   || null;
+    const error_msg = req.session.error_msg || res.locals.error_msg || null;
 
     delete req.session.validationErrors;
     delete req.session.oldInput;
@@ -412,7 +421,7 @@ export const getResetPassword = async (req, res) => {
       oldInput,
       success_msg,
       error_msg,
-      hideHeaderFooter: true
+      hideHeaderFooter: true,
     });
   } catch (error) {
     req.session.error_msg = 'An error occurred while resetting your password. Please try again.';
@@ -433,14 +442,14 @@ export const postResetPassword = catchAsync(async (req, res, next) => {
       oldInput: { password, confirmPassword },
       error_msg: 'Reset token is invalid or has expired.',
       success_msg: null,
-      hideHeaderFooter: true
+      hideHeaderFooter: true,
     });
   }
 
   try {
     await authService.resetPassword(user.email, password);
 
-    user.otp       = null;
+    user.otp = null;
     user.otpExpiry = null;
     await user.save();
 
@@ -461,7 +470,7 @@ export const postResetPassword = catchAsync(async (req, res, next) => {
         oldInput: { password, confirmPassword },
         error_msg: null,
         success_msg: null,
-        hideHeaderFooter: true
+        hideHeaderFooter: true,
       });
     }
     next(error);

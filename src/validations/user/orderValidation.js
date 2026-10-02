@@ -20,21 +20,26 @@ const validateReasonText = (value) => {
 export const placeOrderValidation = [
   body('addressId')
     .trim()
-    .notEmpty().withMessage('Please select a delivery address')
-    .isMongoId().withMessage('Invalid delivery address selection')
+    .notEmpty()
+    .withMessage('Please select a delivery address')
+    .isMongoId()
+    .withMessage('Invalid delivery address selection'),
 ];
 
 export const cancelOrderValidation = [
   body('reasonOption')
     .optional({ checkFalsy: true })
     .trim()
-    .isIn(CANCELLATION_REASONS).withMessage('Invalid cancellation reason selected'),
+    .isIn(CANCELLATION_REASONS)
+    .withMessage('Invalid cancellation reason selected'),
 
   body('customReason')
     .if(body('reasonOption').equals('Other'))
     .trim()
-    .notEmpty().withMessage('Please specify your reason for cancellation')
-    .isLength({ min: 5, max: 200 }).withMessage('Custom reason must be between 5 and 200 characters')
+    .notEmpty()
+    .withMessage('Please specify your reason for cancellation')
+    .isLength({ min: 5, max: 200 })
+    .withMessage('Custom reason must be between 5 and 200 characters')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText)
     .custom(validateReasonText),
@@ -49,20 +54,24 @@ export const cancelOrderValidation = [
         }
       }
       return true;
-    })
+    }),
 ];
 
 export const returnOrderValidation = [
   body('reasonOption')
     .trim()
-    .notEmpty().withMessage('Return reason is required')
-    .isIn(RETURN_REASONS).withMessage('Invalid return reason selected'),
+    .notEmpty()
+    .withMessage('Return reason is required')
+    .isIn(RETURN_REASONS)
+    .withMessage('Invalid return reason selected'),
 
   body('customReason')
     .if(body('reasonOption').equals('Other'))
     .trim()
-    .notEmpty().withMessage('Please specify your reason for return')
-    .isLength({ min: 5, max: 300 }).withMessage('Custom reason must be between 5 and 300 characters')
+    .notEmpty()
+    .withMessage('Please specify your reason for return')
+    .isLength({ min: 5, max: 300 })
+    .withMessage('Custom reason must be between 5 and 300 characters')
     .custom(sanitizeTextInput)
     .custom(validateMeaningfulText)
     .custom(validateReasonText),
@@ -77,13 +86,5 @@ export const returnOrderValidation = [
         }
       }
       return true;
-    })
+    }),
 ];
-
-
-
-
-
-
-
- 

@@ -22,18 +22,33 @@ export function calculateOrderStatus(items) {
   const nonCancelled = items.filter((i) => i.status !== ORDER_STATUS.CANCELLED);
   if (nonCancelled.length === 0) return ORDER_STATUS.CANCELLED;
 
-  if (nonCancelled.every((i) => i.returnStatus === RETURN_STATUS.REFUND_PROCESSED || i.status === RETURN_STATUS.REFUND_PROCESSED)) {
+  if (
+    nonCancelled.every(
+      (i) =>
+        i.returnStatus === RETURN_STATUS.REFUND_PROCESSED ||
+        i.status === RETURN_STATUS.REFUND_PROCESSED
+    )
+  ) {
     return RETURN_STATUS.REFUND_PROCESSED;
   }
   if (nonCancelled.some((i) => i.returnStatus === 'Picked Up')) return 'Picked Up';
   if (nonCancelled.some((i) => i.returnStatus === 'Pickup Initiated')) return 'Pickup Initiated';
-  if (nonCancelled.some((i) => i.returnStatus === 'Return Approved' || i.returnRequest?.status === 'Approved')) {
+  if (
+    nonCancelled.some(
+      (i) => i.returnStatus === 'Return Approved' || i.returnRequest?.status === 'Approved'
+    )
+  ) {
     return 'Return Approved';
   }
-  if (nonCancelled.every((i) => i.status === ORDER_STATUS.DELIVERED || i.returnStatus === 'Refund Processed')) {
+  if (
+    nonCancelled.every(
+      (i) => i.status === ORDER_STATUS.DELIVERED || i.returnStatus === 'Refund Processed'
+    )
+  ) {
     return ORDER_STATUS.DELIVERED;
   }
-  if (nonCancelled.some((i) => i.status === ORDER_STATUS.OUT_FOR_DELIVERY)) return ORDER_STATUS.OUT_FOR_DELIVERY;
+  if (nonCancelled.some((i) => i.status === ORDER_STATUS.OUT_FOR_DELIVERY))
+    return ORDER_STATUS.OUT_FOR_DELIVERY;
   if (nonCancelled.some((i) => i.status === ORDER_STATUS.SHIPPED)) return ORDER_STATUS.SHIPPED;
 
   return ORDER_STATUS.PENDING;
@@ -62,22 +77,29 @@ async function modifyVariantStock(productId, itemColor, itemSize, itemFabric, qt
     return;
   }
 
-  const c = (itemColor || '').trim(), s = (itemSize || '').trim(), f = (itemFabric || '').trim();
+  const c = (itemColor || '').trim(),
+    s = (itemSize || '').trim(),
+    f = (itemFabric || '').trim();
   let updated = false;
 
   if (product.variantRows?.length > 0) {
-    const match = product.variantRows.find(v => (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f);
+    const match = product.variantRows.find(
+      (v) =>
+        (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f
+    );
     if (match) {
-      if (qtyChange < 0 && match.stock < Math.abs(qtyChange)) throw new AppError(`Insufficient stock for product "${product.name}".`, 400);
+      if (qtyChange < 0 && match.stock < Math.abs(qtyChange))
+        throw new AppError(`Insufficient stock for product "${product.name}".`, 400);
       match.stock += qtyChange;
       updated = true;
     }
   } else if (product.colorVariants?.length > 0) {
     for (const group of product.colorVariants) {
       if ((group.color || '').trim() === c && (group.fabric || '').trim() === f) {
-        const sz = group.sizes.find(se => (se.size || '').trim() === s);
+        const sz = group.sizes.find((se) => (se.size || '').trim() === s);
         if (sz) {
-          if (qtyChange < 0 && sz.stock < Math.abs(qtyChange)) throw new AppError(`Insufficient stock for product "${product.name}".`, 400);
+          if (qtyChange < 0 && sz.stock < Math.abs(qtyChange))
+            throw new AppError(`Insufficient stock for product "${product.name}".`, 400);
           sz.stock += qtyChange;
           updated = true;
           break;
@@ -86,7 +108,6 @@ async function modifyVariantStock(productId, itemColor, itemSize, itemFabric, qt
     }
   }
 
-  
   await product.save();
 }
 
@@ -98,18 +119,26 @@ export async function restoreProductVariantStock(productId, color, size, fabric,
   return modifyVariantStock(productId, color, size, fabric, quantity);
 }
 
-/** 
+/**
  * Get available variant stock helper
  */
 function getVariantStock(product, item) {
   if (!product) return 0;
-  const c = (item.color || '').trim(), s = (item.size || '').trim(), f = (item.fabric || '').trim();
+  const c = (item.color || '').trim(),
+    s = (item.size || '').trim(),
+    f = (item.fabric || '').trim();
   if (product.variantRows?.length > 0) {
-    const match = product.variantRows.find(v => (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f);
+    const match = product.variantRows.find(
+      (v) =>
+        (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f
+    );
     if (match) return match.stock;
   }
   if (product.variantStocks?.length > 0) {
-    const match = product.variantStocks.find(v => (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f);
+    const match = product.variantStocks.find(
+      (v) =>
+        (v.color || '').trim() === c && (v.size || '').trim() === s && (v.fabric || '').trim() === f
+    );
     if (match) return match.stock;
   }
   return typeof product.stock === 'number' ? product.stock : 0;
@@ -120,45 +149,69 @@ function getVariantStock(product, item) {
  */
 export const createOrder = async (userId, addressId, paymentMethod = 'Cash on Delivery') => {
   const address = await Address.findOne({ _id: addressId, userId });
-  if (!address) throw new AppError('Selected delivery address was not found or does not belong to you.', 400);
+  if (!address)
+    throw new AppError('Selected delivery address was not found or does not belong to you.', 400);
 
-  const cart = await Cart.findOne({ user: userId }).populate({ path: 'items.product', populate: { path: 'category' } });
-  if (!cart?.items?.length) throw new AppError('Your cart is empty. Please add items before checkout.', 400);
+  const cart = await Cart.findOne({ user: userId }).populate({
+    path: 'items.product',
+    populate: { path: 'category' },
+  });
+  if (!cart?.items?.length)
+    throw new AppError('Your cart is empty. Please add items before checkout.', 400);
 
   const selectedCartItems = cart.items.filter((i) => i.isSelected !== false);
   if (!selectedCartItems || selectedCartItems.length === 0) {
     throw new AppError('Please select at least one item to proceed to checkout.', 400);
   }
 
-  let subtotal = 0, productDiscount = 0;
+  let subtotal = 0,
+    productDiscount = 0;
 
   const orderItems = selectedCartItems.map((item) => {
     const p = item.product;
-    if (!p || p.isDeleted || !p.isListed || !p.category || p.category.isDeleted || !p.category.isListed) {
+    if (
+      !p ||
+      p.isDeleted ||
+      !p.isListed ||
+      !p.category ||
+      p.category.isDeleted ||
+      !p.category.isListed
+    ) {
       throw new AppError(`Product "${p ? p.name : 'Unknown'}" is currently unavailable.`, 400);
     }
 
     const avail = getVariantStock(p, item);
     if (avail <= 0) throw new AppError(`Product "${p.name}" is out of stock.`, 400);
-    if (item.quantity > avail) throw new AppError(`Only ${avail} item(s) available for "${p.name}".`, 400);
+    if (item.quantity > avail)
+      throw new AppError(`Only ${avail} item(s) available for "${p.name}".`, 400);
 
     const variantPricing = variantService.getVariantPricing(p, item.color, item.size, item.fabric);
     const itemBasePrice = variantPricing.price || p.price || 0;
     const originalPrice = itemBasePrice;
-    let vOfferPrice = (variantPricing.offerPrice > 0 && variantPricing.offerPrice < itemBasePrice) ? variantPricing.offerPrice : itemBasePrice;
+    let vOfferPrice =
+      variantPricing.offerPrice > 0 && variantPricing.offerPrice < itemBasePrice
+        ? variantPricing.offerPrice
+        : itemBasePrice;
 
     const pOfferPercent = p.productOffer || 0;
-    const cOfferPercent = (p.category && typeof p.category === 'object' && !p.category.isDeleted && p.category.isListed) ? (p.category.categoryOffer || 0) : 0;
+    const cOfferPercent =
+      p.category && typeof p.category === 'object' && !p.category.isDeleted && p.category.isListed
+        ? p.category.categoryOffer || 0
+        : 0;
     const bestOfferPercent = Math.max(pOfferPercent, cOfferPercent);
 
     let productOfferDiscount = 0;
     let categoryOfferDiscount = 0;
     if (pOfferPercent > 0) productOfferDiscount = Math.round((itemBasePrice * pOfferPercent) / 100);
-    if (cOfferPercent > 0) categoryOfferDiscount = Math.round((itemBasePrice * cOfferPercent) / 100);
+    if (cOfferPercent > 0)
+      categoryOfferDiscount = Math.round((itemBasePrice * cOfferPercent) / 100);
 
     let offerPrice = vOfferPrice;
     if (bestOfferPercent > 0) {
-      const pctOfferPrice = Math.max(0, Math.round(itemBasePrice - (itemBasePrice * bestOfferPercent) / 100));
+      const pctOfferPrice = Math.max(
+        0,
+        Math.round(itemBasePrice - (itemBasePrice * bestOfferPercent) / 100)
+      );
       offerPrice = Math.min(vOfferPrice, pctOfferPrice);
     }
     const appliedOfferDiscount = Math.max(0, itemBasePrice - offerPrice);
@@ -168,13 +221,24 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
     if (itemBasePrice > offerPrice) productDiscount += (itemBasePrice - offerPrice) * item.quantity;
 
     return {
-      product: p._id, productName: p.name, productImage: p.images?.[0]?.url || '',
-      color: item.color || '', size: item.size || '', fabric: item.fabric || '',
-      quantity: item.quantity, price: itemBasePrice, originalPrice, variantPrice: itemBasePrice,
-      productOfferDiscount, categoryOfferDiscount, appliedOfferDiscount,
-      offerPrice, itemTotal, status: ORDER_STATUS.PENDING,
+      product: p._id,
+      productName: p.name,
+      productImage: p.images?.[0]?.url || '',
+      color: item.color || '',
+      size: item.size || '',
+      fabric: item.fabric || '',
+      quantity: item.quantity,
+      price: itemBasePrice,
+      originalPrice,
+      variantPrice: itemBasePrice,
+      productOfferDiscount,
+      categoryOfferDiscount,
+      appliedOfferDiscount,
+      offerPrice,
+      itemTotal,
+      status: ORDER_STATUS.PENDING,
       cancelRequest: { requested: false, reason: '', status: REQUEST_STATUS.NONE },
-      returnRequest: { requested: false, reason: '', status: REQUEST_STATUS.NONE }
+      returnRequest: { requested: false, reason: '', status: REQUEST_STATUS.NONE },
     };
   });
 
@@ -187,7 +251,11 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
   if (couponCode) {
     const coupon = await Coupon.findOne({ code: couponCode, isListed: true, isDeleted: false });
     const hasUsed = coupon?.usedBy?.some((id) => id.toString() === userId.toString());
-    const limitReached = coupon && coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit;
+    const limitReached =
+      coupon &&
+      coupon.usageLimit !== null &&
+      coupon.usageLimit !== undefined &&
+      coupon.usedCount >= coupon.usageLimit;
     if (coupon && baseEffectiveSubtotal >= coupon.minPurchase && !hasUsed && !limitReached) {
       let disc = 0;
       if (coupon.discountType === 'percentage') {
@@ -237,17 +305,36 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
   estimatedDeliveryDate.setDate(estimatedDeliveryDate.getDate() + 7);
 
   const orderData = {
-    orderId, user: userId, items: orderItems,
+    orderId,
+    user: userId,
+    items: orderItems,
     shippingAddress: {
-      fullName: address.fullName, phone: address.phone, alternatePhone: address.alternatePhone || '',
-      house: address.house, street: address.street, landmark: address.landmark || '',
-      city: address.city, district: address.district, state: address.state,
-      country: address.country || 'India', pincode: address.pincode, addressType: address.addressType || 'Home'
+      fullName: address.fullName,
+      phone: address.phone,
+      alternatePhone: address.alternatePhone || '',
+      house: address.house,
+      street: address.street,
+      landmark: address.landmark || '',
+      city: address.city,
+      district: address.district,
+      state: address.state,
+      country: address.country || 'India',
+      pincode: address.pincode,
+      addressType: address.addressType || 'Home',
     },
-    subtotal, discount: productDiscount, couponCode, couponDiscount, tax, taxRate, shippingFee, totalAmount,
-    paymentMethod: selectedPaymentMethod, paymentStatus: initialPaymentStatus, orderStatus: ORDER_STATUS.PENDING,
+    subtotal,
+    discount: productDiscount,
+    couponCode,
+    couponDiscount,
+    tax,
+    taxRate,
+    shippingFee,
+    totalAmount,
+    paymentMethod: selectedPaymentMethod,
+    paymentStatus: initialPaymentStatus,
+    orderStatus: ORDER_STATUS.PENDING,
     paymentFailedAt: initialPaymentStatus === 'Failed' ? new Date() : null,
-    estimatedDeliveryDate
+    estimatedDeliveryDate,
   };
 
   // If Online Payment, create PendingOrder without creating final Order doc or deducting stock
@@ -265,13 +352,19 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
       order: pendingOrder,
       isRazorpay: true,
       razorpayOrder,
-      keyId: razorpayService.getKeyId()
+      keyId: razorpayService.getKeyId(),
     };
   }
 
   // Deduct stock and clear cart ONLY for completed immediate placement (COD & Wallet)
   for (const item of selectedCartItems) {
-    await deductProductVariantStock(item.product._id, item.color, item.size, item.fabric, item.quantity);
+    await deductProductVariantStock(
+      item.product._id,
+      item.color,
+      item.size,
+      item.fabric,
+      item.quantity
+    );
   }
 
   const order = await Order.create(orderData);
@@ -292,22 +385,25 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
 /**
  * Server-side verification of Razorpay payment
  */
-export const verifyOnlinePayment = async (userId, { razorpay_order_id, razorpay_payment_id, razorpay_signature }) => {
+export const verifyOnlinePayment = async (
+  userId,
+  { razorpay_order_id, razorpay_payment_id, razorpay_signature }
+) => {
   const isVerified = razorpayService.verifyPaymentSignature({
     razorpay_order_id,
     razorpay_payment_id,
-    razorpay_signature
+    razorpay_signature,
   });
 
   let pendingOrder = await PendingOrder.findOne({
     $or: [{ razorpayOrderId: razorpay_order_id }, { orderId: razorpay_order_id }],
-    user: userId
+    user: userId,
   });
 
   if (!pendingOrder) {
     const existingOrder = await Order.findOne({
       $or: [{ razorpayOrderId: razorpay_order_id }, { orderId: razorpay_order_id }],
-      user: userId
+      user: userId,
     });
     if (existingOrder) {
       return { success: true, order: existingOrder };
@@ -322,13 +418,22 @@ export const verifyOnlinePayment = async (userId, { razorpay_order_id, razorpay_
       if (!p) throw new AppError(`Product "${item.productName}" not found.`, 400);
       const avail = getVariantStock(p, item);
       if (avail < item.quantity) {
-        throw new AppError(`Insufficient stock for product "${item.productName}". Only ${avail} available.`, 400);
+        throw new AppError(
+          `Insufficient stock for product "${item.productName}". Only ${avail} available.`,
+          400
+        );
       }
     }
 
     // Deduct stock now that payment is confirmed
     for (const item of pendingOrder.items) {
-      await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
+      await deductProductVariantStock(
+        item.product,
+        item.color,
+        item.size,
+        item.fabric,
+        item.quantity
+      );
     }
 
     const orderData = pendingOrder.toObject();
@@ -374,7 +479,9 @@ export const isRetryEligible = (order) => {
   if (!order) return false;
   if (order.paymentStatus === 'Paid') return false;
 
-  const isFailedState = order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+  const isFailedState =
+    order.paymentStatus === 'Failed' ||
+    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
   if (!isFailedState) return false;
 
   const failureTime = order.paymentFailedAt || order.createdAt;
@@ -388,23 +495,41 @@ export const isRetryEligible = (order) => {
 /**
  * Process order retry with selected payment method and address for existing order
  */
-export const processOrderRetry = async (userId, orderIdentifier, addressId, paymentMethod = 'Cash on Delivery') => {
+export const processOrderRetry = async (
+  userId,
+  orderIdentifier,
+  addressId,
+  paymentMethod = 'Cash on Delivery'
+) => {
   const order = await getOrderById(orderIdentifier, userId);
   if (!order) throw new AppError('Order not found.', 404);
-  if (order.paymentStatus === 'Paid') throw new AppError('This order has already been paid for.', 400);
+  if (order.paymentStatus === 'Paid')
+    throw new AppError('This order has already been paid for.', 400);
 
   if (!isRetryEligible(order)) {
-    throw new AppError('The 5-minute window for Retrying Payment has expired. Please place a new order.', 400);
+    throw new AppError(
+      'The 5-minute window for Retrying Payment has expired. Please place a new order.',
+      400
+    );
   }
 
   const address = await Address.findOne({ _id: addressId, userId });
-  if (!address) throw new AppError('Selected delivery address was not found or does not belong to you.', 400);
+  if (!address)
+    throw new AppError('Selected delivery address was not found or does not belong to you.', 400);
 
   const updatedAddress = {
-    fullName: address.fullName, phone: address.phone, alternatePhone: address.alternatePhone || '',
-    house: address.house, street: address.street, landmark: address.landmark || '',
-    city: address.city, district: address.district, state: address.state,
-    country: address.country || 'India', pincode: address.pincode, addressType: address.addressType || 'Home'
+    fullName: address.fullName,
+    phone: address.phone,
+    alternatePhone: address.alternatePhone || '',
+    house: address.house,
+    street: address.street,
+    landmark: address.landmark || '',
+    city: address.city,
+    district: address.district,
+    state: address.state,
+    country: address.country || 'India',
+    pincode: address.pincode,
+    addressType: address.addressType || 'Home',
   };
 
   let selectedPaymentMethod = 'Cash on Delivery';
@@ -421,7 +546,13 @@ export const processOrderRetry = async (userId, orderIdentifier, addressId, paym
     );
 
     for (const item of order.items) {
-      await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
+      await deductProductVariantStock(
+        item.product,
+        item.color,
+        item.size,
+        item.fabric,
+        item.quantity
+      );
     }
 
     const orderData = order.toObject ? order.toObject() : { ...order };
@@ -452,7 +583,13 @@ export const processOrderRetry = async (userId, orderIdentifier, addressId, paym
 
   if (selectedPaymentMethod === 'Cash on Delivery') {
     for (const item of order.items) {
-      await deductProductVariantStock(item.product, item.color, item.size, item.fabric, item.quantity);
+      await deductProductVariantStock(
+        item.product,
+        item.color,
+        item.size,
+        item.fabric,
+        item.quantity
+      );
     }
 
     const orderData = order.toObject ? order.toObject() : { ...order };
@@ -482,7 +619,10 @@ export const processOrderRetry = async (userId, orderIdentifier, addressId, paym
   }
 
   if (selectedPaymentMethod === 'Online Payment') {
-    const razorpayOrder = await razorpayService.createRazorpayOrder(order.totalAmount, order.orderId);
+    const razorpayOrder = await razorpayService.createRazorpayOrder(
+      order.totalAmount,
+      order.orderId
+    );
     order.razorpayOrderId = razorpayOrder.id;
     order.paymentMethod = 'Online Payment';
     order.shippingAddress = updatedAddress;
@@ -491,7 +631,7 @@ export const processOrderRetry = async (userId, orderIdentifier, addressId, paym
       order,
       isRazorpay: true,
       razorpayOrder,
-      keyId: razorpayService.getKeyId()
+      keyId: razorpayService.getKeyId(),
     };
   }
 
@@ -510,7 +650,10 @@ export const retryRazorpayPayment = async (userId, orderIdentifier) => {
   }
 
   if (!isRetryEligible(order)) {
-    throw new AppError('The 5-minute window for Retrying Payment has expired. Please place a new order.', 400);
+    throw new AppError(
+      'The 5-minute window for Retrying Payment has expired. Please place a new order.',
+      400
+    );
   }
 
   const razorpayOrder = await razorpayService.createRazorpayOrder(order.totalAmount, order.orderId);
@@ -521,20 +664,28 @@ export const retryRazorpayPayment = async (userId, orderIdentifier) => {
   return {
     order,
     razorpayOrder,
-    keyId: razorpayService.getKeyId()
+    keyId: razorpayService.getKeyId(),
   };
 };
 
 /**
  * Get user orders
  */
-export const getUserOrders = async (userId, searchQuery = '', sort = 'newest', page = 1, limit = 5) => {
+export const getUserOrders = async (
+  userId,
+  searchQuery = '',
+  sort = 'newest',
+  page = 1,
+  limit = 5
+) => {
   const query = { user: userId };
   if (searchQuery?.trim()) query.orderId = { $regex: searchQuery.trim(), $options: 'i' };
 
   const SORT_MAP = {
-    newest: { createdAt: -1 }, oldest: { createdAt: 1 },
-    amount_asc: { totalAmount: 1 }, amount_desc: { totalAmount: -1 }
+    newest: { createdAt: -1 },
+    oldest: { createdAt: 1 },
+    amount_asc: { totalAmount: 1 },
+    amount_desc: { totalAmount: -1 },
   };
 
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -545,7 +696,7 @@ export const getUserOrders = async (userId, searchQuery = '', sort = 'newest', p
 
   let [orders, pendingOrders] = await Promise.all([
     Order.find(query).sort(SORT_MAP[sort] || SORT_MAP.newest),
-    PendingOrder.find(pendingQuery).sort(SORT_MAP[sort] || SORT_MAP.newest)
+    PendingOrder.find(pendingQuery).sort(SORT_MAP[sort] || SORT_MAP.newest),
   ]);
 
   // Combine and deduplicate orders by orderId (preferring final Order doc over PendingOrder)
@@ -575,7 +726,7 @@ export const getUserOrders = async (userId, searchQuery = '', sort = 'newest', p
     currentPage: pageNum,
     totalPages,
     totalCount,
-    limit: limitNum
+    limit: limitNum,
   };
 };
 
@@ -584,7 +735,8 @@ export const getUserOrders = async (userId, searchQuery = '', sort = 'newest', p
  */
 export const getOrderById = async (identifier, userId) => {
   const query = { user: userId };
-  if (mongoose.Types.ObjectId.isValid(identifier)) query.$or = [{ _id: identifier }, { orderId: identifier }];
+  if (mongoose.Types.ObjectId.isValid(identifier))
+    query.$or = [{ _id: identifier }, { orderId: identifier }];
   else query.orderId = identifier;
 
   let order = await Order.findOne(query);
@@ -603,22 +755,34 @@ function setRequest(item, field, reasonOption, customReason) {
     requested: true,
     reason: reasonOption === 'Other' ? customReason : reasonOption,
     status: REQUEST_STATUS.PENDING,
-    requestedAt: new Date()
+    requestedAt: new Date(),
   };
 }
 
 /**
  * Cancellation requests
  */
-export const cancelOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '', reqQty = null) => {
+export const cancelOrderItem = async (
+  identifier,
+  itemId,
+  userId,
+  reasonOption,
+  customReason = '',
+  reqQty = null
+) => {
   const order = await getOrderById(identifier, userId);
-  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+  if (
+    order.paymentStatus === 'Failed' ||
+    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')
+  ) {
     throw new AppError('Cancellation is not available for failed-payment orders.', 400);
   }
   const item = order.items.id(itemId);
   if (!item) throw new AppError('Item not found in this order.', 404);
-  if (item.status !== ORDER_STATUS.PENDING) throw new AppError(`Item cannot be cancelled because it is currently "${item.status}".`, 400);
-  if (item.cancelRequest?.requested) throw new AppError('A cancellation request has already been submitted for this item.', 400);
+  if (item.status !== ORDER_STATUS.PENDING)
+    throw new AppError(`Item cannot be cancelled because it is currently "${item.status}".`, 400);
+  if (item.cancelRequest?.requested)
+    throw new AppError('A cancellation request has already been submitted for this item.', 400);
 
   let qtyToCancel = item.quantity;
   if (reqQty !== null && reqQty !== undefined && String(reqQty).trim() !== '') {
@@ -627,7 +791,10 @@ export const cancelOrderItem = async (identifier, itemId, userId, reasonOption, 
       throw new AppError('Cancellation quantity must be at least 1.', 400);
     }
     if (parsedQty > item.quantity) {
-      throw new AppError(`Cancellation quantity cannot exceed remaining cancellable quantity (${item.quantity}).`, 400);
+      throw new AppError(
+        `Cancellation quantity cannot exceed remaining cancellable quantity (${item.quantity}).`,
+        400
+      );
     }
     qtyToCancel = parsedQty;
   }
@@ -658,7 +825,10 @@ export const cancelOrderItem = async (identifier, itemId, userId, reasonOption, 
 
 export const cancelOrder = async (identifier, userId, reasonOption, customReason = '') => {
   const order = await getOrderById(identifier, userId);
-  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+  if (
+    order.paymentStatus === 'Failed' ||
+    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')
+  ) {
     throw new AppError('Cancellation is not available for failed-payment orders.', 400);
   }
   const activeItems = order.items.filter((i) => i.status !== ORDER_STATUS.CANCELLED);
@@ -669,7 +839,8 @@ export const cancelOrder = async (identifier, userId, reasonOption, customReason
   }
 
   activeItems.forEach((item) => {
-    if (!item.cancelRequest?.requested) setRequest(item, 'cancelRequest', reasonOption, customReason);
+    if (!item.cancelRequest?.requested)
+      setRequest(item, 'cancelRequest', reasonOption, customReason);
   });
   await order.save();
   return order;
@@ -678,15 +849,27 @@ export const cancelOrder = async (identifier, userId, reasonOption, customReason
 /**
  * Return requests
  */
-export const returnOrderItem = async (identifier, itemId, userId, reasonOption, customReason = '', reqQty = null) => {
+export const returnOrderItem = async (
+  identifier,
+  itemId,
+  userId,
+  reasonOption,
+  customReason = '',
+  reqQty = null
+) => {
   const order = await getOrderById(identifier, userId);
-  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+  if (
+    order.paymentStatus === 'Failed' ||
+    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')
+  ) {
     throw new AppError('Return requests are not available for failed-payment orders.', 400);
   }
   const item = order.items.id(itemId);
   if (!item) throw new AppError('Item not found in this order.', 404);
-  if (item.status !== ORDER_STATUS.DELIVERED) throw new AppError('Return requests are allowed only for delivered items.', 400);
-  if (item.returnRequest?.requested) throw new AppError('A return request has already been submitted for this item.', 400);
+  if (item.status !== ORDER_STATUS.DELIVERED)
+    throw new AppError('Return requests are allowed only for delivered items.', 400);
+  if (item.returnRequest?.requested)
+    throw new AppError('A return request has already been submitted for this item.', 400);
 
   let qtyToReturn = item.quantity;
   if (reqQty !== null && reqQty !== undefined && String(reqQty).trim() !== '') {
@@ -695,7 +878,10 @@ export const returnOrderItem = async (identifier, itemId, userId, reasonOption, 
       throw new AppError('Return quantity must be at least 1.', 400);
     }
     if (parsedQty > item.quantity) {
-      throw new AppError(`Return quantity cannot exceed remaining returnable quantity (${item.quantity}).`, 400);
+      throw new AppError(
+        `Return quantity cannot exceed remaining returnable quantity (${item.quantity}).`,
+        400
+      );
     }
     qtyToReturn = parsedQty;
   }
@@ -726,18 +912,25 @@ export const returnOrderItem = async (identifier, itemId, userId, reasonOption, 
 
 export const returnOrder = async (identifier, userId, reasonOption, customReason = '') => {
   const order = await getOrderById(identifier, userId);
-  if (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) {
+  if (
+    order.paymentStatus === 'Failed' ||
+    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')
+  ) {
     throw new AppError('Return requests are not available for failed-payment orders.', 400);
   }
-  const activeItems = order.items.filter((i) => i.status !== ORDER_STATUS.CANCELLED && i.status !== ORDER_STATUS.REFUND_PROCESSED);
+  const activeItems = order.items.filter(
+    (i) => i.status !== ORDER_STATUS.CANCELLED && i.status !== ORDER_STATUS.REFUND_PROCESSED
+  );
 
-  if (!activeItems.length) throw new AppError('No eligible items found in this order to return.', 400);
+  if (!activeItems.length)
+    throw new AppError('No eligible items found in this order to return.', 400);
   if (activeItems.some((i) => i.status !== ORDER_STATUS.DELIVERED)) {
     throw new AppError('Some products in this order cannot be returned.', 400);
   }
 
   activeItems.forEach((item) => {
-    if (!item.returnRequest?.requested) setRequest(item, 'returnRequest', reasonOption, customReason);
+    if (!item.returnRequest?.requested)
+      setRequest(item, 'returnRequest', reasonOption, customReason);
   });
   await order.save();
   return order;
@@ -755,13 +948,28 @@ export const generateInvoicePdf = (order, stream) => {
   const contentWidth = rightMargin - leftMargin;
 
   // Header & Livora Branding
-  doc.fontSize(22).font('Helvetica-Bold').fillColor('#4F46E5').text('LIVORA', leftMargin, 35)
-     .fontSize(9).font('Helvetica').fillColor('#6B7280').text('Bridal & Premium Fashion Couture', leftMargin, 62)
-     .fontSize(16).font('Helvetica-Bold').fillColor('#111827').text('TAX INVOICE', 350, 35, { width: 205, align: 'right' })
-     .fontSize(9).font('Helvetica').fillColor('#6B7280')
-     .text(`Invoice ID: ${order.orderId}`, 350, 58, { width: 205, align: 'right' })
-     .text(`Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`, 350, 72, { width: 205, align: 'right' });
-  
+  doc
+    .fontSize(22)
+    .font('Helvetica-Bold')
+    .fillColor('#4F46E5')
+    .text('LIVORA', leftMargin, 35)
+    .fontSize(9)
+    .font('Helvetica')
+    .fillColor('#6B7280')
+    .text('Bridal & Premium Fashion Couture', leftMargin, 62)
+    .fontSize(16)
+    .font('Helvetica-Bold')
+    .fillColor('#111827')
+    .text('TAX INVOICE', 350, 35, { width: 205, align: 'right' })
+    .fontSize(9)
+    .font('Helvetica')
+    .fillColor('#6B7280')
+    .text(`Invoice ID: ${order.orderId}`, 350, 58, { width: 205, align: 'right' })
+    .text(`Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`, 350, 72, {
+      width: 205,
+      align: 'right',
+    });
+
   doc.moveTo(leftMargin, 92).lineTo(rightMargin, 92).strokeColor('#E5E7EB').lineWidth(1).stroke();
 
   // Billed & Shipped Address vs Order Info Section
@@ -771,19 +979,25 @@ export const generateInvoicePdf = (order, stream) => {
     [a.house, a.street].filter(Boolean).join(', '),
     a.landmark ? `Landmark: ${a.landmark}` : '',
     [a.city, a.district, a.state].filter(Boolean).join(', ') + (a.pincode ? ` - ${a.pincode}` : ''),
-    `Phone: ${a.phone || ''}`
-  ].filter(Boolean).join('\n');
+    `Phone: ${a.phone || ''}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   let orderInfoText = [
     `Payment Method: ${order.paymentMethod || 'Online'}`,
     `Payment Status: ${order.paymentStatus || 'Pending'}`,
-    `Order Status: ${order.orderStatus || 'Pending'}`
+    `Order Status: ${order.orderStatus || 'Pending'}`,
   ];
   if (order.estimatedDeliveryDate) {
-    orderInfoText.push(`Est. Delivery: ${new Date(order.estimatedDeliveryDate).toLocaleDateString('en-IN')}`);
+    orderInfoText.push(
+      `Est. Delivery: ${new Date(order.estimatedDeliveryDate).toLocaleDateString('en-IN')}`
+    );
   }
   if (order.deliveredAt) {
-    orderInfoText.push(`Delivered Date: ${new Date(order.deliveredAt).toLocaleDateString('en-IN')}`);
+    orderInfoText.push(
+      `Delivered Date: ${new Date(order.deliveredAt).toLocaleDateString('en-IN')}`
+    );
   }
   const orderInfoStr = orderInfoText.join('\n');
 
@@ -792,13 +1006,19 @@ export const generateInvoicePdf = (order, stream) => {
   const sectionHeight = Math.max(addrHeight, infoHeight);
 
   const sectionTop = 105;
-  doc.fontSize(10).font('Helvetica-Bold').fillColor('#111827')
-     .text('Billed & Shipped To:', leftMargin, sectionTop)
-     .text('Order Info:', 310, sectionTop);
+  doc
+    .fontSize(10)
+    .font('Helvetica-Bold')
+    .fillColor('#111827')
+    .text('Billed & Shipped To:', leftMargin, sectionTop)
+    .text('Order Info:', 310, sectionTop);
 
-  doc.fontSize(9).font('Helvetica').fillColor('#374151')
-     .text(addressText, leftMargin, sectionTop + 16, { width: 240 })
-     .text(orderInfoStr, 310, sectionTop + 16, { width: 245 });
+  doc
+    .fontSize(9)
+    .font('Helvetica')
+    .fillColor('#374151')
+    .text(addressText, leftMargin, sectionTop + 16, { width: 240 })
+    .text(orderInfoStr, 310, sectionTop + 16, { width: 245 });
 
   let y = sectionTop + 20 + sectionHeight + 15;
   doc.moveTo(leftMargin, y).lineTo(rightMargin, y).strokeColor('#E5E7EB').lineWidth(1).stroke();
@@ -806,14 +1026,22 @@ export const generateInvoicePdf = (order, stream) => {
 
   // Table Header Function
   function drawTableHeader(tableY) {
-    doc.fontSize(9.5).font('Helvetica-Bold').fillColor('#111827')
-       .text('Item Description', leftMargin, tableY, { width: 155 })
-       .text('Variant', 200, tableY, { width: 75 })
-       .text('Qty', 280, tableY, { width: 45, align: 'right' })
-       .text('Price', 330, tableY, { width: 60, align: 'right' })
-       .text('Total', 395, tableY, { width: 65, align: 'right' })
-       .text('Order Status', 465, tableY, { width: 90, align: 'left' });
-    doc.moveTo(leftMargin, tableY + 14).lineTo(rightMargin, tableY + 14).strokeColor('#9CA3AF').lineWidth(1).stroke();
+    doc
+      .fontSize(9.5)
+      .font('Helvetica-Bold')
+      .fillColor('#111827')
+      .text('Item Description', leftMargin, tableY, { width: 155 })
+      .text('Variant', 200, tableY, { width: 75 })
+      .text('Qty', 280, tableY, { width: 45, align: 'right' })
+      .text('Price', 330, tableY, { width: 60, align: 'right' })
+      .text('Total', 395, tableY, { width: 65, align: 'right' })
+      .text('Order Status', 465, tableY, { width: 90, align: 'left' });
+    doc
+      .moveTo(leftMargin, tableY + 14)
+      .lineTo(rightMargin, tableY + 14)
+      .strokeColor('#9CA3AF')
+      .lineWidth(1)
+      .stroke();
     return tableY + 22;
   }
 
@@ -822,8 +1050,9 @@ export const generateInvoicePdf = (order, stream) => {
   // Render Table Items
   order.items.forEach((item) => {
     const variantStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / ') || '-';
-    
-    let qtyDisplay = (item.quantity !== undefined && item.quantity !== null) ? item.quantity.toString() : '1';
+
+    let qtyDisplay =
+      item.quantity !== undefined && item.quantity !== null ? item.quantity.toString() : '1';
     if (item.originalQty && item.originalQty > item.quantity) {
       const diff = item.originalQty - item.quantity;
       if (item.status === 'Cancelled' || item.cancelledQty) {
@@ -837,9 +1066,18 @@ export const generateInvoicePdf = (order, stream) => {
       qtyDisplay = item.originalQty.toString();
     }
 
-    const isFailedPayment = order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
-    const activeReturnStatus = item.returnStatus && item.returnStatus !== 'None' ? item.returnStatus : (item.returnRequest && item.returnRequest.status === 'Approved' ? 'Return Approved' : null);
-    const itemStatus = isFailedPayment ? 'Payment Failed' : (activeReturnStatus || item.status || order.orderStatus || 'Pending');
+    const isFailedPayment =
+      order.paymentStatus === 'Failed' ||
+      (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+    const activeReturnStatus =
+      item.returnStatus && item.returnStatus !== 'None'
+        ? item.returnStatus
+        : item.returnRequest && item.returnRequest.status === 'Approved'
+          ? 'Return Approved'
+          : null;
+    const itemStatus = isFailedPayment
+      ? 'Payment Failed'
+      : activeReturnStatus || item.status || order.orderStatus || 'Pending';
 
     const hName = doc.heightOfString(item.productName || '', { width: 155 });
     const hVariant = doc.heightOfString(variantStr, { width: 75 });
@@ -852,13 +1090,16 @@ export const generateInvoicePdf = (order, stream) => {
       y = drawTableHeader(40);
     }
 
-    doc.fontSize(8.5).font('Helvetica').fillColor('#374151')
-       .text(item.productName || '', leftMargin, y, { width: 155 })
-       .text(variantStr, 200, y, { width: 75 })
-       .text(qtyDisplay, 280, y, { width: 45, align: 'right' })
-       .text(`INR ${item.offerPrice.toLocaleString('en-IN')}`, 330, y, { width: 60, align: 'right' })
-       .text(`INR ${item.itemTotal.toLocaleString('en-IN')}`, 395, y, { width: 65, align: 'right' })
-       .text(itemStatus, 465, y, { width: 90, align: 'left' });
+    doc
+      .fontSize(8.5)
+      .font('Helvetica')
+      .fillColor('#374151')
+      .text(item.productName || '', leftMargin, y, { width: 155 })
+      .text(variantStr, 200, y, { width: 75 })
+      .text(qtyDisplay, 280, y, { width: 45, align: 'right' })
+      .text(`INR ${item.offerPrice.toLocaleString('en-IN')}`, 330, y, { width: 60, align: 'right' })
+      .text(`INR ${item.itemTotal.toLocaleString('en-IN')}`, 395, y, { width: 65, align: 'right' })
+      .text(itemStatus, 465, y, { width: 90, align: 'left' });
 
     y += rowHeight;
   });
@@ -876,48 +1117,89 @@ export const generateInvoicePdf = (order, stream) => {
   const valX = 455;
   const summaryWidth = 100;
 
-  doc.fontSize(9.5).font('Helvetica').fillColor('#374151')
-     .text('Subtotal:', labelX, y, { width: 130, align: 'right' })
-     .text(`INR ${order.subtotal.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+  doc
+    .fontSize(9.5)
+    .font('Helvetica')
+    .fillColor('#374151')
+    .text('Subtotal:', labelX, y, { width: 130, align: 'right' })
+    .text(`INR ${order.subtotal.toLocaleString('en-IN')}`, valX, y, {
+      width: summaryWidth,
+      align: 'right',
+    });
   y += 16;
 
   if (order.discount > 0) {
-    doc.text('Offer Discount:', labelX, y, { width: 130, align: 'right' })
-       .text(`- INR ${order.discount.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+    doc
+      .text('Offer Discount:', labelX, y, { width: 130, align: 'right' })
+      .text(`- INR ${order.discount.toLocaleString('en-IN')}`, valX, y, {
+        width: summaryWidth,
+        align: 'right',
+      });
     y += 16;
   }
 
   if (order.couponDiscount > 0) {
-    doc.text(`Coupon (${order.couponCode || 'Applied'}):`, labelX, y, { width: 130, align: 'right' })
-       .text(`- INR ${order.couponDiscount.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+    doc
+      .text(`Coupon (${order.couponCode || 'Applied'}):`, labelX, y, { width: 130, align: 'right' })
+      .text(`- INR ${order.couponDiscount.toLocaleString('en-IN')}`, valX, y, {
+        width: summaryWidth,
+        align: 'right',
+      });
     y += 16;
   }
 
   const taxVal = order.tax || 0;
-  doc.text(`Tax (${order.taxRate || 18}% GST):`, labelX, y, { width: 130, align: 'right' })
-     .text(`INR ${taxVal.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+  doc
+    .text(`Tax (${order.taxRate || 18}% GST):`, labelX, y, { width: 130, align: 'right' })
+    .text(`INR ${taxVal.toLocaleString('en-IN')}`, valX, y, {
+      width: summaryWidth,
+      align: 'right',
+    });
   y += 16;
 
-  doc.text('Shipping Fee:', labelX, y, { width: 130, align: 'right' })
-     .text(order.shippingFee > 0 ? `INR ${order.shippingFee}` : 'FREE', valX, y, { width: summaryWidth, align: 'right' });
+  doc
+    .text('Shipping Fee:', labelX, y, { width: 130, align: 'right' })
+    .text(order.shippingFee > 0 ? `INR ${order.shippingFee}` : 'FREE', valX, y, {
+      width: summaryWidth,
+      align: 'right',
+    });
   y += 18;
 
   doc.moveTo(labelX, y).lineTo(rightMargin, y).strokeColor('#111827').lineWidth(1).stroke();
   y += 8;
 
-  doc.fontSize(11).font('Helvetica-Bold').fillColor('#111827')
-     .text('Grand Total:', labelX, y, { width: 130, align: 'right' })
-     .text(`INR ${order.totalAmount.toLocaleString('en-IN')}`, valX, y, { width: summaryWidth, align: 'right' });
+  doc
+    .fontSize(11)
+    .font('Helvetica-Bold')
+    .fillColor('#111827')
+    .text('Grand Total:', labelX, y, { width: 130, align: 'right' })
+    .text(`INR ${order.totalAmount.toLocaleString('en-IN')}`, valX, y, {
+      width: summaryWidth,
+      align: 'right',
+    });
 
   // Optional Refund Banner
   if (order.refundedAmount && order.refundedAmount > 0) {
     y += 20;
-    doc.fontSize(9.5).font('Helvetica-Bold').fillColor('#047857')
-       .text(`Refunded to Wallet: INR ${order.refundedAmount.toLocaleString('en-IN')}`, labelX, y, { width: 235, align: 'right' });
+    doc
+      .fontSize(9.5)
+      .font('Helvetica-Bold')
+      .fillColor('#047857')
+      .text(`Refunded to Wallet: INR ${order.refundedAmount.toLocaleString('en-IN')}`, labelX, y, {
+        width: 235,
+        align: 'right',
+      });
   }
 
   // Footer
-  doc.fontSize(8.5).font('Helvetica').fillColor('#9CA3AF')
-     .text('Thank you for shopping with Livora. For support contact support@livora.com', leftMargin, 800, { width: contentWidth, align: 'center' });
-
+  doc
+    .fontSize(8.5)
+    .font('Helvetica')
+    .fillColor('#9CA3AF')
+    .text(
+      'Thank you for shopping with Livora. For support contact support@livora.com',
+      leftMargin,
+      800,
+      { width: contentWidth, align: 'center' }
+    );
 };

@@ -9,14 +9,14 @@ const validateCouponCodeText = (value) => {
   if (!/^[A-Za-z0-9_-]+$/.test(str)) {
     throw new Error('Coupon code contains invalid characters.');
   }
-  const alphanums = (str.match(/[A-Za-z0-9]/g) || []);
+  const alphanums = str.match(/[A-Za-z0-9]/g) || [];
   if (alphanums.length < 2) {
     throw new Error('Please enter a valid coupon code, not only symbols.');
   }
   if (/(.)\1{3,}/i.test(str)) {
     throw new Error('Please enter a valid coupon code, not repeated characters.');
   }
-  const uniqueSet = new Set(alphanums.map(c => c.toLowerCase()));
+  const uniqueSet = new Set(alphanums.map((c) => c.toLowerCase()));
   if (alphanums.length >= 4 && uniqueSet.size < 2) {
     throw new Error('Please enter a valid coupon code, not repeated characters.');
   }
@@ -32,7 +32,7 @@ export const applyCouponValidation = [
     .isLength({ min: 3, max: 30 })
     .withMessage('Coupon code must be between 3 and 30 characters.')
     .bail()
-    .custom(validateCouponCodeText)
+    .custom(validateCouponCodeText),
 ];
 
 export const addCouponValidation = [
@@ -50,7 +50,7 @@ export const addCouponValidation = [
       const cleanCode = value.trim().toUpperCase();
       const existing = await Coupon.findOne({
         code: { $regex: new RegExp('^' + escapeRegex(cleanCode) + '$', 'i') },
-        isDeleted: false
+        isDeleted: false,
       });
       if (existing) {
         throw new Error('Coupon code already exists.');
@@ -168,11 +168,11 @@ export const addCouponValidation = [
       if (!val) return true;
       const expiry = new Date(val);
       if (isNaN(expiry.getTime())) return true;
-      
+
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const expiryDay = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
-      
+
       if (expiryDay < today) {
         throw new Error('Expiry date cannot be in the past.');
       }
@@ -197,7 +197,7 @@ export const addCouponValidation = [
     .withMessage('Status is required.')
     .bail()
     .isIn(['active', 'inactive'])
-    .withMessage('Status must be either active or inactive.')
+    .withMessage('Status must be either active or inactive.'),
 ];
 
 export const editCouponValidation = [
@@ -217,7 +217,7 @@ export const editCouponValidation = [
       const existing = await Coupon.findOne({
         code: { $regex: new RegExp('^' + escapeRegex(cleanCode) + '$', 'i') },
         isDeleted: false,
-        _id: { $ne: couponId }
+        _id: { $ne: couponId },
       });
       if (existing) {
         throw new Error('Coupon code already exists.');
@@ -335,11 +335,11 @@ export const editCouponValidation = [
       if (!val) return true;
       const expiry = new Date(val);
       if (isNaN(expiry.getTime())) return true;
-      
+
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const expiryDay = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
-      
+
       if (expiryDay < today) {
         throw new Error('Expiry date cannot be in the past.');
       }
@@ -364,6 +364,5 @@ export const editCouponValidation = [
     .withMessage('Status is required.')
     .bail()
     .isIn(['active', 'inactive'])
-    .withMessage('Status must be either active or inactive.')
+    .withMessage('Status must be either active or inactive.'),
 ];
-

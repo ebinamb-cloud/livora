@@ -1,6 +1,11 @@
 import * as adminOrderService from '../../services/admin/adminOrderService.js';
 import catchAsync from '../../utils/catchAsync.js';
-import { ORDER_STATUS, ORDER_TRANSITIONS, RETURN_STATUS, RETURN_TRANSITIONS } from '../../constants/orderStatus.js';
+import {
+  ORDER_STATUS,
+  ORDER_TRANSITIONS,
+  RETURN_STATUS,
+  RETURN_TRANSITIONS,
+} from '../../constants/orderStatus.js';
 
 export const getOrders = catchAsync(async (req, res, next) => {
   const page = parseInt(req.query.page, 10) || 1;
@@ -13,7 +18,7 @@ export const getOrders = catchAsync(async (req, res, next) => {
     sort,
     status,
     page,
-    limit
+    limit,
   });
 
   const safeCurrentPage = Math.min(Math.max(1, page), Math.max(1, data.totalPages));
@@ -42,7 +47,7 @@ export const getOrders = catchAsync(async (req, res, next) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/orders'
+    path: '/admin/orders',
   });
 });
 
@@ -65,7 +70,7 @@ export const getOrderDetails = catchAsync(async (req, res, next) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/orders'
+    path: '/admin/orders',
   });
 });
 
@@ -84,7 +89,7 @@ export const updateOrderStatus = catchAsync(async (req, res, next) => {
       return res.json({
         success: true,
         message: 'Order status updated successfully.',
-        orderStatus: updatedOrder.orderStatus
+        orderStatus: updatedOrder.orderStatus,
       });
     }
 
@@ -94,7 +99,7 @@ export const updateOrderStatus = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to update order status.'
+        message: err.message || 'Failed to update order status.',
       });
     }
     req.session.error_msg = err.message || 'Failed to update order status.';
@@ -111,13 +116,17 @@ export const updateItemStatus = catchAsync(async (req, res, next) => {
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await adminOrderService.updateAdminItemStatus(orderId, itemId, orderStatus);
+    const updatedOrder = await adminOrderService.updateAdminItemStatus(
+      orderId,
+      itemId,
+      orderStatus
+    );
 
     if (isAjax) {
       return res.json({
         success: true,
         message: 'Status updated successfully.',
-        orderStatus: updatedOrder.orderStatus
+        orderStatus: updatedOrder.orderStatus,
       });
     }
 
@@ -127,7 +136,7 @@ export const updateItemStatus = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Unable to update product status.'
+        message: err.message || 'Unable to update product status.',
       });
     }
     req.session.error_msg = err.message || 'Unable to update product status.';
@@ -146,7 +155,11 @@ export const updateReturnStatus = catchAsync(async (req, res, next) => {
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await adminOrderService.updateAdminReturnStatus(orderId, itemId, returnStatus);
+    const updatedOrder = await adminOrderService.updateAdminReturnStatus(
+      orderId,
+      itemId,
+      returnStatus
+    );
     const message = 'Return status updated successfully.';
 
     if (isAjax) {
@@ -159,7 +172,7 @@ export const updateReturnStatus = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Unable to update return status.'
+        message: err.message || 'Unable to update return status.',
       });
     }
     req.session.error_msg = err.message || 'Unable to update return status.';
@@ -195,7 +208,7 @@ export const handleCancellationRequest = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to process cancellation request.'
+        message: err.message || 'Failed to process cancellation request.',
       });
     }
     req.session.error_msg = err.message || 'Failed to process cancellation request.';
@@ -231,7 +244,7 @@ export const handleReturnRequest = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to process return request.'
+        message: err.message || 'Failed to process return request.',
       });
     }
     req.session.error_msg = err.message || 'Failed to process return request.';
@@ -251,10 +264,10 @@ export const getCancellationRequests = catchAsync(async (req, res, next) => {
     title: 'Cancellation Requests - Livora Admin',
     requestType: 'cancellation',
     orders,
-    success_msg, 
+    success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/orders/cancellation-requests'
+    path: '/admin/orders/cancellation-requests',
   });
 });
 
@@ -273,6 +286,6 @@ export const getReturnRequests = catchAsync(async (req, res, next) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/orders/return-requests'
+    path: '/admin/orders/return-requests',
   });
 });

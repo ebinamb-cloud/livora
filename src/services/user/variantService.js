@@ -16,13 +16,13 @@
  */
 export const generateCombinations = (colors = [], fabrics = [], sizes = [], defaultStock = 10) => {
   const combinations = [];
-  const cleanColors  = colors.map(c => c.trim()).filter(Boolean);
-  const cleanFabrics = fabrics.map(f => f.trim()).filter(Boolean);
-  const cleanSizes   = sizes.map(s => s.trim()).filter(Boolean);
+  const cleanColors = colors.map((c) => c.trim()).filter(Boolean);
+  const cleanFabrics = fabrics.map((f) => f.trim()).filter(Boolean);
+  const cleanSizes = sizes.map((s) => s.trim()).filter(Boolean);
 
-  cleanColors.forEach(color => {
-    cleanFabrics.forEach(fabric => {
-      cleanSizes.forEach(size => {
+  cleanColors.forEach((color) => {
+    cleanFabrics.forEach((fabric) => {
+      cleanSizes.forEach((size) => {
         const stock = Math.max(0, defaultStock);
         const status = stock > 0 ? 'Active' : 'Out of Stock';
         combinations.push({ color, fabric, size, stock, status });
@@ -64,8 +64,12 @@ export const validateUniqueVariants = (variantRows = []) => {
 export const getAvailableFabrics = (variantStocks = [], selectedColor = '') => {
   if (!selectedColor) return [];
   const fabrics = new Set();
-  variantStocks.forEach(v => {
-    if ((v.color || '').toLowerCase() === selectedColor.toLowerCase() && v.status === 'Active' && v.stock > 0) {
+  variantStocks.forEach((v) => {
+    if (
+      (v.color || '').toLowerCase() === selectedColor.toLowerCase() &&
+      v.status === 'Active' &&
+      v.stock > 0
+    ) {
       if (v.fabric) fabrics.add(v.fabric);
     }
   });
@@ -83,7 +87,7 @@ export const getAvailableFabrics = (variantStocks = [], selectedColor = '') => {
 export const getAvailableSizes = (variantStocks = [], selectedColor = '', selectedFabric = '') => {
   if (!selectedColor || !selectedFabric) return [];
   const sizes = new Set();
-  variantStocks.forEach(v => {
+  variantStocks.forEach((v) => {
     if (
       (v.color || '').toLowerCase() === selectedColor.toLowerCase() &&
       (v.fabric || '').toLowerCase() === selectedFabric.toLowerCase() &&
@@ -107,7 +111,7 @@ export const getAvailableSizes = (variantStocks = [], selectedColor = '', select
  */
 export const checkStock = (variantStocks = [], color = '', fabric = '', size = '') => {
   const match = variantStocks.find(
-    v =>
+    (v) =>
       (v.color || '').toLowerCase() === color.toLowerCase() &&
       (v.fabric || '').toLowerCase() === fabric.toLowerCase() &&
       (v.size || '').toLowerCase() === size.toLowerCase()
@@ -129,28 +133,30 @@ export const getVariantPricing = (product, color = '', size = '', fabric = '') =
   let matchedVariant = null;
   if (product.variantRows && product.variantRows.length > 0) {
     matchedVariant = product.variantRows.find(
-      v => (v.color || '').trim().toLowerCase() === c &&
-           (v.size || '').trim().toLowerCase() === s &&
-           (v.fabric || '').trim().toLowerCase() === f
+      (v) =>
+        (v.color || '').trim().toLowerCase() === c &&
+        (v.size || '').trim().toLowerCase() === s &&
+        (v.fabric || '').trim().toLowerCase() === f
     );
   }
   if (!matchedVariant && product.variantStocks && product.variantStocks.length > 0) {
     matchedVariant = product.variantStocks.find(
-      v => (v.color || '').trim().toLowerCase() === c &&
-           (v.size || '').trim().toLowerCase() === s &&
-           (v.fabric || '').trim().toLowerCase() === f
+      (v) =>
+        (v.color || '').trim().toLowerCase() === c &&
+        (v.size || '').trim().toLowerCase() === s &&
+        (v.fabric || '').trim().toLowerCase() === f
     );
   }
 
   if (matchedVariant && typeof matchedVariant.price === 'number' && matchedVariant.price > 0) {
     return {
       price: matchedVariant.price,
-      offerPrice: typeof matchedVariant.offerPrice === 'number' ? matchedVariant.offerPrice : 0
+      offerPrice: typeof matchedVariant.offerPrice === 'number' ? matchedVariant.offerPrice : 0,
     };
   }
   return {
     price: typeof product.price === 'number' ? product.price : 0,
-    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0
+    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0,
   };
 };
 

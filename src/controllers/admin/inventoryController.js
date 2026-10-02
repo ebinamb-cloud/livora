@@ -15,7 +15,7 @@ export const getInventory = catchAsync(async (req, res, next) => {
     category,
     sort,
     page,
-    limit
+    limit,
   });
 
   const safeCurrentPage = Math.min(data.currentPage, Math.max(1, data.totalPages));
@@ -51,7 +51,7 @@ export const getInventory = catchAsync(async (req, res, next) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/inventory'
+    path: '/admin/inventory',
   });
 });
 
@@ -68,13 +68,13 @@ export const updateStock = catchAsync(async (req, res, next) => {
       color,
       size,
       fabric,
-      newStock
+      newStock,
     });
 
     if (isAjax) {
       return res.json({
         success: true,
-        message: 'Product stock updated successfully.'
+        message: 'Product stock updated successfully.',
       });
     }
 
@@ -84,7 +84,7 @@ export const updateStock = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to update stock.'
+        message: err.message || 'Failed to update stock.',
       });
     }
     req.session.error_msg = err.message || 'Failed to update stock.';

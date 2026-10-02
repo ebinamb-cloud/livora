@@ -21,19 +21,19 @@ const fileFilter = (req, file, cb) => {
 const profileUpload = multer({
   storage: createStorage('users', 'profile'),
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: fileFilter
+  fileFilter: fileFilter,
 });
 
 const categoryUpload = multer({
   storage: createStorage('categories', 'category'),
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: fileFilter
+  fileFilter: fileFilter,
 });
 
 const productUpload = multer({
   storage: createStorage('products', 'product'),
   limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: fileFilter
+  fileFilter: fileFilter,
 });
 
 export const uploadProfileImage = (req, res, next) => {
@@ -67,7 +67,6 @@ export const uploadCategoryImage = (req, res, next) => {
 };
 
 export const uploadProductImages = (req, res, next) => {
-  
   const uploadAny = productUpload.any();
   uploadAny(req, res, function (err) {
     if (err instanceof multer.MulterError) {

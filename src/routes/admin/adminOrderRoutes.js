@@ -1,6 +1,9 @@
 import express from 'express';
 import * as adminOrderController from '../../controllers/admin/adminOrderController.js';
-import { updateStatusValidation, requestDecisionValidation } from '../../validations/admin/adminOrderValidation.js';
+import {
+  updateStatusValidation,
+  requestDecisionValidation,
+} from '../../validations/admin/adminOrderValidation.js';
 
 const router = express.Router();
 

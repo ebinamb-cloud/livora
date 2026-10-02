@@ -7,8 +7,14 @@ import * as dashboardService from '../../services/admin/dashboardService.js';
 import * as reportService from '../../services/admin/reportService.js';
 import catchAsync from '../../utils/catchAsync.js';
 import AppError from '../../utils/AppError.js';
-const isAjaxRequest = (req) => Boolean(req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || (req.headers.accept && req.headers.accept.includes('application/json')));
-const sendJsonSuccess = (res, message, data = {}, statusCode = 200) => res.status(statusCode).json({ success: true, message, ...data });
+const isAjaxRequest = (req) =>
+  Boolean(
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'))
+  );
+const sendJsonSuccess = (res, message, data = {}, statusCode = 200) =>
+  res.status(statusCode).json({ success: true, message, ...data });
 
 export const getLogin = (req, res) => {
   const successMsg = req.session?.success_msg || res.locals.success_msg || null;
@@ -34,7 +40,7 @@ export const getLogin = (req, res) => {
     oldInput,
     success_msg: successMsg,
     error_msg: errorMsg,
-    layout: false
+    layout: false,
   });
 };
 
@@ -88,7 +94,7 @@ export const getForgotPassword = (req, res) => {
     oldInput: {},
     success_msg: req.session?.success_msg || null,
     error_msg: req.session?.error_msg || null,
-    layout: false
+    layout: false,
   });
 };
 
@@ -138,7 +144,7 @@ export const getVerifyOtp = (req, res) => {
     success_msg,
     error_msg,
     layout: false,
-    otpExpiry: req.session.adminResetOtpExpiry || 0
+    otpExpiry: req.session.adminResetOtpExpiry || 0,
   });
 };
 
@@ -183,7 +189,9 @@ export const resendOtp = catchAsync(async (req, res) => {
 
   await emailService.sendResetPasswordOtpEmail(email, otp);
 
-  return sendJsonSuccess(res, 'OTP sent successfully.', { otpExpiry: req.session.adminResetOtpExpiry });
+  return sendJsonSuccess(res, 'OTP sent successfully.', {
+    otpExpiry: req.session.adminResetOtpExpiry,
+  });
 });
 
 export const getResetPassword = (req, res) => {
@@ -197,7 +205,7 @@ export const getResetPassword = (req, res) => {
     errors: [],
     success_msg: null,
     error_msg: null,
-    layout: false
+    layout: false,
   });
 };
 
@@ -230,14 +238,21 @@ export const postResetPassword = catchAsync(async (req, res, next) => {
 });
 
 export const getDashboard = catchAsync(async (req, res) => {
-  const chartFilter = (req.query.chartFilter && ['daily', 'weekly', 'monthly', 'yearly'].includes(req.query.chartFilter))
-    ? req.query.chartFilter
-    : 'daily';
+  const chartFilter =
+    req.query.chartFilter &&
+    ['daily', 'weekly', 'monthly', 'yearly'].includes(req.query.chartFilter)
+      ? req.query.chartFilter
+      : 'daily';
   const startDate = req.query.startDate || null;
   const endDate = req.query.endDate || null;
 
   const chartData = await dashboardService.getSalesChartData(chartFilter, startDate, endDate);
-  const reportData = await reportService.getSalesReportData({ filterType: req.query.filterType || chartFilter, startDate, endDate, isExport: true });
+  const reportData = await reportService.getSalesReportData({
+    filterType: req.query.filterType || chartFilter,
+    startDate,
+    endDate,
+    isExport: true,
+  });
   const topProducts = await dashboardService.getTopBestSellingProducts(10);
   const topCategories = await dashboardService.getTopBestSellingCategories(10);
 
@@ -251,7 +266,7 @@ export const getDashboard = catchAsync(async (req, res) => {
     topProducts,
     topCategories,
     layout: 'layouts/admin-layout',
-    path: '/admin/dashboard'
+    path: '/admin/dashboard',
   });
 });
 
@@ -278,7 +293,7 @@ export const getUsers = catchAsync(async (req, res) => {
     search,
     sort,
     stats,
-    layout: 'layouts/admin-layout'
+    layout: 'layouts/admin-layout',
   });
 });
 

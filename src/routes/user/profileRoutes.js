@@ -10,7 +10,7 @@ import {
   checkEmailAvailabilityValidation,
   sendNewEmailOtpValidation,
   verifyNewOtpValidation,
-  resendEditEmailOtpValidation
+  resendEditEmailOtpValidation,
 } from '../../validations/user/profileValidation.js';
 
 const router = express.Router();
@@ -28,11 +28,31 @@ router.get('/edit-email', profileController.getEditEmail);
 router.post('/preserve-draft', profileController.preserveDraft);
 
 router.post('/edit-email/send-current-otp', profileController.sendCurrentEmailOtp);
-router.post('/edit-email/verify-current-otp', verifyCurrentOtpValidation, profileController.verifyCurrentEmailOtp);
-router.post('/edit-email/resend-otp', resendEditEmailOtpValidation, profileController.resendEditEmailOtp);
+router.post(
+  '/edit-email/verify-current-otp',
+  verifyCurrentOtpValidation,
+  profileController.verifyCurrentEmailOtp
+);
+router.post(
+  '/edit-email/resend-otp',
+  resendEditEmailOtpValidation,
+  profileController.resendEditEmailOtp
+);
 
-router.post('/edit-email/check-availability', checkEmailAvailabilityValidation, profileController.checkEmailAvailability);
-router.post('/edit-email/send-new-otp', sendNewEmailOtpValidation, profileController.sendNewEmailOtp);
-router.post('/edit-email/verify-new-otp', verifyNewOtpValidation, profileController.verifyNewEmailOtp);
+router.post(
+  '/edit-email/check-availability',
+  checkEmailAvailabilityValidation,
+  profileController.checkEmailAvailability
+);
+router.post(
+  '/edit-email/send-new-otp',
+  sendNewEmailOtpValidation,
+  profileController.sendNewEmailOtp
+);
+router.post(
+  '/edit-email/verify-new-otp',
+  verifyNewOtpValidation,
+  profileController.verifyNewEmailOtp
+);
 
 export default router;

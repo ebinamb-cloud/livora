@@ -9,13 +9,13 @@ const sendErrorDev = (err, req, res) => {
       return res.status(err.statusCode).json({
         success: false,
         status: err.status,
-        message: err.message
+        message: err.message,
       });
     }
     return res.status(err.statusCode || 500).json({
       success: false,
       status: 'error',
-      message: 'An unexpected error occurred. Please try again later.'
+      message: 'An unexpected error occurred. Please try again later.',
     });
   }
 
@@ -40,13 +40,13 @@ const sendErrorProd = (err, req, res) => {
       return res.status(err.statusCode).json({
         success: false,
         status: err.status,
-        message: err.message
+        message: err.message,
       });
     }
     return res.status(500).json({
       success: false,
       status: 'error',
-      message: 'An unexpected error occurred. Please try again later.'
+      message: 'An unexpected error occurred. Please try again later.',
     });
   }
 
@@ -73,17 +73,17 @@ export default (err, req, res, next) => {
 
   // Handle mongoose validation errors
   if (error.name === 'ValidationError') {
-    const errors = Object.values(error.errors || {}).map(el => el.message);
+    const errors = Object.values(error.errors || {}).map((el) => el.message);
     const message = `Please check your input: ${errors.join('. ')}`;
     error = new AppError(message, 400);
   }
-  
+
   // Handle mongoose cast errors (invalid ObjectId)
   if (error.name === 'CastError') {
     const message = 'The requested resource could not be found.';
     error = new AppError(message, 400);
   }
-  
+
   // Handle mongoose duplicate key
   if (error.code === 11000) {
     const value = error.errmsg ? error.errmsg.match(/(["'])(\\?.)*?\1/)?.[0] : 'record';
@@ -97,4 +97,3 @@ export default (err, req, res, next) => {
     sendErrorProd(error, req, res);
   }
 };
-

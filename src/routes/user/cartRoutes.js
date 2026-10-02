@@ -1,7 +1,11 @@
 import express from 'express';
 import * as cartController from '../../controllers/user/cartController.js';
 import { isAuthenticated } from '../../middleware/auth/authMiddleware.js';
-import { addToCartValidation, updateCartValidation, removeFromCartValidation } from '../../validations/user/shopValidation.js';
+import {
+  addToCartValidation,
+  updateCartValidation,
+  removeFromCartValidation,
+} from '../../validations/user/shopValidation.js';
 
 const router = express.Router();
 

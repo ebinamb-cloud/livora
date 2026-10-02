@@ -2,8 +2,17 @@ import Order from '../../models/Order.js';
 import User from '../../models/User.js';
 import Product from '../../models/Product.js';
 import AppError from '../../utils/AppError.js';
-import { ORDER_STATUS, RETURN_STATUS, RETURN_TRANSITIONS, REQUEST_STATUS } from '../../constants/orderStatus.js';
-import { calculateOrderStatus, restoreProductVariantStock, deductProductVariantStock } from '../user/orderService.js';
+import {
+  ORDER_STATUS,
+  RETURN_STATUS,
+  RETURN_TRANSITIONS,
+  REQUEST_STATUS,
+} from '../../constants/orderStatus.js';
+import {
+  calculateOrderStatus,
+  restoreProductVariantStock,
+  deductProductVariantStock,
+} from '../user/orderService.js';
 import mongoose from 'mongoose';
 import * as walletService from '../user/walletService.js';
 
@@ -15,13 +24,19 @@ const SORT_MAP = {
   amount_asc: { totalAmount: 1 },
   amount_desc: { totalAmount: -1 },
   id_asc: { orderId: 1 },
-  id_desc: { orderId: -1 }
+  id_desc: { orderId: -1 },
 };
 
 /**
  * Fetch paginated & filtered orders for Admin
  */
-export const getAdminOrders = async ({ search = '', sort = 'newest', status = 'all', page = 1, limit = 5 }) => {
+export const getAdminOrders = async ({
+  search = '',
+  sort = 'newest',
+  status = 'all',
+  page = 1,
+  limit = 5,
+}) => {
   const skip = (page - 1) * limit;
   const query = { paymentStatus: { $ne: 'Failed' } };
 
@@ -29,16 +44,16 @@ export const getAdminOrders = async ({ search = '', sort = 'newest', status = 'a
     query.$or = [
       { orderStatus: status },
       { 'items.status': status },
-      { 'items.returnStatus': status }
+      { 'items.returnStatus': status },
     ];
   }
 
   if (search && search.trim().length > 0) {
     const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
-    
+
     // Search matching users
     const matchingUsers = await User.find({
-      $or: [{ name: searchRegex }, { email: searchRegex }, { phone: searchRegex }]
+      $or: [{ name: searchRegex }, { email: searchRegex }, { phone: searchRegex }],
     }).select('_id');
 
     const userIds = matchingUsers.map((u) => u._id);
@@ -47,7 +62,7 @@ export const getAdminOrders = async ({ search = '', sort = 'newest', status = 'a
       { orderId: searchRegex },
       { user: { $in: userIds } },
       { 'shippingAddress.fullName': searchRegex },
-      { 'shippingAddress.phone': searchRegex }
+      { 'shippingAddress.phone': searchRegex },
     ];
 
     if (query.$or) {
@@ -75,10 +90,9 @@ export const getAdminOrders = async ({ search = '', sort = 'newest', status = 'a
     totalPages,
     currentPage: page,
     limit,
-    skip
+    skip,
   };
 };
-
 
 /**
  * Fetch single order by Order ID or ObjectId for Admin
@@ -150,9 +164,12 @@ function getItemRefundAmount(order, item) {
   const itemItemId = (item._id || item.id || '').toString();
 
   // Find other items in the order that are NOT this item
-  const otherItems = order.items.filter(i => (i._id || i.id || '').toString() !== itemItemId);
+  const otherItems = order.items.filter((i) => (i._id || i.id || '').toString() !== itemItemId);
   const unrefundedOthers = otherItems.filter(
-    i => !i.refunded && i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED
+    (i) =>
+      !i.refunded &&
+      i.status !== ORDER_STATUS.CANCELLED &&
+      i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED
   );
 
   // If no other items remain active or unrefunded, refund the remaining unrefunded portion of order.totalAmount
@@ -185,8 +202,10 @@ export const updateAdminItemStatus = async (identifier, itemId, newStatus) => {
   if (!item && itemId) {
     const idStr = itemId.toString();
     item = order.items.find(
-      (i) => (i._id && i._id.toString() === idStr) ||
-             (i.product && (i.product.toString() === idStr || (i.product._id && i.product._id.toString() === idStr)))
+      (i) =>
+        (i._id && i._id.toString() === idStr) ||
+        (i.product &&
+          (i.product.toString() === idStr || (i.product._id && i.product._id.toString() === idStr)))
     );
   }
   if (!item && order.items && order.items.length > 0) {
@@ -223,7 +242,7 @@ export const updateAdminItemStatus = async (identifier, itemId, newStatus) => {
 
     try {
       await restoreProductVariantStock(
-        item.product ? (item.product._id || item.product) : null,
+        item.product ? item.product._id || item.product : null,
         item.color,
         item.size,
         item.fabric,
@@ -243,7 +262,7 @@ export const updateAdminItemStatus = async (identifier, itemId, newStatus) => {
     previousStatus: oldStatus,
     newStatus: newStatus,
     changedAt: new Date(),
-    undone: false
+    undone: false,
   });
 
   order.markModified('items');
@@ -255,8 +274,18 @@ export const updateAdminItemStatus = async (identifier, itemId, newStatus) => {
     }
   }
 
-  const activeNonRefunded = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED && !i.refunded);
-  if (activeNonRefunded.length === 0 && (order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet' || order.paymentStatus === 'Refunded')) {
+  const activeNonRefunded = order.items.filter(
+    (i) =>
+      i.status !== ORDER_STATUS.CANCELLED &&
+      i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED &&
+      !i.refunded
+  );
+  if (
+    activeNonRefunded.length === 0 &&
+    (order.paymentStatus === 'Paid' ||
+      order.paymentMethod === 'Wallet' ||
+      order.paymentStatus === 'Refunded')
+  ) {
     order.paymentStatus = 'Refunded';
   }
 
@@ -278,7 +307,11 @@ export const updateOrderStatus = async (identifier, newStatus) => {
   const statusDate = new Date();
 
   for (const item of order.items) {
-    if (item.status !== ORDER_STATUS.CANCELLED && item.status !== ORDER_STATUS.RETURNED && item.status !== ORDER_STATUS.DELIVERED) {
+    if (
+      item.status !== ORDER_STATUS.CANCELLED &&
+      item.status !== ORDER_STATUS.RETURNED &&
+      item.status !== ORDER_STATUS.DELIVERED
+    ) {
       const oldStatus = item.status;
       item.status = newStatus;
 
@@ -287,7 +320,7 @@ export const updateOrderStatus = async (identifier, newStatus) => {
         previousStatus: oldStatus,
         newStatus: newStatus,
         changedAt: statusDate,
-        undone: false
+        undone: false,
       });
 
       if (newStatus === ORDER_STATUS.DELIVERED && !item.deliveredAt) {
@@ -298,7 +331,10 @@ export const updateOrderStatus = async (identifier, newStatus) => {
         item.cancellationReason = 'Cancelled by Admin';
         item.cancelledAt = statusDate;
 
-        if ((order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet') && !item.refunded) {
+        if (
+          (order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet') &&
+          !item.refunded
+        ) {
           const itemRefund = getItemRefundAmount(order, item);
           if (itemRefund > 0) {
             await walletService.creditWallet(
@@ -314,7 +350,7 @@ export const updateOrderStatus = async (identifier, newStatus) => {
         }
 
         await restoreProductVariantStock(
-          item.product ? (item.product._id || item.product) : null,
+          item.product ? item.product._id || item.product : null,
           item.color,
           item.size,
           item.fabric,
@@ -332,8 +368,18 @@ export const updateOrderStatus = async (identifier, newStatus) => {
     }
   }
 
-  const activeNonRefundedOverall = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED && !i.refunded);
-  if (activeNonRefundedOverall.length === 0 && (order.paymentStatus === 'Paid' || order.paymentMethod === 'Wallet' || order.paymentStatus === 'Refunded')) {
+  const activeNonRefundedOverall = order.items.filter(
+    (i) =>
+      i.status !== ORDER_STATUS.CANCELLED &&
+      i.returnStatus !== RETURN_STATUS.REFUND_PROCESSED &&
+      !i.refunded
+  );
+  if (
+    activeNonRefundedOverall.length === 0 &&
+    (order.paymentStatus === 'Paid' ||
+      order.paymentMethod === 'Wallet' ||
+      order.paymentStatus === 'Refunded')
+  ) {
     order.paymentStatus = 'Refunded';
   }
 
@@ -357,7 +403,10 @@ export const approveCancellation = async (identifier, itemId) => {
   }
 
   if (item.cancelRequest.status !== REQUEST_STATUS.PENDING) {
-    throw new AppError(`Cancellation request has already been ${item.cancelRequest.status.toLowerCase()}.`, 400);
+    throw new AppError(
+      `Cancellation request has already been ${item.cancelRequest.status.toLowerCase()}.`,
+      400
+    );
   }
 
   const oldStatus = item.status;
@@ -371,7 +420,7 @@ export const approveCancellation = async (identifier, itemId) => {
     previousStatus: oldStatus,
     newStatus: ORDER_STATUS.CANCELLED,
     changedAt: new Date(),
-    undone: false
+    undone: false,
   });
 
   // Process Wallet Refund if order was paid and not already refunded
@@ -392,7 +441,7 @@ export const approveCancellation = async (identifier, itemId) => {
 
   // Restore stock exactly once
   await restoreProductVariantStock(
-    item.product ? (item.product._id || item.product) : null,
+    item.product ? item.product._id || item.product : null,
     item.color,
     item.size,
     item.fabric,
@@ -401,7 +450,9 @@ export const approveCancellation = async (identifier, itemId) => {
 
   order.orderStatus = calculateOrderStatus(order.items);
 
-  const activeNonRefunded = order.items.filter(i => i.status !== ORDER_STATUS.CANCELLED && !i.refunded);
+  const activeNonRefunded = order.items.filter(
+    (i) => i.status !== ORDER_STATUS.CANCELLED && !i.refunded
+  );
   if (activeNonRefunded.length === 0 && order.paymentStatus === 'Paid') {
     order.paymentStatus = 'Refunded';
   }
@@ -426,7 +477,10 @@ export const rejectCancellation = async (identifier, itemId) => {
   }
 
   if (item.cancelRequest.status !== REQUEST_STATUS.PENDING) {
-    throw new AppError(`Cancellation request has already been ${item.cancelRequest.status.toLowerCase()}.`, 400);
+    throw new AppError(
+      `Cancellation request has already been ${item.cancelRequest.status.toLowerCase()}.`,
+      400
+    );
   }
 
   item.cancelRequest.status = REQUEST_STATUS.REJECTED;
@@ -450,7 +504,10 @@ export const approveReturn = async (identifier, itemId) => {
   }
 
   if (item.returnRequest.status !== REQUEST_STATUS.PENDING) {
-    throw new AppError(`Return request has already been ${item.returnRequest.status.toLowerCase()}.`, 400);
+    throw new AppError(
+      `Return request has already been ${item.returnRequest.status.toLowerCase()}.`,
+      400
+    );
   }
 
   item.returnRequest.status = REQUEST_STATUS.APPROVED;
@@ -473,8 +530,10 @@ export const updateAdminReturnStatus = async (identifier, itemId, newReturnStatu
   if (!item && itemId) {
     const idStr = itemId.toString();
     item = order.items.find(
-      (i) => (i._id && i._id.toString() === idStr) ||
-             (i.product && (i.product.toString() === idStr || (i.product._id && i.product._id.toString() === idStr)))
+      (i) =>
+        (i._id && i._id.toString() === idStr) ||
+        (i.product &&
+          (i.product.toString() === idStr || (i.product._id && i.product._id.toString() === idStr)))
     );
   }
   if (!item && order.items && order.items.length > 0) {
@@ -510,7 +569,7 @@ export const updateAdminReturnStatus = async (identifier, itemId, newReturnStatu
     RETURN_STATUS.APPROVED,
     RETURN_STATUS.PICKUP_INITIATED,
     RETURN_STATUS.PICKED_UP,
-    RETURN_STATUS.REFUND_PROCESSED
+    RETURN_STATUS.REFUND_PROCESSED,
   ];
 
   if (!validReturnStatuses.includes(newReturnStatus)) {
@@ -539,7 +598,7 @@ export const updateAdminReturnStatus = async (identifier, itemId, newReturnStatu
 
     try {
       await restoreProductVariantStock(
-        item.product ? (item.product._id || item.product) : null,
+        item.product ? item.product._id || item.product : null,
         item.color,
         item.size,
         item.fabric,
@@ -572,7 +631,10 @@ export const rejectReturn = async (identifier, itemId) => {
   }
 
   if (item.returnRequest.status !== REQUEST_STATUS.PENDING) {
-    throw new AppError(`Return request has already been ${item.returnRequest.status.toLowerCase()}.`, 400);
+    throw new AppError(
+      `Return request has already been ${item.returnRequest.status.toLowerCase()}.`,
+      400
+    );
   }
 
   item.returnRequest.status = REQUEST_STATUS.REJECTED;
@@ -592,7 +654,7 @@ export const getPendingRequests = async (type = 'all') => {
   } else {
     query.$or = [
       { 'items.cancelRequest.status': REQUEST_STATUS.PENDING },
-      { 'items.returnRequest.status': REQUEST_STATUS.PENDING }
+      { 'items.returnRequest.status': REQUEST_STATUS.PENDING },
     ];
   }
 

@@ -15,28 +15,30 @@ function getVariantPrice(product, item) {
   let match = null;
   if (product.variantRows && product.variantRows.length > 0) {
     match = product.variantRows.find(
-      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
-             (v.size || '').trim().toLowerCase() === itemSize &&
-             (v.fabric || '').trim().toLowerCase() === itemFabric
+      (v) =>
+        (v.color || '').trim().toLowerCase() === itemColor &&
+        (v.size || '').trim().toLowerCase() === itemSize &&
+        (v.fabric || '').trim().toLowerCase() === itemFabric
     );
   }
   if (!match && product.variantStocks && product.variantStocks.length > 0) {
     match = product.variantStocks.find(
-      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
-             (v.size || '').trim().toLowerCase() === itemSize &&
-             (v.fabric || '').trim().toLowerCase() === itemFabric
+      (v) =>
+        (v.color || '').trim().toLowerCase() === itemColor &&
+        (v.size || '').trim().toLowerCase() === itemSize &&
+        (v.fabric || '').trim().toLowerCase() === itemFabric
     );
   }
 
   if (match && typeof match.price === 'number' && match.price > 0) {
     return {
       price: match.price,
-      offerPrice: typeof match.offerPrice === 'number' ? match.offerPrice : 0
+      offerPrice: typeof match.offerPrice === 'number' ? match.offerPrice : 0,
     };
   }
   return {
     price: typeof product.price === 'number' ? product.price : 0,
-    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0
+    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0,
   };
 }
 
@@ -52,7 +54,7 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
   let selectedCount = 0;
 
   items.forEach((item) => {
-    if (item.isSelected === false) return;  
+    if (item.isSelected === false) return;
     selectedCount++;
     const product = item.product;
     if (
@@ -62,7 +64,7 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
       !product.category ||
       product.category.isDeleted ||
       !product.category.isListed
-    ) {  
+    ) {
       hasUnavailable = true;
       return;
     }
@@ -100,7 +102,13 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
     }
 
     const pOffer = product.productOffer || 0;
-    const cOffer = (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed) ? (product.category.categoryOffer || 0) : 0;
+    const cOffer =
+      product.category &&
+      typeof product.category === 'object' &&
+      !product.category.isDeleted &&
+      product.category.isListed
+        ? product.category.categoryOffer || 0
+        : 0;
     const bestOffer = Math.max(pOffer, cOffer);
     if (bestOffer > 0) {
       const pctOfferPrice = Math.max(0, Math.round(price - (price * bestOffer) / 100));
@@ -133,7 +141,7 @@ function calculateCartTotals(items, rawCouponDiscount = 0) {
     hasUnavailable,
     hasOutOfStock,
     selectedCount,
-    canCheckout: !hasUnavailable && !hasOutOfStock && validItemsCount > 0 && selectedCount > 0
+    canCheckout: !hasUnavailable && !hasOutOfStock && validItemsCount > 0 && selectedCount > 0,
   };
 }
 
@@ -151,7 +159,8 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
 
     if (retryOrder && retryOrder.paymentStatus !== 'Paid') {
       if (!orderService.isRetryEligible(retryOrder)) {
-        req.session.error_msg = 'The 5-minute window for Retrying Payment has expired. Please place a new order.';
+        req.session.error_msg =
+          'The 5-minute window for Retrying Payment has expired. Please place a new order.';
         delete req.session.retryOrderId;
         return res.redirect('/checkout');
       }
@@ -163,12 +172,15 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
         subtotal: retryOrder.subtotal,
         productDiscount: retryOrder.discount,
         couponDiscount: retryOrder.couponDiscount,
-        effectiveSubtotal: Math.max( 0, retryOrder.subtotal - retryOrder.discount - retryOrder.couponDiscount),
+        effectiveSubtotal: Math.max(
+          0,
+          retryOrder.subtotal - retryOrder.discount - retryOrder.couponDiscount
+        ),
         tax: retryOrder.tax,
         taxRate: retryOrder.taxRate || 18,
         shipping: retryOrder.shippingFee,
         grandTotal: retryOrder.totalAmount,
-        canCheckout: true
+        canCheckout: true,
       };
 
       const checkoutCart = {
@@ -179,13 +191,13 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
             name: i.productName,
             images: i.productImage ? [{ url: i.productImage }] : [],
             price: i.price,
-            offerPrice: i.offerPrice
+            offerPrice: i.offerPrice,
           },
           quantity: i.quantity,
           color: i.color,
           size: i.size,
-          fabric: i.fabric
-        }))
+          fabric: i.fabric,
+        })),
       };
 
       const oldInput = req.session.oldInput || {};
@@ -211,14 +223,14 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
         oldInput,
         errors,
         success_msg,
-        error_msg
+        error_msg,
       });
     }
-  } 
+  }
 
   const cart = await Cart.findOne({ user: userId }).populate({
     path: 'items.product',
-    populate: { path: 'category' }
+    populate: { path: 'category' },
   });
 
   if (!cart || !cart.items || cart.items.length === 0) {
@@ -230,7 +242,7 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
   if (!selectedItems || selectedItems.length === 0) {
     req.session.error_msg = 'Please select at least one item to proceed to checkout.';
     return res.redirect('/cart');
-  } 
+  }
 
   if (!req.session.appliedCouponInSession && cart.couponCode) {
     cart.couponCode = '';
@@ -238,14 +250,25 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
     await cart.save();
   }
 
-  let totals = calculateCartTotals(cart.items, req.session.appliedCouponInSession ? (cart.couponDiscount || 0) : 0);
+  let totals = calculateCartTotals(
+    cart.items,
+    req.session.appliedCouponInSession ? cart.couponDiscount || 0 : 0
+  );
 
   // Auto re-validate coupon against current selected subtotal and user usage
   if (req.session.appliedCouponInSession && cart.couponCode) {
-    const coupon = await Coupon.findOne({ code: cart.couponCode, isListed: true, isDeleted: false });
+    const coupon = await Coupon.findOne({
+      code: cart.couponCode,
+      isListed: true,
+      isDeleted: false,
+    });
     const baseEffectiveSubtotal = totals.subtotal - totals.productDiscount;
     const hasUsed = coupon?.usedBy?.some((id) => id.toString() === userId.toString());
-    const limitReached = coupon && coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit;
+    const limitReached =
+      coupon &&
+      coupon.usageLimit !== null &&
+      coupon.usageLimit !== undefined &&
+      coupon.usedCount >= coupon.usageLimit;
     if (!coupon || baseEffectiveSubtotal < (coupon.minPurchase || 0) || hasUsed || limitReached) {
       cart.couponCode = '';
       cart.couponDiscount = 0;
@@ -256,7 +279,8 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
   }
 
   if (!totals.canCheckout) {
-    req.session.error_msg = 'Some selected items in your cart are out of stock or unavailable. Please review your cart.';
+    req.session.error_msg =
+      'Some selected items in your cart are out of stock or unavailable. Please review your cart.';
     return res.redirect('/cart');
   }
 
@@ -286,13 +310,13 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
     addresses,
     availableCoupons,
     user: req.user,
-    couponCode: req.session.appliedCouponInSession ? (cart.couponCode || '') : '',
+    couponCode: req.session.appliedCouponInSession ? cart.couponCode || '' : '',
     couponDiscount: totals.couponDiscount,
     keyId: razorpayService.getKeyId(),
     oldInput,
     errors,
     success_msg,
-    error_msg
+    error_msg,
   });
 });
 
@@ -304,7 +328,8 @@ export const postApplyCoupon = catchAsync(async (req, res) => {
     couponCode = couponCode[0];
   }
 
-  const strCode = typeof couponCode === 'string' ? couponCode : (couponCode ? String(couponCode) : '');
+  const strCode =
+    typeof couponCode === 'string' ? couponCode : couponCode ? String(couponCode) : '';
 
   try {
     if (!strCode || !strCode.trim()) {
@@ -313,7 +338,7 @@ export const postApplyCoupon = catchAsync(async (req, res) => {
 
     const cart = await Cart.findOne({ user: userId }).populate({
       path: 'items.product',
-      populate: { path: 'category' }
+      populate: { path: 'category' },
     });
     if (!cart || !cart.items?.length) {
       throw new Error('Your cart is empty.');
@@ -330,10 +355,13 @@ export const postApplyCoupon = catchAsync(async (req, res) => {
     req.session.success_msg = result.message;
     return res.redirect('/checkout');
   } catch (err) {
-    req.session.oldInput = { ...(req.session.oldInput || {}), couponCode: strCode ? strCode.trim() : '' };
+    req.session.oldInput = {
+      ...(req.session.oldInput || {}),
+      couponCode: strCode ? strCode.trim() : '',
+    };
     req.session.validationErrors = [
       ...(req.session.validationErrors || []).filter((e) => e.path !== 'couponCode'),
-      { path: 'couponCode', msg: err.message || 'Invalid coupon code.' }
+      { path: 'couponCode', msg: err.message || 'Invalid coupon code.' },
     ];
     return res.redirect('/checkout');
   }
@@ -358,7 +386,12 @@ export const postPlaceOrder = catchAsync(async (req, res, next) => {
   try {
     let result;
     if (retryOrderId && retryOrderId.trim()) {
-      result = await orderService.processOrderRetry(req.user._id, retryOrderId.trim(), addressId, paymentMethod);
+      result = await orderService.processOrderRetry(
+        req.user._id,
+        retryOrderId.trim(),
+        addressId,
+        paymentMethod
+      );
     } else {
       result = await orderService.createOrder(req.user._id, addressId, paymentMethod);
     }
@@ -370,7 +403,7 @@ export const postPlaceOrder = catchAsync(async (req, res, next) => {
           isRazorpay: true,
           razorpayOrder: result.razorpayOrder,
           keyId: result.keyId,
-          orderId: result.order.orderId
+          orderId: result.order.orderId,
         });
       }
       // Non-AJAX fallback (unlikely in modern client, but safe)
@@ -382,7 +415,7 @@ export const postPlaceOrder = catchAsync(async (req, res, next) => {
         success: true,
         message: 'Order placed successfully!',
         orderId: result.order.orderId,
-        redirectUrl: `/checkout/payment-success/${result.order.orderId}`
+        redirectUrl: `/checkout/payment-success/${result.order.orderId}`,
       });
     }
 
@@ -394,7 +427,7 @@ export const postPlaceOrder = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: errorMsg
+        message: errorMsg,
       });
     }
 
@@ -415,7 +448,7 @@ export const postVerifyPayment = catchAsync(async (req, res) => {
     const verification = await orderService.verifyOnlinePayment(req.user._id, {
       razorpay_order_id,
       razorpay_payment_id,
-      razorpay_signature
+      razorpay_signature,
     });
 
     if (isAjax) {
@@ -423,7 +456,7 @@ export const postVerifyPayment = catchAsync(async (req, res) => {
         success: true,
         message: 'Payment verified successfully!',
         orderId: verification.order.orderId,
-        redirectUrl: `/checkout/payment-success/${verification.order.orderId}`
+        redirectUrl: `/checkout/payment-success/${verification.order.orderId}`,
       });
     }
 
@@ -432,7 +465,7 @@ export const postVerifyPayment = catchAsync(async (req, res) => {
     if (isAjax) {
       return res.status(400).json({
         success: false,
-        message: err.message || 'Payment verification failed.'
+        message: err.message || 'Payment verification failed.',
       });
     }
     req.session.error_msg = err.message || 'Payment verification failed.';
@@ -455,7 +488,7 @@ export const postRetryPayment = catchAsync(async (req, res) => {
         success: true,
         razorpayOrder: result.razorpayOrder,
         keyId: result.keyId,
-        orderId: result.order.orderId
+        orderId: result.order.orderId,
       });
     }
 
@@ -464,7 +497,7 @@ export const postRetryPayment = catchAsync(async (req, res) => {
     if (isAjax) {
       return res.status(400).json({
         success: false,
-        message: err.message || 'Failed to retry payment.'
+        message: err.message || 'Failed to retry payment.',
       });
     }
     req.session.error_msg = err.message || 'Failed to retry payment.';
@@ -482,7 +515,7 @@ export const getPaymentSuccessPage = catchAsync(async (req, res) => {
   res.render('user/checkout/payment-success', {
     title: 'Payment Successful - Livora',
     order,
-    success_msg
+    success_msg,
   });
 });
 
@@ -500,7 +533,7 @@ export const getPaymentFailurePage = catchAsync(async (req, res) => {
     order,
     keyId: razorpayService.getKeyId(),
     isRetryAvailable,
-    error_msg
+    error_msg,
   });
 });
 

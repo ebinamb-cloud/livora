@@ -9,7 +9,13 @@ export const getSalesReport = catchAsync(async (req, res) => {
 
   try {
     const limit = parseInt(req.query.limit, 10) || 5;
-    const reportData = await reportService.getSalesReportData({ filterType, startDate, endDate, page, limit });
+    const reportData = await reportService.getSalesReportData({
+      filterType,
+      startDate,
+      endDate,
+      page,
+      limit,
+    });
 
     const success_msg = req.session.success_msg || null;
     delete req.session.success_msg;
@@ -30,7 +36,7 @@ export const getSalesReport = catchAsync(async (req, res) => {
       success_msg,
       error_msg,
       layout: 'layouts/admin-layout',
-      path: '/admin/reports/sales'
+      path: '/admin/reports/sales',
     });
   } catch (err) {
     req.session.error_msg = err.message || 'Error generating sales report.';
@@ -43,7 +49,12 @@ export const downloadReportPdf = catchAsync(async (req, res) => {
   const startDate = req.query.startDate || null;
   const endDate = req.query.endDate || null;
 
-  const reportData = await reportService.getSalesReportData({ filterType, startDate, endDate, isExport: true });
+  const reportData = await reportService.getSalesReportData({
+    filterType,
+    startDate,
+    endDate,
+    isExport: true,
+  });
   return reportService.generateSalesReportPdf(reportData, res);
 });
 
@@ -52,6 +63,11 @@ export const downloadReportExcel = catchAsync(async (req, res) => {
   const startDate = req.query.startDate || null;
   const endDate = req.query.endDate || null;
 
-  const reportData = await reportService.getSalesReportData({ filterType, startDate, endDate, isExport: true });
+  const reportData = await reportService.getSalesReportData({
+    filterType,
+    startDate,
+    endDate,
+    isExport: true,
+  });
   return reportService.generateSalesReportExcel(reportData, res);
 });

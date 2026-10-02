@@ -19,23 +19,33 @@ export const loginAdmin = async (email, password) => {
 export const getUsers = async (query = '', sort = 'newest', page = 1, limit = 10) => {
   // Build Query
   let filter = { role: 'user' };
-  
+
   if (query) {
     filter.$or = [
       { name: { $regex: query, $options: 'i' } },
       { email: { $regex: query, $options: 'i' } },
-      { phone: { $regex: query, $options: 'i' } }
+      { phone: { $regex: query, $options: 'i' } },
     ];
   }
 
   // Build Sort
   let sortOption = { createdAt: -1 };
   switch (sort) {
-    case 'oldest': sortOption = { createdAt: 1 }; break;
-    case 'name_asc': sortOption = { name: 1 }; break;
-    case 'name_desc': sortOption = { name: -1 }; break;
-    case 'active_first': sortOption = { isBlocked: 1, createdAt: -1 }; break;
-    case 'blocked_first': sortOption = { isBlocked: -1, createdAt: -1 }; break;
+    case 'oldest':
+      sortOption = { createdAt: 1 };
+      break;
+    case 'name_asc':
+      sortOption = { name: 1 };
+      break;
+    case 'name_desc':
+      sortOption = { name: -1 };
+      break;
+    case 'active_first':
+      sortOption = { isBlocked: 1, createdAt: -1 };
+      break;
+    case 'blocked_first':
+      sortOption = { isBlocked: -1, createdAt: -1 };
+      break;
   }
 
   const skip = (page - 1) * limit;
@@ -45,18 +55,18 @@ export const getUsers = async (query = '', sort = 'newest', page = 1, limit = 10
   //   .skip(skip)
   //   .limit(limit);
 
-const users = await User.find(filter)
-  .collation({ locale: 'en', strength: 2 })
-  .sort(sortOption)
-  .skip(skip)
-  .limit(limit);
+  const users = await User.find(filter)
+    .collation({ locale: 'en', strength: 2 })
+    .sort(sortOption)
+    .skip(skip)
+    .limit(limit);
 
   const total = await User.countDocuments(filter);
 
   return {
     users,
     total,
-    totalPages: Math.ceil(total / limit)
+    totalPages: Math.ceil(total / limit),
   };
 };
 
@@ -67,16 +77,16 @@ export const getUserStats = async () => {
     User.countDocuments({
       role: 'user',
       createdAt: {
-        $gte: new Date(new Date().setHours(0, 0, 0, 0))
-      }
-    })
+        $gte: new Date(new Date().setHours(0, 0, 0, 0)),
+      },
+    }),
   ]);
 
   return {
     totalUsers,
     activeUsers: totalUsers - blockedUsers,
     blockedUsers,
-    newUsersToday
+    newUsersToday,
   };
 };
 
@@ -138,5 +148,3 @@ export const deleteUser = async (userId) => {
   }
   await User.findByIdAndDelete(userId);
 };
-
-

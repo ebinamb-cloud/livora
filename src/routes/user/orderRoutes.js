@@ -2,7 +2,10 @@ import express from 'express';
 import * as orderController from '../../controllers/user/orderController.js';
 import { isAuthenticated } from '../../middleware/auth/authMiddleware.js';
 import nocache from '../../middleware/security/nocache.js';
-import { cancelOrderValidation, returnOrderValidation } from '../../validations/user/orderValidation.js';
+import {
+  cancelOrderValidation,
+  returnOrderValidation,
+} from '../../validations/user/orderValidation.js';
 
 const router = express.Router();
 

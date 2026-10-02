@@ -8,9 +8,7 @@ export const adminLoginValidation = [
     .isEmail()
     .withMessage('Please enter a valid email address')
     .normalizeEmail(),
-  body('password')
-    .notEmpty()
-    .withMessage('Password is required')
+  body('password').notEmpty().withMessage('Password is required'),
 ];
 
 export const adminForgotPasswordValidation = [
@@ -19,7 +17,7 @@ export const adminForgotPasswordValidation = [
     .withMessage('Email is required')
     .isEmail()
     .withMessage('Please enter a valid email address')
-    .normalizeEmail()
+    .normalizeEmail(),
 ];
 
 export const adminVerifyOtpValidation = [
@@ -29,7 +27,7 @@ export const adminVerifyOtpValidation = [
     .isLength({ min: 6, max: 6 })
     .withMessage('OTP must be exactly 6 digits')
     .isNumeric()
-    .withMessage('OTP must contain only numbers')
+    .withMessage('OTP must contain only numbers'),
 ];
 
 export const adminResetPasswordValidation = [
@@ -40,18 +38,12 @@ export const adminResetPasswordValidation = [
     .withMessage('Password must be at least 8 characters long')
     .matches(PASSWORD_REGEX)
     .withMessage('Password must contain uppercase, lowercase, number, and special character'),
-  body('confirmPassword')
-    .custom((value, { req }) => {
-      if (value !== req.body.password) {
-        throw new Error('Passwords do not match');
-      }
-      return true;
-    })
+  body('confirmPassword').custom((value, { req }) => {
+    if (value !== req.body.password) {
+      throw new Error('Passwords do not match');
+    }
+    return true;
+  }),
 ];
 
-export const adminUserActionValidation = [
-  param('id')
-    .isMongoId()
-    .withMessage('Invalid User ID.')
-];
-
+export const adminUserActionValidation = [param('id').isMongoId().withMessage('Invalid User ID.')];

@@ -3,7 +3,10 @@ import * as walletController from '../../controllers/user/walletController.js';
 import { isAuthenticated } from '../../middleware/auth/authMiddleware.js';
 import nocache from '../../middleware/security/nocache.js';
 
-import { bankWithdrawalValidation, addMoneyValidation } from '../../validations/user/walletValidation.js';
+import {
+  bankWithdrawalValidation,
+  addMoneyValidation,
+} from '../../validations/user/walletValidation.js';
 
 const router = express.Router();
 

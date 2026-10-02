@@ -9,7 +9,14 @@ const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')
 /**
  * Fetch paginated & filtered inventory items
  */
-export const getInventory = async ({ search = '', stockStatus = 'all', category = 'all', sort = 'newest', page = 1, limit = 10 }) => {
+export const getInventory = async ({
+  search = '',
+  stockStatus = 'all',
+  category = 'all',
+  sort = 'newest',
+  page = 1,
+  limit = 10,
+}) => {
   const ALLOWED_SORTS = ['newest', 'oldest', 'name_asc', 'name_desc', 'stock_asc', 'stock_desc'];
   const validSort = ALLOWED_SORTS.includes(sort) ? sort : 'newest';
 
@@ -21,9 +28,11 @@ export const getInventory = async ({ search = '', stockStatus = 'all', category 
 
   if (search && search.trim().length > 0) {
     const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
-    
+
     // Find matching categories by name
-    const matchingCategories = await Category.find({ name: searchRegex, isDeleted: false }).select('_id');
+    const matchingCategories = await Category.find({ name: searchRegex, isDeleted: false }).select(
+      '_id'
+    );
     const catIds = matchingCategories.map((c) => c._id);
 
     query.$or = [
@@ -32,7 +41,7 @@ export const getInventory = async ({ search = '', stockStatus = 'all', category 
       { category: { $in: catIds } },
       { 'variantRows.color': searchRegex },
       { 'variantRows.size': searchRegex },
-      { 'variantRows.fabric': searchRegex }
+      { 'variantRows.fabric': searchRegex },
     ];
   }
 
@@ -70,7 +79,7 @@ export const getInventory = async ({ search = '', stockStatus = 'all', category 
           badge,
           isVariant: true,
           variantIndex: idx,
-          createdAt
+          createdAt,
         });
       });
     } else {
@@ -92,7 +101,7 @@ export const getInventory = async ({ search = '', stockStatus = 'all', category 
         badge,
         isVariant: false,
         variantIndex: -1,
-        createdAt
+        createdAt,
       });
     }
   });
@@ -132,7 +141,7 @@ export const getInventory = async ({ search = '', stockStatus = 'all', category 
     currentPage: page,
     limit,
     categories,
-    sort: validSort
+    sort: validSort,
   };
 };
 
@@ -160,7 +169,13 @@ export const updateVariantStock = async ({ productId, color, size, fabric, newSt
 
   let variantFound = false;
 
-  if (product.variantRows && product.variantRows.length > 0 && targetColor && targetSize && targetFabric) {
+  if (
+    product.variantRows &&
+    product.variantRows.length > 0 &&
+    targetColor &&
+    targetSize &&
+    targetFabric
+  ) {
     const match = product.variantRows.find(
       (v) =>
         (v.color || '').trim() === targetColor &&
@@ -177,7 +192,10 @@ export const updateVariantStock = async ({ productId, color, size, fabric, newSt
 
   if (!variantFound && product.colorVariants && product.colorVariants.length > 0) {
     for (const group of product.colorVariants) {
-      if ((group.color || '').trim() === targetColor && (group.fabric || '').trim() === targetFabric) {
+      if (
+        (group.color || '').trim() === targetColor &&
+        (group.fabric || '').trim() === targetFabric
+      ) {
         for (const sizeEntry of group.sizes) {
           if ((sizeEntry.size || '').trim() === targetSize) {
             sizeEntry.stock = stockNum;

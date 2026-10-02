@@ -2,7 +2,12 @@ import * as couponService from '../../services/user/couponService.js';
 import catchAsync from '../../utils/catchAsync.js';
 import { validationResult } from 'express-validator';
 
-const isAjaxRequest = (req) => Boolean(req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || (req.headers.accept && req.headers.accept.includes('application/json')));
+const isAjaxRequest = (req) =>
+  Boolean(
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'))
+  );
 
 export const getCoupons = catchAsync(async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
@@ -30,7 +35,7 @@ export const getCoupons = catchAsync(async (req, res) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/coupons'
+    path: '/admin/coupons',
   });
 });
 
@@ -52,7 +57,7 @@ export const getAddCoupon = (req, res) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/coupons'
+    path: '/admin/coupons',
   });
 };
 
@@ -66,7 +71,7 @@ export const postAddCoupon = catchAsync(async (req, res) => {
       error_msg: null,
       success_msg: null,
       layout: 'layouts/admin-layout',
-      path: '/admin/coupons'
+      path: '/admin/coupons',
     });
   }
 
@@ -82,7 +87,7 @@ export const postAddCoupon = catchAsync(async (req, res) => {
       error_msg: null,
       success_msg: null,
       layout: 'layouts/admin-layout',
-      path: '/admin/coupons'
+      path: '/admin/coupons',
     });
   }
 });
@@ -101,7 +106,7 @@ export const getEditCoupon = catchAsync(async (req, res) => {
 
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
-  const error_msg = errors.length > 0 ? null : (req.session.error_msg || null);
+  const error_msg = errors.length > 0 ? null : req.session.error_msg || null;
   delete req.session.error_msg;
 
   res.render('admin/coupons/edit', {
@@ -112,7 +117,7 @@ export const getEditCoupon = catchAsync(async (req, res) => {
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
-    path: '/admin/coupons'
+    path: '/admin/coupons',
   });
 });
 
@@ -130,7 +135,7 @@ export const postEditCoupon = catchAsync(async (req, res) => {
       error_msg: null,
       success_msg: null,
       layout: 'layouts/admin-layout',
-      path: '/admin/coupons'
+      path: '/admin/coupons',
     });
   }
 
@@ -147,7 +152,7 @@ export const postEditCoupon = catchAsync(async (req, res) => {
       error_msg: null,
       success_msg: null,
       layout: 'layouts/admin-layout',
-      path: '/admin/coupons'
+      path: '/admin/coupons',
     });
   }
 });
@@ -157,7 +162,9 @@ export const softDeleteCoupon = async (req, res) => {
     const coupon = await couponService.softDeleteCoupon(req.params.id);
     if (!coupon) {
       if (req.xhr) {
-        return res.status(404).json({ success: false, message: 'Invalid coupon ID or coupon not found.' });
+        return res
+          .status(404)
+          .json({ success: false, message: 'Invalid coupon ID or coupon not found.' });
       }
       req.session.error_msg = 'Invalid coupon ID or coupon not found.';
       return res.redirect(req.get('Referrer') || '/admin/coupons');
@@ -172,7 +179,9 @@ export const softDeleteCoupon = async (req, res) => {
   } catch (err) {
     console.error('Error soft deleting coupon:', err);
     if (req.xhr) {
-      return res.status(500).json({ success: false, message: 'Unable to delete coupon. Please try again.' });
+      return res
+        .status(500)
+        .json({ success: false, message: 'Unable to delete coupon. Please try again.' });
     }
     req.session.error_msg = 'Unable to delete coupon. Please try again.';
     res.redirect(req.get('Referrer') || '/admin/coupons');
@@ -184,7 +193,9 @@ export const restoreCoupon = async (req, res) => {
     const coupon = await couponService.restoreCoupon(req.params.id);
     if (!coupon) {
       if (req.xhr) {
-        return res.status(404).json({ success: false, message: 'Invalid coupon ID or coupon not found.' });
+        return res
+          .status(404)
+          .json({ success: false, message: 'Invalid coupon ID or coupon not found.' });
       }
       req.session.error_msg = 'Invalid coupon ID or coupon not found.';
       return res.redirect(req.get('Referrer') || '/admin/coupons');
@@ -199,7 +210,9 @@ export const restoreCoupon = async (req, res) => {
   } catch (err) {
     console.error('Error restoring coupon:', err);
     if (req.xhr) {
-      return res.status(500).json({ success: false, message: 'Unable to restore coupon. Please try again.' });
+      return res
+        .status(500)
+        .json({ success: false, message: 'Unable to restore coupon. Please try again.' });
     }
     req.session.error_msg = 'Unable to restore coupon. Please try again.';
     res.redirect(req.get('Referrer') || '/admin/coupons');

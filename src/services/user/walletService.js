@@ -26,7 +26,7 @@ export const getWalletData = async (userId, page = 1, limit = 5) => {
     currentPage: pageNum,
     totalPages,
     totalCount,
-    limit: limitNum
+    limit: limitNum,
   };
 };
 
@@ -52,7 +52,10 @@ export const getTodayAddMoneyTotal = async (userId) => {
     const reasonStr = (tx.reason || '').toLowerCase();
 
     const isAddMoney =
-      (desc.includes('added funds') || desc.includes('add money') || reasonStr.includes('deposit via add money') || reasonStr.includes('add money')) &&
+      (desc.includes('added funds') ||
+        desc.includes('add money') ||
+        reasonStr.includes('deposit via add money') ||
+        reasonStr.includes('add money')) &&
       !reasonStr.includes('refund') &&
       !reasonStr.includes('referral') &&
       !reasonStr.includes('cancellation') &&
@@ -71,7 +74,14 @@ export const getTodayAddMoneyTotal = async (userId) => {
 /**
  * Credit funds to user wallet
  */
-export const creditWallet = async (userId, amount, description, reason = '', orderId = null, session = null) => {
+export const creditWallet = async (
+  userId,
+  amount,
+  description,
+  reason = '',
+  orderId = null,
+  session = null
+) => {
   const numericAmount = Number(amount);
   if (isNaN(numericAmount) || numericAmount <= 0) {
     throw new AppError('Invalid credit amount.', 400);
@@ -82,7 +92,10 @@ export const creditWallet = async (userId, amount, description, reason = '', ord
   const descLower = (description || '').toLowerCase();
   const reasonLower = (reason || '').toLowerCase();
   const isAddMoney =
-    (descLower.includes('added funds') || descLower.includes('add money') || reasonLower.includes('deposit via add money') || reasonLower.includes('add money')) &&
+    (descLower.includes('added funds') ||
+      descLower.includes('add money') ||
+      reasonLower.includes('deposit via add money') ||
+      reasonLower.includes('add money')) &&
     !reasonLower.includes('refund') &&
     !reasonLower.includes('referral') &&
     !reasonLower.includes('cancellation') &&
@@ -106,12 +119,12 @@ export const creditWallet = async (userId, amount, description, reason = '', ord
             description,
             reason: reason || description,
             orderId: orderId ? String(orderId) : null,
-            date: new Date()
-          }
+            date: new Date(),
+          },
         ],
-        $position: 0
-      }
-    }
+        $position: 0,
+      },
+    },
   };
 
   const options = { returnDocument: 'after', runValidators: true };
@@ -126,7 +139,14 @@ export const creditWallet = async (userId, amount, description, reason = '', ord
 /**
  * Debit funds from user wallet
  */
-export const debitWallet = async (userId, amount, description, reason = '', orderId = null, session = null) => {
+export const debitWallet = async (
+  userId,
+  amount,
+  description,
+  reason = '',
+  orderId = null,
+  session = null
+) => {
   const numericAmount = Number(amount);
   if (isNaN(numericAmount) || numericAmount <= 0) {
     throw new AppError('Invalid debit amount.', 400);
@@ -138,7 +158,10 @@ export const debitWallet = async (userId, amount, description, reason = '', orde
   const currentUser = await User.findById(userId).session(session || null);
   if (!currentUser) throw new AppError('User not found.', 404);
   if ((currentUser.walletBalance || 0) < roundedAmount) {
-    throw new AppError(`Insufficient wallet balance. Available balance: ₹${(currentUser.walletBalance || 0).toFixed(2)}`, 400);
+    throw new AppError(
+      `Insufficient wallet balance. Available balance: ₹${(currentUser.walletBalance || 0).toFixed(2)}`,
+      400
+    );
   }
 
   const updateData = {
@@ -152,12 +175,12 @@ export const debitWallet = async (userId, amount, description, reason = '', orde
             description,
             reason: reason || description,
             orderId: orderId ? String(orderId) : null,
-            date: new Date()
-          }
+            date: new Date(),
+          },
         ],
-        $position: 0
-      }
-    }
+        $position: 0,
+      },
+    },
   };
 
   const options = { returnDocument: 'after', runValidators: true };
@@ -170,7 +193,10 @@ export const debitWallet = async (userId, amount, description, reason = '', orde
 /**
  * Request Bank Withdrawal from Wallet
  */
-export const requestBankWithdrawal = async (userId, { accountNumber, holderName, bankName, ifsc, amount }) => {
+export const requestBankWithdrawal = async (
+  userId,
+  { accountNumber, holderName, bankName, ifsc, amount }
+) => {
   if (!accountNumber || !holderName || !bankName || !ifsc) {
     throw new AppError('Please provide complete bank account details.', 400);
   }
@@ -191,6 +217,6 @@ export const requestBankWithdrawal = async (userId, { accountNumber, holderName,
   return {
     success: true,
     remainingBalance: updatedUser.walletBalance,
-    message: `Successfully transferred ₹${numericAmount.toFixed(2)} to your bank account (${maskedAcc}).`
+    message: `Successfully transferred ₹${numericAmount.toFixed(2)} to your bank account (${maskedAcc}).`,
   };
 };

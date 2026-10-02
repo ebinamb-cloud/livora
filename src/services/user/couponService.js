@@ -11,7 +11,7 @@ const SORT_MAP = {
   code_asc: { code: 1 },
   code_desc: { code: -1 },
   expiry_asc: { expiryDate: 1 },
-  expiry_desc: { expiryDate: -1 }
+  expiry_desc: { expiryDate: -1 },
 };
 
 /**
@@ -23,10 +23,7 @@ export const getAdminCoupons = async ({ search = '', sort = 'newest', page = 1, 
 
   if (search && search.trim().length > 0) {
     const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
-    query.$or = [
-      { code: searchRegex },
-      { description: searchRegex }
-    ];
+    query.$or = [{ code: searchRegex }, { description: searchRegex }];
   }
 
   const sortObj = SORT_MAP[sort] || SORT_MAP.newest;
@@ -34,10 +31,7 @@ export const getAdminCoupons = async ({ search = '', sort = 'newest', page = 1, 
   const totalCoupons = await Coupon.countDocuments(query);
   const totalPages = Math.ceil(totalCoupons / limit) || 1;
 
-  const coupons = await Coupon.find(query)
-    .sort(sortObj)
-    .skip(skip)
-    .limit(limit);
+  const coupons = await Coupon.find(query).sort(sortObj).skip(skip).limit(limit);
 
   return {
     coupons,
@@ -45,7 +39,7 @@ export const getAdminCoupons = async ({ search = '', sort = 'newest', page = 1, 
     totalPages,
     currentPage: page,
     limit,
-    skip
+    skip,
   };
 };
 
@@ -71,19 +65,25 @@ export const createCoupon = async (couponData) => {
     expiryDate,
     usageLimit = null,
     description = '',
-    status = 'active'
+    status = 'active',
   } = couponData;
 
   const cleanCode = code.trim().toUpperCase();
   const numericValue = parseFloat(discountValue);
   const minPurch = parseFloat(minPurchase) || 0;
-  const maxDisc = (maxDiscount !== null && maxDiscount !== '' && maxDiscount !== undefined) ? parseFloat(maxDiscount) : null;
+  const maxDisc =
+    maxDiscount !== null && maxDiscount !== '' && maxDiscount !== undefined
+      ? parseFloat(maxDiscount)
+      : null;
   const sDate = startDate ? new Date(startDate) : new Date();
   const eDate = expiryDate ? new Date(expiryDate) : null;
-  const limitVal = (usageLimit !== null && usageLimit !== '' && usageLimit !== undefined) ? parseInt(usageLimit, 10) : null;
+  const limitVal =
+    usageLimit !== null && usageLimit !== '' && usageLimit !== undefined
+      ? parseInt(usageLimit, 10)
+      : null;
 
   // Legacy fallback field
-  const discountAmount = discountType === 'fixed' ? numericValue : (maxDisc || numericValue);
+  const discountAmount = discountType === 'fixed' ? numericValue : maxDisc || numericValue;
 
   const coupon = await Coupon.create({
     code: cleanCode,
@@ -97,7 +97,7 @@ export const createCoupon = async (couponData) => {
     usageLimit: limitVal,
     description: description ? description.trim() : '',
     isListed: status === 'active',
-    isDeleted: false
+    isDeleted: false,
   });
 
   return coupon;
@@ -122,18 +122,24 @@ export const updateCoupon = async (id, couponData) => {
     expiryDate,
     usageLimit = null,
     description = '',
-    status = 'active'
+    status = 'active',
   } = couponData;
 
   const cleanCode = code.trim().toUpperCase();
   const numericValue = parseFloat(discountValue);
   const minPurch = parseFloat(minPurchase) || 0;
-  const maxDisc = (maxDiscount !== null && maxDiscount !== '' && maxDiscount !== undefined) ? parseFloat(maxDiscount) : null;
+  const maxDisc =
+    maxDiscount !== null && maxDiscount !== '' && maxDiscount !== undefined
+      ? parseFloat(maxDiscount)
+      : null;
   const sDate = startDate ? new Date(startDate) : new Date();
   const eDate = expiryDate ? new Date(expiryDate) : null;
-  const limitVal = (usageLimit !== null && usageLimit !== '' && usageLimit !== undefined) ? parseInt(usageLimit, 10) : null;
+  const limitVal =
+    usageLimit !== null && usageLimit !== '' && usageLimit !== undefined
+      ? parseInt(usageLimit, 10)
+      : null;
 
-  const discountAmount = discountType === 'fixed' ? numericValue : (maxDisc || numericValue);
+  const discountAmount = discountType === 'fixed' ? numericValue : maxDisc || numericValue;
 
   coupon.code = cleanCode;
   coupon.discountType = discountType;
@@ -201,7 +207,7 @@ export const getAvailableCoupons = async (userId) => {
     isDeleted: false,
     isListed: true,
     $or: [{ startDate: { $eq: null } }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: { $eq: null } }, { expiryDate: { $gte: now } }]
+    $or: [{ expiryDate: { $eq: null } }, { expiryDate: { $gte: now } }],
   }).sort({ createdAt: -1 });
 
   return coupons.filter(
@@ -220,7 +226,7 @@ export const validateAndApplyCoupon = async (userId, couponCode, effectiveSubtot
   if (Array.isArray(rawCode)) {
     rawCode = rawCode[0];
   }
-  const strCode = typeof rawCode === 'string' ? rawCode : (rawCode ? String(rawCode) : '');
+  const strCode = typeof rawCode === 'string' ? rawCode : rawCode ? String(rawCode) : '';
 
   if (!strCode || !strCode.trim()) {
     throw new AppError('Coupon code is required.', 400);
@@ -233,7 +239,7 @@ export const validateAndApplyCoupon = async (userId, couponCode, effectiveSubtot
 
   const coupon = await Coupon.findOne({
     code: cleanCode,
-    isDeleted: false
+    isDeleted: false,
   });
 
   if (!coupon) {
@@ -257,7 +263,11 @@ export const validateAndApplyCoupon = async (userId, couponCode, effectiveSubtot
     throw new AppError('You have already used this coupon.', 400);
   }
 
-  if (coupon.usageLimit !== null && coupon.usageLimit !== undefined && coupon.usedCount >= coupon.usageLimit) {
+  if (
+    coupon.usageLimit !== null &&
+    coupon.usageLimit !== undefined &&
+    coupon.usedCount >= coupon.usageLimit
+  ) {
     throw new AppError('This coupon has reached its usage limit.', 400);
   }
 
@@ -291,7 +301,7 @@ export const validateAndApplyCoupon = async (userId, couponCode, effectiveSubtot
   return {
     couponCode: coupon.code,
     couponDiscount: finalDiscount,
-    message: `Coupon "${coupon.code}" applied successfully! You saved ₹${finalDiscount.toLocaleString('en-IN')}.`
+    message: `Coupon "${coupon.code}" applied successfully! You saved ₹${finalDiscount.toLocaleString('en-IN')}.`,
   };
 };
 
@@ -313,7 +323,7 @@ export const consumeCoupon = async (couponCode, userId) => {
 
   const query = {
     _id: coupon._id,
-    usedBy: { $ne: userId }
+    usedBy: { $ne: userId },
   };
   if (coupon.usageLimit !== null && coupon.usageLimit !== undefined) {
     query.usedCount = { $lt: coupon.usageLimit };
@@ -323,7 +333,7 @@ export const consumeCoupon = async (couponCode, userId) => {
     query,
     {
       $inc: { usedCount: 1 },
-      $addToSet: { usedBy: userId }
+      $addToSet: { usedBy: userId },
     },
     { returnDocument: 'after' }
   );
@@ -350,7 +360,7 @@ export const removeCoupon = async (userId) => {
   await cart.save();
 
   return {
-    message: 'Coupon removed successfully.'
+    message: 'Coupon removed successfully.',
   };
 };
 

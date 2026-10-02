@@ -2,7 +2,7 @@ import User from '../../models/User.js';
 
 /**
  * Find user by ID
- * @param {string} id 
+ * @param {string} id
  * @returns {Promise<Object>}
  */
 export const findById = async (id) => {
@@ -11,7 +11,7 @@ export const findById = async (id) => {
 
 /**
  * Find user by email
- * @param {string} email 
+ * @param {string} email
  * @returns {Promise<Object>}
  */
 export const findByEmail = async (email) => {
@@ -20,7 +20,7 @@ export const findByEmail = async (email) => {
 
 /**
  * Find user by Google ID
- * @param {string} googleId 
+ * @param {string} googleId
  * @returns {Promise<Object>}
  */
 export const findByGoogleId = async (googleId) => {
@@ -29,8 +29,8 @@ export const findByGoogleId = async (googleId) => {
 
 /**
  * Update user by ID
- * @param {string} id 
- * @param {Object} data 
+ * @param {string} id
+ * @param {Object} data
  * @returns {Promise<Object>}
  */
 export const updateById = async (id, data) => {
@@ -39,7 +39,7 @@ export const updateById = async (id, data) => {
 
 /**
  * Check if a user is blocked
- * @param {string} id 
+ * @param {string} id
  * @returns {Promise<boolean>}
  */
 export const isBlocked = async (id) => {
@@ -49,7 +49,7 @@ export const isBlocked = async (id) => {
 
 /**
  * Create a new user
- * @param {Object} data 
+ * @param {Object} data
  * @returns {Promise<Object>}
  */
 export const createUser = async (data) => {

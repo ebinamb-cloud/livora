@@ -7,12 +7,12 @@ import mongoose from 'mongoose';
 const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
 
 const SORT_MAP = {
-  oldest:        { createdAt: 1 },
+  oldest: { createdAt: 1 },
   discount_high: { discountPercentage: -1 },
-  discount_low:  { discountPercentage: 1 },
-  start_date:    { startDate: -1 },
-  expiry_date:   { expiryDate: 1 },
-  newest:        { createdAt: -1 }
+  discount_low: { discountPercentage: 1 },
+  start_date: { startDate: -1 },
+  expiry_date: { expiryDate: 1 },
+  newest: { createdAt: -1 },
 };
 
 function getSortObject(sortKey) {
@@ -37,7 +37,7 @@ export function calculateBestOffer(price, productOffer = 0, categoryOffer = 0) {
 
   return {
     bestOfferPercent,
-    offerPrice
+    offerPrice,
   };
 }
 
@@ -52,20 +52,28 @@ export async function syncAllProductOffers() {
     isDeleted: false,
     isListed: true,
     $or: [{ startDate: null }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }]
+    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
   });
 
   const products = await Product.find({ isDeleted: false }).populate('category');
 
   for (const product of products) {
     let bestProductOffer = product.productOffer || 0;
-    let bestCategoryOffer = (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed)
-      ? (product.category.categoryOffer || 0)
-      : 0;
+    let bestCategoryOffer =
+      product.category &&
+      typeof product.category === 'object' &&
+      !product.category.isDeleted &&
+      product.category.isListed
+        ? product.category.categoryOffer || 0
+        : 0;
 
     // Check specific active Offer documents
-    activeOffers.forEach(off => {
-      if (off.offerType === 'Product' && off.product && off.product.toString() === product._id.toString()) {
+    activeOffers.forEach((off) => {
+      if (
+        off.offerType === 'Product' &&
+        off.product &&
+        off.product.toString() === product._id.toString()
+      ) {
         bestProductOffer = Math.max(bestProductOffer, off.discountPercentage || 0);
       } else if (
         off.offerType === 'Category' &&
@@ -79,12 +87,22 @@ export async function syncAllProductOffers() {
       }
     });
 
-    const { bestOfferPercent, offerPrice } = calculateBestOffer(product.price, bestProductOffer, bestCategoryOffer);
+    const { bestOfferPercent, offerPrice } = calculateBestOffer(
+      product.price,
+      bestProductOffer,
+      bestCategoryOffer
+    );
     if (bestOfferPercent > 0 && offerPrice > 0) {
       product.offerPrice = offerPrice;
     } else {
-      const firstActive = (product.variantRows && product.variantRows.length > 0) ? (product.variantRows.find(r => r.status !== 'Disabled') || product.variantRows[0]) : null;
-      const variantOffer = (firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0) ? firstActive.offerPrice : undefined;
+      const firstActive =
+        product.variantRows && product.variantRows.length > 0
+          ? product.variantRows.find((r) => r.status !== 'Disabled') || product.variantRows[0]
+          : null;
+      const variantOffer =
+        firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0
+          ? firstActive.offerPrice
+          : undefined;
       product.offerPrice = variantOffer;
     }
     await product.save();
@@ -102,27 +120,58 @@ export async function syncProductOfferPrice(product, categoryOfferPercent = null
     isDeleted: false,
     isListed: true,
     $or: [{ startDate: null }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }]
+    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
   });
 
   let bestProductOffer = product.productOffer || 0;
-  let catIdStr = product.category ? (product.category._id ? product.category._id.toString() : product.category.toString()) : '';
-  let bestCategoryOffer = categoryOfferPercent !== null ? categoryOfferPercent : ((product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed) ? (product.category.categoryOffer || 0) : 0);
+  let catIdStr = product.category
+    ? product.category._id
+      ? product.category._id.toString()
+      : product.category.toString()
+    : '';
+  let bestCategoryOffer =
+    categoryOfferPercent !== null
+      ? categoryOfferPercent
+      : product.category &&
+          typeof product.category === 'object' &&
+          !product.category.isDeleted &&
+          product.category.isListed
+        ? product.category.categoryOffer || 0
+        : 0;
 
-  activeOffers.forEach(off => {
-    if (off.offerType === 'Product' && off.product && off.product.toString() === product._id.toString()) {
+  activeOffers.forEach((off) => {
+    if (
+      off.offerType === 'Product' &&
+      off.product &&
+      off.product.toString() === product._id.toString()
+    ) {
       bestProductOffer = Math.max(bestProductOffer, off.discountPercentage || 0);
-    } else if (off.offerType === 'Category' && off.category && catIdStr && off.category.toString() === catIdStr) {
+    } else if (
+      off.offerType === 'Category' &&
+      off.category &&
+      catIdStr &&
+      off.category.toString() === catIdStr
+    ) {
       bestCategoryOffer = Math.max(bestCategoryOffer, off.discountPercentage || 0);
     }
   });
 
-  const { bestOfferPercent, offerPrice } = calculateBestOffer(product.price, bestProductOffer, bestCategoryOffer);
+  const { bestOfferPercent, offerPrice } = calculateBestOffer(
+    product.price,
+    bestProductOffer,
+    bestCategoryOffer
+  );
   if (bestOfferPercent > 0 && offerPrice > 0) {
     product.offerPrice = offerPrice;
   } else {
-    const firstActive = (product.variantRows && product.variantRows.length > 0) ? (product.variantRows.find(r => r.status !== 'Disabled') || product.variantRows[0]) : null;
-    const variantOffer = (firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0) ? firstActive.offerPrice : undefined;
+    const firstActive =
+      product.variantRows && product.variantRows.length > 0
+        ? product.variantRows.find((r) => r.status !== 'Disabled') || product.variantRows[0]
+        : null;
+    const variantOffer =
+      firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0
+        ? firstActive.offerPrice
+        : undefined;
     product.offerPrice = variantOffer;
   }
   await product.save();
@@ -139,7 +188,7 @@ export const getActiveReferralOffer = async () => {
     isDeleted: false,
     isListed: true,
     $or: [{ startDate: null }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }]
+    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
   }).sort({ createdAt: -1 });
 };
 
@@ -153,7 +202,7 @@ export const getOffers = async ({ search = '', sort = 'newest', page = 1, limit 
 
   if (search) {
     const searchRegex = new RegExp(escapeRegex(search), 'i');
-    
+
     // Find matching products and categories for text search
     const matchingProducts = await Product.find({ name: searchRegex }).select('_id');
     const matchingCategories = await Category.find({ name: searchRegex }).select('_id');
@@ -161,13 +210,13 @@ export const getOffers = async ({ search = '', sort = 'newest', page = 1, limit 
     query.$or = [
       { title: searchRegex },
       { offerType: searchRegex },
-      { product: { $in: matchingProducts.map(p => p._id) } },
-      { category: { $in: matchingCategories.map(c => c._id) } }
+      { product: { $in: matchingProducts.map((p) => p._id) } },
+      { category: { $in: matchingCategories.map((c) => c._id) } },
     ];
   }
 
   const totalOffers = await Offer.countDocuments(query);
-  const totalPages  = Math.ceil(totalOffers / limit) || 1;
+  const totalPages = Math.ceil(totalOffers / limit) || 1;
 
   const offers = await Offer.find(query)
     .populate('product', 'name price offerPrice')
@@ -182,7 +231,7 @@ export const getOffers = async ({ search = '', sort = 'newest', page = 1, limit 
     totalPages,
     currentPage: page,
     limit,
-    skip
+    skip,
   };
 };
 
@@ -198,15 +247,35 @@ export const getOfferById = async (id) => {
  * Create new Offer
  */
 export const createOffer = async (offerData) => {
-  const { title, offerType, productId, categoryId, discountPercentage, referralRewardAmount, startDate, expiryDate, status } = offerData;
+  const {
+    title,
+    offerType,
+    productId,
+    categoryId,
+    discountPercentage,
+    referralRewardAmount,
+    startDate,
+    expiryDate,
+    status,
+  } = offerData;
 
-  const cleanProduct = (offerType === 'Product' && productId && typeof productId === 'string' && productId.trim() && mongoose.Types.ObjectId.isValid(productId.trim()))
-    ? productId.trim()
-    : null;
+  const cleanProduct =
+    offerType === 'Product' &&
+    productId &&
+    typeof productId === 'string' &&
+    productId.trim() &&
+    mongoose.Types.ObjectId.isValid(productId.trim())
+      ? productId.trim()
+      : null;
 
-  const cleanCategory = (offerType === 'Category' && categoryId && typeof categoryId === 'string' && categoryId.trim() && mongoose.Types.ObjectId.isValid(categoryId.trim()))
-    ? categoryId.trim()
-    : null;
+  const cleanCategory =
+    offerType === 'Category' &&
+    categoryId &&
+    typeof categoryId === 'string' &&
+    categoryId.trim() &&
+    mongoose.Types.ObjectId.isValid(categoryId.trim())
+      ? categoryId.trim()
+      : null;
 
   let cleanStart = null;
   if (startDate && typeof startDate === 'string' && startDate.trim()) {
@@ -226,8 +295,8 @@ export const createOffer = async (offerData) => {
     }
   }
 
-  const rewardAmt = offerType === 'Referral' ? (parseFloat(referralRewardAmount) || 100) : 100;
-  const discountPct = offerType === 'Referral' ? 0 : (parseFloat(discountPercentage) || 0);
+  const rewardAmt = offerType === 'Referral' ? parseFloat(referralRewardAmount) || 100 : 100;
+  const discountPct = offerType === 'Referral' ? 0 : parseFloat(discountPercentage) || 0;
 
   const newOffer = new Offer({
     title: title.trim(),
@@ -239,7 +308,7 @@ export const createOffer = async (offerData) => {
     startDate: cleanStart,
     expiryDate: cleanExpiry,
     isListed: status === 'active',
-    isDeleted: false
+    isDeleted: false,
   });
 
   await newOffer.save();
@@ -255,15 +324,35 @@ export const updateOffer = async (id, offerData) => {
   const offer = await Offer.findOne({ _id: id });
   if (!offer) return null;
 
-  const { title, offerType, productId, categoryId, discountPercentage, referralRewardAmount, startDate, expiryDate, status } = offerData;
+  const {
+    title,
+    offerType,
+    productId,
+    categoryId,
+    discountPercentage,
+    referralRewardAmount,
+    startDate,
+    expiryDate,
+    status,
+  } = offerData;
 
-  const cleanProduct = (offerType === 'Product' && productId && typeof productId === 'string' && productId.trim() && mongoose.Types.ObjectId.isValid(productId.trim()))
-    ? productId.trim()
-    : null;
+  const cleanProduct =
+    offerType === 'Product' &&
+    productId &&
+    typeof productId === 'string' &&
+    productId.trim() &&
+    mongoose.Types.ObjectId.isValid(productId.trim())
+      ? productId.trim()
+      : null;
 
-  const cleanCategory = (offerType === 'Category' && categoryId && typeof categoryId === 'string' && categoryId.trim() && mongoose.Types.ObjectId.isValid(categoryId.trim()))
-    ? categoryId.trim()
-    : null;
+  const cleanCategory =
+    offerType === 'Category' &&
+    categoryId &&
+    typeof categoryId === 'string' &&
+    categoryId.trim() &&
+    mongoose.Types.ObjectId.isValid(categoryId.trim())
+      ? categoryId.trim()
+      : null;
 
   let cleanStart = null;
   if (startDate && typeof startDate === 'string' && startDate.trim()) {
@@ -283,8 +372,8 @@ export const updateOffer = async (id, offerData) => {
     }
   }
 
-  const rewardAmt = offerType === 'Referral' ? (parseFloat(referralRewardAmount) || 100) : 100;
-  const discountPct = offerType === 'Referral' ? 0 : (parseFloat(discountPercentage) || 0);
+  const rewardAmt = offerType === 'Referral' ? parseFloat(referralRewardAmount) || 100 : 100;
+  const discountPct = offerType === 'Referral' ? 0 : parseFloat(discountPercentage) || 0;
 
   offer.title = title.trim();
   offer.offerType = offerType;

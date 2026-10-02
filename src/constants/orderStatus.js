@@ -7,7 +7,7 @@ const ORDER_STATUS = {
   SHIPPED: 'Shipped',
   OUT_FOR_DELIVERY: 'Out for Delivery',
   DELIVERED: 'Delivered',
-  CANCELLED: 'Cancelled'
+  CANCELLED: 'Cancelled',
 };
 
 const ORDER_TRANSITIONS = {
@@ -15,7 +15,7 @@ const ORDER_TRANSITIONS = {
   [ORDER_STATUS.SHIPPED]: [ORDER_STATUS.OUT_FOR_DELIVERY, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.OUT_FOR_DELIVERY]: [ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.DELIVERED]: [],
-  [ORDER_STATUS.CANCELLED]: []
+  [ORDER_STATUS.CANCELLED]: [],
 };
 
 const RETURN_STATUS = {
@@ -23,20 +23,20 @@ const RETURN_STATUS = {
   APPROVED: 'Return Approved',
   PICKUP_INITIATED: 'Pickup Initiated',
   PICKED_UP: 'Picked Up',
-  REFUND_PROCESSED: 'Refund Processed'
+  REFUND_PROCESSED: 'Refund Processed',
 };
 
 const RETURN_TRANSITIONS = {
   [RETURN_STATUS.APPROVED]: [RETURN_STATUS.PICKUP_INITIATED],
   [RETURN_STATUS.PICKUP_INITIATED]: [RETURN_STATUS.PICKED_UP],
-  [RETURN_STATUS.PICKED_UP]: [RETURN_STATUS.REFUND_PROCESSED]
+  [RETURN_STATUS.PICKED_UP]: [RETURN_STATUS.REFUND_PROCESSED],
 };
 
 const REQUEST_STATUS = {
   NONE: 'None',
   PENDING: 'Pending',
   APPROVED: 'Approved',
-  REJECTED: 'Rejected'
+  REJECTED: 'Rejected',
 };
 
 const CANCELLATION_REASONS = [
@@ -44,7 +44,7 @@ const CANCELLATION_REASONS = [
   'Found a better product',
   'Delivery is taking too long',
   'Changed my mind',
-  'Other'
+  'Other',
 ];
 
 const RETURN_REASONS = [
@@ -53,7 +53,7 @@ const RETURN_REASONS = [
   'Size/fit issue',
   'Product differs from description',
   'Quality issue',
-  'Other'
+  'Other',
 ];
 
 const LOW_STOCK_LIMIT = 5;
@@ -68,6 +68,5 @@ export {
   CANCELLATION_REASONS,
   RETURN_REASONS,
   LOW_STOCK_LIMIT,
-  RETURN_WINDOW_DAYS
+  RETURN_WINDOW_DAYS,
 };
-

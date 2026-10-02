@@ -25,7 +25,7 @@ export const createAddress = async (userId, data) => {
   const address = new Address({
     ...data,
     userId,
-    isDefault: data.isDefault === 'on' || count === 0
+    isDefault: data.isDefault === 'on' || count === 0,
   });
 
   return await address.save();
@@ -46,11 +46,11 @@ export const updateAddress = async (id, userId, data) => {
     id,
     {
       ...data,
-      isDefault: data.isDefault === 'on'
+      isDefault: data.isDefault === 'on',
     },
     {
       returnDocument: 'after',
-      runValidators: true
+      runValidators: true,
     }
   );
 };

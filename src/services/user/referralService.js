@@ -54,7 +54,7 @@ export const processReferral = async (referralCode, newUserId) => {
     rewardAmount,
     status: 'pending',
     rewardCredited: false,
-    rewardedAt: null
+    rewardedAt: null,
   });
   await referral.save();
 
@@ -80,14 +80,14 @@ export const approveReferral = async (referralId) => {
       _id: referralId,
       status: 'pending',
       rewardCredited: false,
-      isDeleted: { $ne: true }
+      isDeleted: { $ne: true },
     },
     {
       $set: {
         status: 'completed',
         rewardCredited: true,
-        rewardedAt: new Date()
-      }
+        rewardedAt: new Date(),
+      },
     },
     { returnDocument: 'after' }
   )
@@ -137,13 +137,13 @@ export const rejectReferral = async (referralId) => {
       _id: referralId,
       status: 'pending',
       rewardCredited: false,
-      isDeleted: { $ne: true }
+      isDeleted: { $ne: true },
     },
     {
       $set: {
         status: 'cancelled',
-        rewardCredited: false
-      }
+        rewardCredited: false,
+      },
     },
     { returnDocument: 'after' }
   );
@@ -169,7 +169,7 @@ export const getUserReferralData = async (user, req, page = 1, limit = 5) => {
       history: [],
       currentPage: 1,
       totalPages: 1,
-      totalCount: 0
+      totalCount: 0,
     };
   }
 
@@ -180,7 +180,7 @@ export const getUserReferralData = async (user, req, page = 1, limit = 5) => {
   }
 
   const host = req ? req.get('host') : 'localhost:3000';
-  const protocol = (req && req.protocol) ? req.protocol : 'http';
+  const protocol = req && req.protocol ? req.protocol : 'http';
   const referralLink = `${protocol}://${host}/signup?ref=${user.referralCode}`;
 
   const query = { referrer: user._id, isDeleted: false };
@@ -196,23 +196,23 @@ export const getUserReferralData = async (user, req, page = 1, limit = 5) => {
       .populate('referredUser', 'name email')
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(limitNum)
+      .limit(limitNum),
   ]);
 
-  const successfulCount = allReferrals.filter(r => r.status === 'completed').length;
-  const pendingCount = allReferrals.filter(r => r.status === 'pending').length;
+  const successfulCount = allReferrals.filter((r) => r.status === 'completed').length;
+  const pendingCount = allReferrals.filter((r) => r.status === 'pending').length;
 
   // Earnings ONLY include COMPLETED referrals!
   const totalEarnings = allReferrals
-    .filter(r => r.status === 'completed' && r.rewardCredited)
+    .filter((r) => r.status === 'completed' && r.rewardCredited)
     .reduce((sum, r) => sum + (r.rewardAmount || 0), 0);
 
-  const history = paginatedReferrals.map(r => ({
+  const history = paginatedReferrals.map((r) => ({
     _id: r._id,
     referredUser: r.referredUser ? r.referredUser.name : 'Referred User',
     rewardAmount: r.rewardAmount || 100,
-    status: r.status ? (r.status.charAt(0).toUpperCase() + r.status.slice(1)) : 'Pending',
-    createdAt: r.createdAt
+    status: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Pending',
+    createdAt: r.createdAt,
   }));
 
   const totalPages = Math.ceil(totalCount / limitNum) || 1;
@@ -227,7 +227,7 @@ export const getUserReferralData = async (user, req, page = 1, limit = 5) => {
     currentPage: pageNum,
     totalPages,
     totalCount,
-    limit: limitNum
+    limit: limitNum,
   };
 };
 
@@ -238,7 +238,12 @@ export const getReferralData = getUserReferralData;
  * - Backend sorting: Newest, Oldest, Most Referred, Least Referred
  * - Server-side search on Referrer Name, Referrer Email, Referred User Name, Referred User Email, Referral Code
  */
-export const getAdminReferrals = async ({ page = 1, limit = 10, search = '', sort = 'newest' } = {}) => {
+export const getAdminReferrals = async ({
+  page = 1,
+  limit = 10,
+  search = '',
+  sort = 'newest',
+} = {}) => {
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const limitNum = Math.max(1, parseInt(limit, 10) || 10);
   const skip = (pageNum - 1) * limitNum;
@@ -248,15 +253,15 @@ export const getAdminReferrals = async ({ page = 1, limit = 10, search = '', sor
   if (search && search.trim() !== '') {
     const searchRegex = new RegExp(search.trim(), 'i');
     const matchingUsers = await User.find({
-      $or: [{ name: searchRegex }, { email: searchRegex }]
+      $or: [{ name: searchRegex }, { email: searchRegex }],
     }).select('_id');
 
-    const matchingUserIds = matchingUsers.map(u => u._id);
+    const matchingUserIds = matchingUsers.map((u) => u._id);
 
     matchQuery.$or = [
       { referralCode: searchRegex },
       { referrer: { $in: matchingUserIds } },
-      { referredUser: { $in: matchingUserIds } }
+      { referredUser: { $in: matchingUserIds } },
     ];
   }
 
@@ -278,23 +283,23 @@ export const getAdminReferrals = async ({ page = 1, limit = 10, search = '', sor
                   $and: [
                     { $eq: ['$referrer', '$$refId'] },
                     { $eq: ['$status', 'completed'] },
-                    { $ne: ['$isDeleted', true] }
-                  ]
-                }
-              }
-            }
+                    { $ne: ['$isDeleted', true] },
+                  ],
+                },
+              },
+            },
           ],
-          as: 'referrerCompletedList'
-        }
+          as: 'referrerCompletedList',
+        },
       },
       {
         $addFields: {
-          referrerCompletedCount: { $size: '$referrerCompletedList' }
-        }
+          referrerCompletedCount: { $size: '$referrerCompletedList' },
+        },
       },
       {
-        $sort: { referrerCompletedCount: sortDir, createdAt: -1 }
-      }
+        $sort: { referrerCompletedCount: sortDir, createdAt: -1 },
+      },
     ];
 
     const countResult = await Referral.countDocuments(matchQuery);
@@ -305,7 +310,7 @@ export const getAdminReferrals = async ({ page = 1, limit = 10, search = '', sor
     const rawReferrals = await Referral.aggregate(pipeline);
     const referrals = await Referral.populate(rawReferrals, [
       { path: 'referrer', select: 'name email' },
-      { path: 'referredUser', select: 'name email' }
+      { path: 'referredUser', select: 'name email' },
     ]);
 
     const totalPages = Math.ceil(totalCount / limitNum) || 1;
@@ -318,7 +323,7 @@ export const getAdminReferrals = async ({ page = 1, limit = 10, search = '', sor
       startIndex: skip,
       limit: limitNum,
       search,
-      sort
+      sort,
     };
   }
 
@@ -333,7 +338,7 @@ export const getAdminReferrals = async ({ page = 1, limit = 10, search = '', sor
       .sort(sortOption)
       .skip(skip)
       .limit(limitNum),
-    Referral.countDocuments(matchQuery)
+    Referral.countDocuments(matchQuery),
   ]);
 
   const totalPages = Math.ceil(totalCount / limitNum) || 1;
@@ -346,7 +351,7 @@ export const getAdminReferrals = async ({ page = 1, limit = 10, search = '', sor
     startIndex: skip,
     limit: limitNum,
     search,
-    sort
+    sort,
   };
 };
 
@@ -365,7 +370,11 @@ export const getReferralById = async (id) => {
  * Soft Delete Referral
  */
 export const softDeleteReferral = async (id) => {
-  const referral = await Referral.findByIdAndUpdate(id, { isDeleted: true }, { returnDocument: 'after' });
+  const referral = await Referral.findByIdAndUpdate(
+    id,
+    { isDeleted: true },
+    { returnDocument: 'after' }
+  );
   if (!referral) throw new AppError('Referral record not found', 404);
   return referral;
 };
@@ -374,7 +383,11 @@ export const softDeleteReferral = async (id) => {
  * Restore Soft-deleted Referral
  */
 export const restoreReferral = async (id) => {
-  const referral = await Referral.findByIdAndUpdate(id, { isDeleted: false }, { returnDocument: 'after' });
+  const referral = await Referral.findByIdAndUpdate(
+    id,
+    { isDeleted: false },
+    { returnDocument: 'after' }
+  );
   if (!referral) throw new AppError('Referral record not found', 404);
   return referral;
 };

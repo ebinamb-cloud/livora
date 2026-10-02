@@ -3,12 +3,15 @@ import { body } from 'express-validator';
 export const updateStockValidation = [
   body('productId')
     .trim()
-    .notEmpty().withMessage('Product ID is required')
-    .isMongoId().withMessage('Invalid Product ID'),
+    .notEmpty()
+    .withMessage('Product ID is required')
+    .isMongoId()
+    .withMessage('Invalid Product ID'),
 
   body('newStock')
     .trim()
-    .notEmpty().withMessage('Stock quantity is required.')
+    .notEmpty()
+    .withMessage('Stock quantity is required.')
     .custom((value) => {
       const num = Number(value);
       if (isNaN(num)) {
@@ -21,6 +24,5 @@ export const updateStockValidation = [
         throw new Error('Stock cannot be negative.');
       }
       return true;
-    })
+    }),
 ];
-

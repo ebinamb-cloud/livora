@@ -6,7 +6,6 @@ export const getHomePage = async (req, res, next) => {
   try {
     const categories = await Category.find({ isDeleted: false }).sort({ createdAt: -1 }).lean();
 
-
     const featuredProducts = await Product.find()
       .populate('category')
       .sort({ createdAt: -1 })
@@ -24,7 +23,7 @@ export const getHomePage = async (req, res, next) => {
     if (res.locals.user) {
       const wishlist = await Wishlist.findOne({ user: res.locals.user._id });
       if (wishlist) {
-        wishlistProductIds = wishlist.products.map(pId => pId.toString());
+        wishlistProductIds = wishlist.products.map((pId) => pId.toString());
       }
     }
 
@@ -32,7 +31,7 @@ export const getHomePage = async (req, res, next) => {
     const heroProduct = await Product.findOne({
       $or: [{ name: /ivory/i }, { name: /gown/i }, { name: /bridal/i }],
       isDeleted: false,
-      isListed: true
+      isListed: true,
     }).populate('category');
 
     res.render('user/home', {
@@ -41,7 +40,7 @@ export const getHomePage = async (req, res, next) => {
       heroProduct,
       categories,
       wishlistProductIds,
-      user: res.locals.user || null
+      user: res.locals.user || null,
     });
   } catch (err) {
     next(err);

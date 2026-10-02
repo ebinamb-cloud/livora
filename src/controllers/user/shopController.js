@@ -48,7 +48,7 @@ export const getShopPage = async (req, res) => {
     // Active & listed categories only for filter options
     const activeCategories = await Category.find({
       isDeleted: false,
-      isListed: true
+      isListed: true,
     }).sort({ name: 1 });
 
     const activeCategoryIds = activeCategories.map((c) => c._id.toString());
@@ -82,8 +82,8 @@ export const getShopPage = async (req, res) => {
         $or: [
           { name: searchRegex },
           { brand: searchRegex },
-          { category: { $in: matchingCategoryIds } }
-        ]
+          { category: { $in: matchingCategoryIds } },
+        ],
       });
     }
 
@@ -128,7 +128,7 @@ export const getShopPage = async (req, res) => {
         totalPages,
         startItem,
         endItem,
-        wishlistProductIds
+        wishlistProductIds,
       });
     }
 
@@ -155,7 +155,7 @@ export const getShopPage = async (req, res) => {
       minPrice: req.query.minPrice || '',
       maxPrice: req.query.maxPrice || '',
       wishlistProductIds,
-      user: res.locals.user || null
+      user: res.locals.user || null,
     });
   } catch (err) {
     console.error('Error fetching shop page:', err);
@@ -169,8 +169,10 @@ export const getCollectionsPage = async (req, res) => {
   try {
     const categories = await Category.find({
       isDeleted: false,
-      isListed: true
-    }).sort({ name: 1 }).lean();
+      isListed: true,
+    })
+      .sort({ name: 1 })
+      .lean();
 
     // Attach product count and display image for each category
     const collections = await Promise.all(
@@ -178,13 +180,13 @@ export const getCollectionsPage = async (req, res) => {
         const productCount = await Product.countDocuments({
           category: cat._id,
           isDeleted: false,
-          isListed: true
+          isListed: true,
         });
 
         const sampleProduct = await Product.findOne({
           category: cat._id,
           isDeleted: false,
-          isListed: true
+          isListed: true,
         }).select('images');
 
         const displayImage = cat.image || sampleProduct?.images?.[0]?.url || '';
@@ -192,7 +194,7 @@ export const getCollectionsPage = async (req, res) => {
         return {
           ...cat,
           productCount,
-          displayImage
+          displayImage,
         };
       })
     );
@@ -201,7 +203,7 @@ export const getCollectionsPage = async (req, res) => {
       title: 'Bridal & Couture Collections - Livora',
       path: '/collections',
       collections,
-      user: res.locals.user || null
+      user: res.locals.user || null,
     });
   } catch (err) {
     console.error('Error loading collections page:', err);
@@ -219,7 +221,7 @@ export const getSupportPage = async (req, res) => {
       title: 'Client Support & Care - Livora',
       path: '/support',
       supportEmail,
-      user: res.locals.user || null
+      user: res.locals.user || null,
     });
   } catch (err) {
     console.error('Error loading support page:', err);
@@ -248,7 +250,8 @@ export const getProductDetails = async (req, res) => {
     const isUnavailable =
       product.isDeleted === true ||
       product.isListed === false ||
-      (product.category && (product.category.isDeleted === true || product.category.isListed === false));
+      (product.category &&
+        (product.category.isDeleted === true || product.category.isListed === false));
 
     // Self-healing check: populate variantStocks if empty
     if (!product.variantStocks || product.variantStocks.length === 0) {
@@ -257,36 +260,28 @@ export const getProductDetails = async (req, res) => {
 
     // Calculate discount percentage
     let discountPercentage = 0;
-    if (
-      product.offerPrice > 0 &&
-      product.price > 0 &&
-      product.offerPrice < product.price
-    ) {
-      discountPercentage = Math.round(
-        ((product.price - product.offerPrice) / product.price) * 100
-      );
+    if (product.offerPrice > 0 && product.price > 0 && product.offerPrice < product.price) {
+      discountPercentage = Math.round(((product.price - product.offerPrice) / product.price) * 100);
     }
 
     // Related Products (Same category or same brand, limit 6)
     const relatedProducts = await Product.find({
       _id: { $ne: product._id },
-      $or: [{ category: product.category?._id }, { brand: product.brand }]
+      $or: [{ category: product.category?._id }, { brand: product.brand }],
     })
       .populate('category', 'name')
       .limit(6);
 
     // Active Coupons
-    let coupons = await Coupon.find({ isListed: true, isDeleted: false }).limit(
-      2
-    );
+    let coupons = await Coupon.find({ isListed: true, isDeleted: false }).limit(2);
 
     if (!coupons || coupons.length === 0) {
       coupons = [
         {
           code: 'LIVORA1000',
           discountAmount: 1000,
-          description: 'Save ₹1,000 on orders over ₹10,000'
-        }
+          description: 'Save ₹1,000 on orders over ₹10,000',
+        },
       ];
     }
 
@@ -295,7 +290,7 @@ export const getProductDetails = async (req, res) => {
     if (res.locals.user) {
       const wishlist = await Wishlist.findOne({
         user: res.locals.user._id,
-        products: product._id
+        products: product._id,
       });
       if (wishlist) isInWishlist = true;
     }
@@ -308,7 +303,7 @@ export const getProductDetails = async (req, res) => {
       relatedProducts,
       coupons,
       isInWishlist,
-      user: res.locals.user || null
+      user: res.locals.user || null,
     });
   } catch (err) {
     console.error('Error fetching product details:', err);

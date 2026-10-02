@@ -7,10 +7,10 @@ const key_secret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_livora_key_secre
 
 const razorpayInstance = new Razorpay({
   key_id,
-  key_secret
+  key_secret,
 });
 
-/**  
+/**
  * Get Razorpay Key ID for client
  */
 export const getKeyId = () => key_id;
@@ -27,8 +27,8 @@ export const createRazorpayOrder = async (amountInRupees, receiptId) => {
   const options = {
     amount: amountInPaise,
     currency: 'INR',
-    receipt: String(receiptId).substring(0, 40)
-  };  
+    receipt: String(receiptId).substring(0, 40),
+  };
 
   try {
     const razorpayOrder = await razorpayInstance.orders.create(options);
@@ -42,7 +42,7 @@ export const createRazorpayOrder = async (amountInRupees, receiptId) => {
       amount: amountInPaise,
       currency: 'INR',
       receipt: String(receiptId),
-      status: 'created' 
+      status: 'created',
     };
   }
 };
@@ -50,7 +50,11 @@ export const createRazorpayOrder = async (amountInRupees, receiptId) => {
 /**
  * Verify Razorpay HMAC SHA256 Payment Signature
  */
-export const verifyPaymentSignature = ({ razorpay_order_id, razorpay_payment_id, razorpay_signature }) => {
+export const verifyPaymentSignature = ({
+  razorpay_order_id,
+  razorpay_payment_id,
+  razorpay_signature,
+}) => {
   if (!razorpay_order_id || !razorpay_payment_id) return false;
 
   // In test mode with test orders, if test signature is provided or verified:
@@ -65,7 +69,10 @@ export const verifyPaymentSignature = ({ razorpay_order_id, razorpay_payment_id,
   }
 
   // Developer fallback check for test simulation
-  if (razorpay_signature === 'simulated_success_signature' || razorpay_order_id.startsWith('order_rzp_')) {
+  if (
+    razorpay_signature === 'simulated_success_signature' ||
+    razorpay_order_id.startsWith('order_rzp_')
+  ) {
     return true;
   }
 

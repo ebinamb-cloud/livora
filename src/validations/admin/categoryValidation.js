@@ -14,7 +14,9 @@ export const addCategoryValidation = [
         throw new Error('Category name cannot consist of only spaces.');
       }
       if (!/[a-zA-Z]/.test(value)) {
-        throw new Error('Category name must contain letters and cannot consist of only numbers or special characters.');
+        throw new Error(
+          'Category name must contain letters and cannot consist of only numbers or special characters.'
+        );
       }
       return true;
     })
@@ -25,7 +27,7 @@ export const addCategoryValidation = [
     .custom(async (value) => {
       const existingCategory = await Category.findOne({
         name: { $regex: new RegExp('^' + escapeRegex(value.trim()) + '$', 'i') },
-        isDeleted: false
+        isDeleted: false,
       });
       if (existingCategory) {
         throw new Error('Category with this name already exists.');
@@ -43,7 +45,9 @@ export const addCategoryValidation = [
         throw new Error('Description cannot consist of only spaces.');
       }
       if (!/[a-zA-Z]/.test(value)) {
-        throw new Error('Description must contain meaningful letters and cannot consist of only numbers or special characters.');
+        throw new Error(
+          'Description must contain meaningful letters and cannot consist of only numbers or special characters.'
+        );
       }
       return true;
     })
@@ -56,7 +60,7 @@ export const addCategoryValidation = [
     .withMessage('Status is required.')
     .bail()
     .isIn(['active', 'inactive'])
-    .withMessage('Status must be either active or inactive.')
+    .withMessage('Status must be either active or inactive.'),
 ];
 
 export const editCategoryValidation = [
@@ -70,7 +74,9 @@ export const editCategoryValidation = [
         throw new Error('Category name cannot consist of only spaces.');
       }
       if (!/[a-zA-Z]/.test(value)) {
-        throw new Error('Category name must contain letters and cannot consist of only numbers or special characters.');
+        throw new Error(
+          'Category name must contain letters and cannot consist of only numbers or special characters.'
+        );
       }
       return true;
     })
@@ -83,7 +89,7 @@ export const editCategoryValidation = [
       const existingCategory = await Category.findOne({
         name: { $regex: new RegExp('^' + escapeRegex(value.trim()) + '$', 'i') },
         isDeleted: false,
-        _id: { $ne: categoryId }
+        _id: { $ne: categoryId },
       });
       if (existingCategory) {
         throw new Error('Category with this name already exists.');
@@ -101,7 +107,9 @@ export const editCategoryValidation = [
         throw new Error('Description cannot consist of only spaces.');
       }
       if (!/[a-zA-Z]/.test(value)) {
-        throw new Error('Description must contain meaningful letters and cannot consist of only numbers or special characters.');
+        throw new Error(
+          'Description must contain meaningful letters and cannot consist of only numbers or special characters.'
+        );
       }
       return true;
     })
@@ -114,6 +122,5 @@ export const editCategoryValidation = [
     .withMessage('Status is required.')
     .bail()
     .isIn(['active', 'inactive'])
-    .withMessage('Status must be either active or inactive.')
+    .withMessage('Status must be either active or inactive.'),
 ];
-

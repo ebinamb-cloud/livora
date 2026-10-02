@@ -12,14 +12,10 @@ import {
   adminForgotPasswordValidation,
   adminVerifyOtpValidation,
   adminResetPasswordValidation,
-  adminUserActionValidation
+  adminUserActionValidation,
 } from '../../validations/admin/adminValidation.js';
 
-import {
-  isAdminAuth,
-  isAdminGuest,
-  passAdminToViews
-} from '../../middleware/auth/adminAuth.js';
+import { isAdminAuth, isAdminGuest, passAdminToViews } from '../../middleware/auth/adminAuth.js';
 
 import nocache from '../../middleware/security/nocache.js';
 
@@ -35,14 +31,29 @@ router.get('/login', isAdminGuest, adminController.getLogin);
 router.post('/login', isAdminGuest, adminLoginValidation, adminController.postLogin);
 
 router.get('/forgot-password', isAdminGuest, adminController.getForgotPassword);
-router.post('/forgot-password', isAdminGuest, adminForgotPasswordValidation, adminController.postForgotPassword);
+router.post(
+  '/forgot-password',
+  isAdminGuest,
+  adminForgotPasswordValidation,
+  adminController.postForgotPassword
+);
 
 router.get('/verify-otp', isAdminGuest, adminController.getVerifyOtp);
 router.post('/verify-otp', isAdminGuest, adminVerifyOtpValidation, adminController.verifyOtp);
 router.post('/resend-otp', isAdminGuest, adminController.resendOtp);
 
-router.get('/reset-password', isAdminGuest, adminResetPasswordValidation, adminController.getResetPassword);
-router.post('/reset-password', isAdminGuest, adminResetPasswordValidation, adminController.postResetPassword);
+router.get(
+  '/reset-password',
+  isAdminGuest,
+  adminResetPasswordValidation,
+  adminController.getResetPassword
+);
+router.post(
+  '/reset-password',
+  isAdminGuest,
+  adminResetPasswordValidation,
+  adminController.postResetPassword
+);
 
 router.use(isAdminAuth);
 

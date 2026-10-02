@@ -2,7 +2,7 @@ import express from 'express';
 import * as categoryController from '../../controllers/admin/categoryController.js';
 import {
   addCategoryValidation,
-  editCategoryValidation
+  editCategoryValidation,
 } from '../../validations/admin/categoryValidation.js';
 import { uploadCategoryImage } from '../../middleware/upload/uploadMiddleware.js';
 
@@ -14,7 +14,12 @@ router.get('/add', categoryController.getAddCategory);
 router.post('/add', uploadCategoryImage, addCategoryValidation, categoryController.postAddCategory);
 
 router.get('/edit/:id', categoryController.getEditCategory);
-router.post('/edit/:id', uploadCategoryImage, editCategoryValidation, categoryController.postEditCategory);
+router.post(
+  '/edit/:id',
+  uploadCategoryImage,
+  editCategoryValidation,
+  categoryController.postEditCategory
+);
 
 router.patch('/:id/delete', categoryController.softDeleteCategory);
 router.post('/delete/:id', categoryController.softDeleteCategory);

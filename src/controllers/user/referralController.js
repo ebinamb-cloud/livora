@@ -7,7 +7,7 @@ import AppError from '../../utils/AppError.js';
  * User Referral Page Controller
  */
 export const getReferralPage = catchAsync(async (req, res, next) => {
-  const userId = req.user ? req.user._id : (req.session ? req.session.userId : null);
+  const userId = req.user ? req.user._id : req.session ? req.session.userId : null;
 
   if (!userId) {
     req.session.returnTo = '/referral';
@@ -30,7 +30,7 @@ export const getReferralPage = catchAsync(async (req, res, next) => {
     title: 'Refer & Earn - Livora',
     user,
     path: '/referral',
-    ...referralData
+    ...referralData,
   });
 });
 
@@ -44,7 +44,7 @@ export const getAdminReferralsPage = catchAsync(async (req, res, next) => {
     page,
     limit,
     search,
-    sort
+    sort,
   });
 
   const successMsg = req.session.success_msg || null;
@@ -65,7 +65,7 @@ export const getAdminReferralsPage = catchAsync(async (req, res, next) => {
     search: result.search || '',
     sort: result.sort || 'newest',
     success_msg: successMsg,
-    error_msg: errorMsg
+    error_msg: errorMsg,
   });
 });
 
@@ -87,7 +87,7 @@ export const getAddReferralPage = catchAsync(async (req, res, next) => {
     path: '/admin/referrals',
     oldInput,
     validationErrors,
-    error_msg: errorMsg
+    error_msg: errorMsg,
   });
 });
 
@@ -120,7 +120,7 @@ export const getEditReferralPage = catchAsync(async (req, res, next) => {
 
   const oldInput = req.session.oldInput || {
     rewardAmount: referral.rewardAmount,
-    status: referral.status
+    status: referral.status,
   };
   const validationErrors = req.session.validationErrors || [];
   const errorMsg = req.session.error_msg || null;
@@ -136,7 +136,7 @@ export const getEditReferralPage = catchAsync(async (req, res, next) => {
     referral,
     oldInput,
     validationErrors,
-    error_msg: errorMsg
+    error_msg: errorMsg,
   });
 });
 
@@ -150,7 +150,7 @@ export const postEditReferral = catchAsync(async (req, res, next) => {
   try {
     await referralService.updateReferral(id, {
       rewardAmount: Number(rewardAmount),
-      status
+      status,
     });
     req.session.success_msg = 'Referral updated successfully.';
     return res.redirect('/admin/referrals');

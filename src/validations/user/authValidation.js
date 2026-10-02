@@ -6,7 +6,6 @@
 //   .matches(/^(?=.*[A-Za-z])[A-Za-z\s]+$/)
 //   .withMessage('Name must contain at least one alphabet and can only contain letters and spaces'),
 
-
 //   body('email')
 //   .trim()
 //   .notEmpty().withMessage('Email address is required')
@@ -96,10 +95,6 @@
 //     .isNumeric().withMessage('OTP must be numeric')
 // ];
 
-
-
-
-
 import { body } from 'express-validator';
 
 export const signupValidation = [
@@ -116,14 +111,14 @@ export const signupValidation = [
       if (!/^[A-Za-z\s.'-]+$/.test(trimmed)) {
         throw new Error('Name can only contain letters, spaces, periods, hyphens, and apostrophes');
       }
-      const letters = (trimmed.match(/[A-Za-z]/g) || []);
+      const letters = trimmed.match(/[A-Za-z]/g) || [];
       if (letters.length < 2) {
         throw new Error('Name must contain at least 2 alphabetic characters');
       }
       if (/(.)\1{3,}/i.test(trimmed)) {
         throw new Error('Please enter a valid full name, not repeated characters');
       }
-      const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
+      const uniqueLetters = new Set(letters.map((c) => c.toLowerCase()));
       if (letters.length >= 4 && uniqueLetters.size < 2) {
         throw new Error('Please enter a valid full name, not repeated characters');
       }
@@ -179,17 +174,14 @@ export const signupValidation = [
       return true;
     }),
 
-  body('referralCode')
-    .optional({ checkFalsy: true })
-    .trim(),
+  body('referralCode').optional({ checkFalsy: true }).trim(),
 
-  body('terms')
-    .custom((value) => {
-      if (value !== 'on' && value !== 'true' && value !== true) {
-        throw new Error('You must agree to the Terms of Service and Privacy Policy');
-      }
-      return true;
-    })
+  body('terms').custom((value) => {
+    if (value !== 'on' && value !== 'true' && value !== true) {
+      throw new Error('You must agree to the Terms of Service and Privacy Policy');
+    }
+    return true;
+  }),
 ];
 
 export const loginValidation = [
@@ -202,9 +194,7 @@ export const loginValidation = [
     .withMessage('Please enter a valid email address')
     .normalizeEmail(),
 
-  body('password')
-    .notEmpty()
-    .withMessage('Password is required')
+  body('password').notEmpty().withMessage('Password is required'),
 ];
 
 export const forgotPasswordValidation = [
@@ -215,7 +205,7 @@ export const forgotPasswordValidation = [
     .bail()
     .isEmail()
     .withMessage('Please enter a valid email address')
-    .normalizeEmail()
+    .normalizeEmail(),
 ];
 
 export const resetPasswordValidation = [
@@ -247,7 +237,7 @@ export const resetPasswordValidation = [
         throw new Error('Confirm password must match the password');
       }
       return true;
-    })
+    }),
 ];
 
 export const verifyOtpValidation = [
@@ -260,8 +250,8 @@ export const verifyOtpValidation = [
     .withMessage('OTP must be exactly 6 digits')
     .bail()
     .isNumeric()
-    .withMessage('OTP must contain only numbers')
+    .withMessage('OTP must contain only numbers'),
 ];
 
 export const registerValidation = signupValidation;
-export const otpValidation = verifyOtpValidation;
+export const otpValidation = verifyOtpValidation;

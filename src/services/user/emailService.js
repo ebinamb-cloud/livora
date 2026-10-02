@@ -3,17 +3,17 @@ import nodemailer from 'nodemailer';
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.gmail.com',
   port: parseInt(process.env.EMAIL_PORT || '587'),
-  secure: process.env.EMAIL_SECURE === 'true', 
+  secure: process.env.EMAIL_SECURE === 'true',
   auth: {
-    user: process.env.EMAIL_USER, 
-    pass: process.env.EMAIL_PASS  
-  }
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
 });
 
 /**
  * Sends a premium-designed OTP verification email to the user.
  * Falls back to logging the OTP to the console if SMTP is unconfigured.
- * 
+ *
  * @param {string} toEmail - Recipient email.
  * @param {string} otp - 6-digit OTP code.
  */
@@ -57,7 +57,7 @@ export const sendOtpEmail = async (toEmail, otp) => {
           </p>
         </div>
       </div>
-    `
+    `,
   };
 
   try {
@@ -69,13 +69,12 @@ export const sendOtpEmail = async (toEmail, otp) => {
     await transporter.verify();
     await transporter.sendMail(mailOptions);
 
-console.log("\n==============================");
-console.log("SIGNUP OTP");
-console.log(`From : ${process.env.EMAIL_USER}`);
-console.log(`To   : ${toEmail}`);
-console.log(`OTP  : ${otp}`);
-console.log("==============================\n");
-
+    console.log('\n==============================');
+    console.log('SIGNUP OTP');
+    console.log(`From : ${process.env.EMAIL_USER}`);
+    console.log(`To   : ${toEmail}`);
+    console.log(`OTP  : ${otp}`);
+    console.log('==============================\n');
 
     return true;
   } catch (err) {
@@ -131,7 +130,7 @@ export const sendResetPasswordOtpEmail = async (toEmail, otp) => {
           </p>
         </div>
       </div>
-    `
+    `,
   };
 
   try {
@@ -143,18 +142,19 @@ export const sendResetPasswordOtpEmail = async (toEmail, otp) => {
     await transporter.verify();
     await transporter.sendMail(mailOptions);
 
-
-console.log("\n==============================");
-console.log("RESET PASSWORD OTP");
-console.log(`From : ${process.env.EMAIL_USER}`);
-console.log(`To   : ${toEmail}`);
-console.log(`OTP  : ${otp}`);
-console.log("==============================\n");
-
+    console.log('\n==============================');
+    console.log('RESET PASSWORD OTP');
+    console.log(`From : ${process.env.EMAIL_USER}`);
+    console.log(`To   : ${toEmail}`);
+    console.log(`OTP  : ${otp}`);
+    console.log('==============================\n');
 
     return true;
   } catch (err) {
-    console.error(`[Reset Password Flow] Nodemailer error sending email to ${toEmail}:`, err.stack || err);
+    console.error(
+      `[Reset Password Flow] Nodemailer error sending email to ${toEmail}:`,
+      err.stack || err
+    );
     throw err;
   }
 };
@@ -205,7 +205,7 @@ export const sendEmailChangeOtp = async (toEmail, otp) => {
           </p>
         </div>
       </div>
-    `
+    `,
   };
 
   try {
@@ -216,19 +216,20 @@ export const sendEmailChangeOtp = async (toEmail, otp) => {
 
     await transporter.verify();
     await transporter.sendMail(mailOptions);
-    
 
-    console.log("\n==============================");
-console.log("EMAIL CHANGE OTP");
-console.log(`From : ${process.env.EMAIL_USER}`);
-console.log(`To   : ${toEmail}`);
-console.log(`OTP  : ${otp}`);
-console.log("==============================\n");
-
+    console.log('\n==============================');
+    console.log('EMAIL CHANGE OTP');
+    console.log(`From : ${process.env.EMAIL_USER}`);
+    console.log(`To   : ${toEmail}`);
+    console.log(`OTP  : ${otp}`);
+    console.log('==============================\n');
 
     return true;
   } catch (err) {
-    console.error(`[Email Change Flow] Nodemailer error sending email to ${toEmail}:`, err.stack || err);
+    console.error(
+      `[Email Change Flow] Nodemailer error sending email to ${toEmail}:`,
+      err.stack || err
+    );
     throw err;
   }
 };

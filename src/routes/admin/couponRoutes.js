@@ -3,7 +3,7 @@ import * as adminCouponController from '../../controllers/admin/adminCouponContr
 
 import {
   addCouponValidation,
-  editCouponValidation
+  editCouponValidation,
 } from '../../validations/admin/couponValidation.js';
 
 const router = express.Router();

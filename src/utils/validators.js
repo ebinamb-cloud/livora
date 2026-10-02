@@ -1,7 +1,8 @@
 import { body } from 'express-validator';
 
 // Common Regular Expressions
-export const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+export const PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 export const PHONE_REGEX = /^[6-9][0-9]{9}$/;
 export const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
 
@@ -10,14 +11,14 @@ export const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
  */
 export const isValidPhonePattern = (phone) => {
   if (!phone) return false;
-  
+
   // Reject repeated digits (e.g., 9999999999, 8888888888)
   if (/^(\d)\1{9}$/.test(phone)) return false;
-  
+
   // Reject sequential/common invalid patterns
   const invalidPatterns = ['1234567890', '0987654321', '0123456789'];
   if (invalidPatterns.includes(phone)) return false;
-  
+
   return true;
 };
 
@@ -61,11 +62,11 @@ export const isWhitespaceOnly = (str) => {
  */
 export const sanitizeTextInput = (value) => {
   if (!value) return true; // Let notEmpty() handle empty fields
-  
+
   if (isWhitespaceOnly(value)) {
     throw new Error('Field cannot be only whitespace');
   }
-  
+
   if (isSymbolsOnly(value)) {
     throw new Error('Field cannot contain only symbols or punctuation');
   }
@@ -73,7 +74,7 @@ export const sanitizeTextInput = (value) => {
   if (isNumbersOnly(value)) {
     throw new Error('Field cannot contain only numbers');
   }
-  
+
   if (hasRepeatedPunctuation(value)) {
     throw new Error('Field cannot contain repeated punctuation');
   }
@@ -81,7 +82,7 @@ export const sanitizeTextInput = (value) => {
   if (/[@!$%^*+=?<>~|_\[\]{}]/.test(value)) {
     throw new Error('Field contains invalid special characters (e.g. @, !, $)');
   }
-  
+
   return true;
 };
 

@@ -40,28 +40,30 @@ function getVariantPrice(product, item) {
   let match = null;
   if (product.variantRows && product.variantRows.length > 0) {
     match = product.variantRows.find(
-      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
-             (v.size || '').trim().toLowerCase() === itemSize &&
-             (v.fabric || '').trim().toLowerCase() === itemFabric
+      (v) =>
+        (v.color || '').trim().toLowerCase() === itemColor &&
+        (v.size || '').trim().toLowerCase() === itemSize &&
+        (v.fabric || '').trim().toLowerCase() === itemFabric
     );
   }
   if (!match && product.variantStocks && product.variantStocks.length > 0) {
     match = product.variantStocks.find(
-      (v) => (v.color || '').trim().toLowerCase() === itemColor &&
-             (v.size || '').trim().toLowerCase() === itemSize &&
-             (v.fabric || '').trim().toLowerCase() === itemFabric
+      (v) =>
+        (v.color || '').trim().toLowerCase() === itemColor &&
+        (v.size || '').trim().toLowerCase() === itemSize &&
+        (v.fabric || '').trim().toLowerCase() === itemFabric
     );
   }
 
   if (match && typeof match.price === 'number' && match.price > 0) {
     return {
       price: match.price,
-      offerPrice: typeof match.offerPrice === 'number' ? match.offerPrice : 0
+      offerPrice: typeof match.offerPrice === 'number' ? match.offerPrice : 0,
     };
   }
   return {
     price: typeof product.price === 'number' ? product.price : 0,
-    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0
+    offerPrice: typeof product.offerPrice === 'number' ? product.offerPrice : 0,
   };
 }
 
@@ -106,7 +108,13 @@ function calculateCartTotals(items) {
     }
 
     const pOffer = product.productOffer || 0;
-    const cOffer = (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed) ? (product.category.categoryOffer || 0) : 0;
+    const cOffer =
+      product.category &&
+      typeof product.category === 'object' &&
+      !product.category.isDeleted &&
+      product.category.isListed
+        ? product.category.categoryOffer || 0
+        : 0;
     const bestOffer = Math.max(pOffer, cOffer);
     if (bestOffer > 0) {
       const pctOfferPrice = Math.max(0, Math.round(price - (price * bestOffer) / 100));
@@ -132,14 +140,14 @@ function calculateCartTotals(items) {
     hasUnavailable,
     hasOutOfStock,
     selectedCount,
-    canCheckout: !hasUnavailable && !hasOutOfStock && validItemsCount > 0 && selectedCount > 0
+    canCheckout: !hasUnavailable && !hasOutOfStock && validItemsCount > 0 && selectedCount > 0,
   };
 }
 
 // Helper to get total cart item count
 function getCartCount(cart) {
   if (!cart || !cart.items) return 0;
-  return cart.items.reduce((sum,item)=>sum+item.quantity,0)
+  return cart.items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
 // GET /cart
@@ -149,7 +157,7 @@ export const getCart = async (req, res) => {
 
     let cart = await Cart.findOne({ user: userId }).populate({
       path: 'items.product',
-      populate: { path: 'category' }
+      populate: { path: 'category' },
     });
 
     if (!cart) {
@@ -194,7 +202,7 @@ export const getCart = async (req, res) => {
       totals,
       user: res.locals.user,
       error_msg,
-      success_msg
+      success_msg,
     });
   } catch (err) {
     console.error('Error loading cart:', err);
@@ -212,7 +220,9 @@ export const addToCart = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(productId)) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'This product is currently unavailable.' });
+        return res
+          .status(400)
+          .json({ success: false, message: 'This product is currently unavailable.' });
       }
       req.session.error_msg = 'This product is currently unavailable.';
       return res.redirect('/shop');
@@ -238,9 +248,18 @@ export const addToCart = async (req, res) => {
     }
 
     // Validate variant selection if product has variants (using derived values)
-    const derivedColors = (product.colors && product.colors.length > 0) ? product.colors : [...new Set((product.variantStocks || []).map(v => v.color).filter(Boolean))];
-    const derivedSizes = (product.sizes && product.sizes.length > 0) ? product.sizes : [...new Set((product.variantStocks || []).map(v => v.size).filter(Boolean))];
-    const derivedFabrics = (product.fabrics && product.fabrics.length > 0) ? product.fabrics : [...new Set((product.variantStocks || []).map(v => v.fabric).filter(Boolean))];
+    const derivedColors =
+      product.colors && product.colors.length > 0
+        ? product.colors
+        : [...new Set((product.variantStocks || []).map((v) => v.color).filter(Boolean))];
+    const derivedSizes =
+      product.sizes && product.sizes.length > 0
+        ? product.sizes
+        : [...new Set((product.variantStocks || []).map((v) => v.size).filter(Boolean))];
+    const derivedFabrics =
+      product.fabrics && product.fabrics.length > 0
+        ? product.fabrics
+        : [...new Set((product.variantStocks || []).map((v) => v.fabric).filter(Boolean))];
 
     const hasColors = derivedColors.length > 0;
     const hasSizes = derivedSizes.length > 0;
@@ -279,7 +298,11 @@ export const addToCart = async (req, res) => {
     const variantFabric = fabric || '';
 
     // Variant-wise stock check
-    const finalStock = getVariantStock(product, { color: variantColor, size: variantSize, fabric: variantFabric });
+    const finalStock = getVariantStock(product, {
+      color: variantColor,
+      size: variantSize,
+      fabric: variantFabric,
+    });
 
     if (finalStock <= 0) {
       const msg = 'Selected variant combination is out of stock.';
@@ -344,17 +367,14 @@ export const addToCart = async (req, res) => {
         color: variantColor || undefined,
         size: variantSize || undefined,
         fabric: variantFabric || undefined,
-        isSelected: true
+        isSelected: true,
       });
     }
 
     await cart.save();
 
     // Wishlist Integration: Automatically remove from wishlist after adding to cart
-    await Wishlist.updateOne(
-      { user: userId },
-      { $pull: { products: productId } }
-    );
+    await Wishlist.updateOne({ user: userId }, { $pull: { products: productId } });
 
     const cartCount = getCartCount(cart);
 
@@ -362,7 +382,7 @@ export const addToCart = async (req, res) => {
       return res.json({
         success: true,
         message: 'Product added to your cart!',
-        cartCount
+        cartCount,
       });
     }
 
@@ -371,7 +391,9 @@ export const addToCart = async (req, res) => {
   } catch (err) {
     console.error('Error adding to cart:', err);
     if (req.xhr || req.headers.accept?.includes('application/json')) {
-      return res.status(500).json({ success: false, message: 'Server error while adding to cart.' });
+      return res
+        .status(500)
+        .json({ success: false, message: 'Server error while adding to cart.' });
     }
     req.session.error_msg = 'Failed to add product to cart.';
     res.redirect('/shop');
@@ -395,7 +417,7 @@ export const updateQuantity = async (req, res) => {
 
     const cart = await Cart.findOne({ user: userId }).populate({
       path: 'items.product',
-      populate: { path: 'category' }
+      populate: { path: 'category' },
     });
 
     if (!cart) {
@@ -405,13 +427,9 @@ export const updateQuantity = async (req, res) => {
     // Find item by _id if available (variant-aware), otherwise fall back to productId
     let itemIndex = -1;
     if (itemId) {
-      itemIndex = cart.items.findIndex(
-        (item) => item._id.toString() === itemId
-      );
+      itemIndex = cart.items.findIndex((item) => item._id.toString() === itemId);
     } else {
-      itemIndex = cart.items.findIndex(
-        (item) => item.product._id.toString() === productId
-      );
+      itemIndex = cart.items.findIndex((item) => item.product._id.toString() === productId);
     }
 
     if (itemIndex === -1) {
@@ -429,7 +447,7 @@ export const updateQuantity = async (req, res) => {
         message: 'This product variant is currently out of stock.',
         maxReached: true,
         newQuantity,
-        maxLimit: 0
+        maxLimit: 0,
       });
     }
 
@@ -440,7 +458,7 @@ export const updateQuantity = async (req, res) => {
           message: `Maximum available quantity reached (${maxLimit}).`,
           maxReached: true,
           newQuantity,
-          maxLimit
+          maxLimit,
         });
       }
       newQuantity += 1;
@@ -448,7 +466,7 @@ export const updateQuantity = async (req, res) => {
       if (newQuantity <= 1) {
         return res.status(400).json({
           success: false,
-          message: 'Quantity cannot be less than 1.'
+          message: 'Quantity cannot be less than 1.',
         });
       }
       newQuantity -= 1;
@@ -463,7 +481,7 @@ export const updateQuantity = async (req, res) => {
           message: `Maximum available quantity is ${maxLimit}.`,
           maxReached: true,
           newQuantity: maxLimit,
-          maxLimit
+          maxLimit,
         });
       }
       newQuantity = parsedQty;
@@ -473,7 +491,8 @@ export const updateQuantity = async (req, res) => {
     await cart.save();
 
     const totals = calculateCartTotals(cart.items);
-    const itemPrice = product.offerPrice && product.offerPrice > 0 ? product.offerPrice : product.price;
+    const itemPrice =
+      product.offerPrice && product.offerPrice > 0 ? product.offerPrice : product.price;
     const itemTotal = itemPrice * newQuantity;
     const cartCount = getCartCount(cart);
 
@@ -486,7 +505,7 @@ export const updateQuantity = async (req, res) => {
       isMaxLimit: newQuantity >= maxLimit,
       isMinLimit: newQuantity <= 1,
       cartCount,
-      totals
+      totals,
     });
   } catch (err) {
     console.error('Error updating cart quantity:', err);
@@ -505,7 +524,9 @@ export const removeFromCart = async (req, res) => {
 
     if (!hasValidProductId && !hasValidItemId) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'Invalid product or item selection.' });
+        return res
+          .status(400)
+          .json({ success: false, message: 'Invalid product or item selection.' });
       }
       req.session.error_msg = 'Invalid product or item selection.';
       return res.redirect('/cart');
@@ -515,13 +536,9 @@ export const removeFromCart = async (req, res) => {
     if (cart) {
       // Remove by item _id if available (variant-aware), otherwise fall back to productId
       if (itemId) {
-        cart.items = cart.items.filter(
-          (item) => item._id.toString() !== itemId
-        );
+        cart.items = cart.items.filter((item) => item._id.toString() !== itemId);
       } else {
-        cart.items = cart.items.filter(
-          (item) => item.product.toString() !== productId
-        );
+        cart.items = cart.items.filter((item) => item.product.toString() !== productId);
       }
       await cart.save();
     }
@@ -529,7 +546,7 @@ export const removeFromCart = async (req, res) => {
     if (req.xhr || req.headers.accept?.includes('application/json')) {
       const updatedCart = await Cart.findOne({ user: userId }).populate({
         path: 'items.product',
-        populate: { path: 'category' }
+        populate: { path: 'category' },
       });
       const totals = calculateCartTotals(updatedCart ? updatedCart.items : []);
       const cartCount = getCartCount(updatedCart);
@@ -538,7 +555,7 @@ export const removeFromCart = async (req, res) => {
         success: true,
         message: 'Item removed from cart.',
         totals,
-        cartCount
+        cartCount,
       });
     }
 
@@ -569,7 +586,11 @@ export const updateItemSelection = async (req, res) => {
 
     const cart = await Cart.findOne({ user: userId });
     if (!cart || !cart.items || cart.items.length === 0) {
-      if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('application/json')) {
+      if (
+        req.xhr ||
+        req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+        req.headers.accept?.includes('application/json')
+      ) {
         return res.status(400).json({ success: false, message: 'Your cart is empty.' });
       }
       req.session.error_msg = 'Your cart is empty.';
@@ -584,16 +605,20 @@ export const updateItemSelection = async (req, res) => {
     });
     await cart.save();
 
-    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('application/json')) {
+    if (
+      req.xhr ||
+      req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+      req.headers.accept?.includes('application/json')
+    ) {
       const updatedCart = await Cart.findOne({ user: userId }).populate({
         path: 'items.product',
-        populate: { path: 'category' }
+        populate: { path: 'category' },
       });
       const totals = calculateCartTotals(updatedCart ? updatedCart.items : []);
       return res.json({
         success: true,
         message: 'Item selection updated.',
-        totals
+        totals,
       });
     }
 
@@ -605,7 +630,11 @@ export const updateItemSelection = async (req, res) => {
     res.redirect('/checkout');
   } catch (err) {
     console.error('Error updating item selection:', err);
-    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('application/json')) {
+    if (
+      req.xhr ||
+      req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+      req.headers.accept?.includes('application/json')
+    ) {
       return res.status(500).json({ success: false, message: 'Failed to update selection.' });
     }
     req.session.error_msg = 'Failed to update selection. Please try again.';

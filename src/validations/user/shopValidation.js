@@ -18,23 +18,11 @@ export const addToCartValidation = [
     .isInt({ min: 1, max: 5 })
     .withMessage('Quantity must be an integer between 1 and 5'),
 
-  body('color')
-    .optional()
-    .trim()
-    .isString()
-    .withMessage('Color must be a string'),
+  body('color').optional().trim().isString().withMessage('Color must be a string'),
 
-  body('size')
-    .optional()
-    .trim()
-    .isString()
-    .withMessage('Size must be a string'),
+  body('size').optional().trim().isString().withMessage('Size must be a string'),
 
-  body('fabric')
-    .optional()
-    .trim()
-    .isString()
-    .withMessage('Fabric must be a string')
+  body('fabric').optional().trim().isString().withMessage('Fabric must be a string'),
 ];
 
 export const updateCartValidation = [
@@ -68,7 +56,7 @@ export const updateCartValidation = [
         throw new Error('Invalid item ID format');
       }
       return true;
-    })
+    }),
 ];
 
 export const removeFromCartValidation = [
@@ -97,6 +85,5 @@ export const removeFromCartValidation = [
       throw new Error('Invalid product or item selection');
     }
     return true;
-  })
+  }),
 ];
-

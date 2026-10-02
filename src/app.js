@@ -33,8 +33,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const MONGODB_URI =
-  process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/livora';
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/livora';
 
 // ---------------- DATABASE ----------------
 
@@ -67,20 +66,18 @@ app.set('trust proxy', 1);
 const userSessionStore = MongoStore.create({
   mongoUrl: MONGODB_URI,
   collectionName: 'user_sessions',
-  ttl: 24 * 60 * 60
+  ttl: 24 * 60 * 60,
 });
 
 const adminSessionStore = MongoStore.create({
   mongoUrl: MONGODB_URI,
   collectionName: 'admin_sessions',
-  ttl: 24 * 60 * 60
+  ttl: 24 * 60 * 60,
 });
 
 const userSessionMiddleware = session({
   name: 'livora.user.sid',
-  secret:
-    process.env.SESSION_SECRET ||
-    'livora_user_bridal_couture_secret_key_2026',
+  secret: process.env.SESSION_SECRET || 'livora_user_bridal_couture_secret_key_2026',
   resave: false,
   saveUninitialized: false,
   store: userSessionStore,
@@ -88,15 +85,13 @@ const userSessionMiddleware = session({
     httpOnly: true,
     secure: false,
     sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000
-  }
+    maxAge: 24 * 60 * 60 * 1000,
+  },
 });
 
 const adminSessionMiddleware = session({
   name: 'livora.admin.sid',
-  secret:
-    process.env.ADMIN_SESSION_SECRET ||
-    'livora_admin_bridal_couture_secret_key_2026',
+  secret: process.env.ADMIN_SESSION_SECRET || 'livora_admin_bridal_couture_secret_key_2026',
   resave: false,
   saveUninitialized: false,
   store: adminSessionStore,
@@ -104,8 +99,8 @@ const adminSessionMiddleware = session({
     httpOnly: true,
     secure: false,
     sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000
-  }
+    maxAge: 24 * 60 * 60 * 1000,
+  },
 });
 
 // ---------------- ADMIN ROUTES & MIDDLEWARE ----------------
@@ -140,13 +135,11 @@ app.use((req, res) => {
     req.headers.accept?.includes('json') ||
     req.headers['x-requested-with'] === 'XMLHttpRequest'
   ) {
-    return res
-      .status(404)
-      .json({ success: false, message: 'Resource not found' });
+    return res.status(404).json({ success: false, message: 'Resource not found' });
   }
 
   res.status(404).render('errors/404', {
-    title: '404 - Page Not Found'
+    title: '404 - Page Not Found',
   });
 });
 

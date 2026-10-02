@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const timerDisplay = document.getElementById('countdown-timer');
   const verifyBtn = document.getElementById('verify-submit-btn');
   const overlay = document.getElementById('otp-success-overlay');
-  
+
   const verifyUrl = form.getAttribute('data-verify-url') || '/verify-otp';
   const resendUrl = form.getAttribute('data-resend-url') || '/resend-otp';
 
@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateDisplay(endTime) {
     const now = Date.now();
     const timeLeft = Math.max(0, Math.floor((endTime - now) / 1000));
-    
+
     if (timeLeft <= 0) {
       if (countdown) {
         clearInterval(countdown);
@@ -96,10 +96,12 @@ document.addEventListener('DOMContentLoaded', () => {
         resendBtn.textContent = 'Resend OTP';
       }
     } else {
-      const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+      const m = Math.floor(timeLeft / 60)
+        .toString()
+        .padStart(2, '0');
       const s = (timeLeft % 60).toString().padStart(2, '0');
       if (timerDisplay) timerDisplay.textContent = `${m}:${s}`;
-      
+
       if (resendBtn) {
         resendBtn.disabled = true;
         resendBtn.classList.add('text-slate-300', 'cursor-not-allowed');
@@ -133,9 +135,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const res = await fetch(resendUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
         });
-        
+
         const data = await res.json();
         if (data.success) {
           if (data.otpExpiry) {
@@ -185,9 +187,11 @@ document.addEventListener('DOMContentLoaded', () => {
       errorDiv.classList.add('hidden');
       errorDiv.className = 'text-xs text-rose-500 font-medium text-center hidden';
     }
-    
-    const otpCode = Array.from(boxes).map(i => i.value).join('');
-    
+
+    const otpCode = Array.from(boxes)
+      .map((i) => i.value)
+      .join('');
+
     if (otpCode.length < 6) {
       if (errorDiv) {
         errorDiv.textContent = 'Please enter the complete 6-digit OTP.';
@@ -208,14 +212,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(verifyUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ otp: otpCode })
+        body: JSON.stringify({ otp: otpCode }),
       });
-      
+
       const data = await res.json();
-      
+
       if (data.success) {
         if (overlay) overlay.classList.remove('opacity-0', 'pointer-events-none');
-        
+
         setTimeout(() => {
           window.location.href = data.redirectUrl || '/';
         }, 1500);

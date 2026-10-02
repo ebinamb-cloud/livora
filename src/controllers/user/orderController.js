@@ -9,7 +9,13 @@ export const getOrders = catchAsync(async (req, res, next) => {
   const sort = req.query.sort || 'newest';
   const page = parseInt(req.query.page, 10) || 1;
 
-  const { orders, currentPage, totalPages, totalCount } = await orderService.getUserOrders(req.user._id, searchQuery, sort, page, 5);
+  const { orders, currentPage, totalPages, totalCount } = await orderService.getUserOrders(
+    req.user._id,
+    searchQuery,
+    sort,
+    page,
+    5
+  );
 
   const formattedOrders = (orders || []).map((o) => {
     const obj = o.toObject ? o.toObject() : { ...o };
@@ -31,7 +37,7 @@ export const getOrders = catchAsync(async (req, res, next) => {
     totalPages,
     totalCount,
     success_msg,
-    error_msg
+    error_msg,
   });
 });
 
@@ -69,7 +75,7 @@ export const getOrderDetails = catchAsync(async (req, res, next) => {
     activeModal,
     activeItemId,
     success_msg,
-    error_msg
+    error_msg,
   });
 });
 
@@ -82,13 +88,18 @@ export const postCancelOrder = catchAsync(async (req, res, next) => {
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await orderService.cancelOrder(orderId, req.user._id, reasonOption, customReason);
+    const updatedOrder = await orderService.cancelOrder(
+      orderId,
+      req.user._id,
+      reasonOption,
+      customReason
+    );
 
     if (isAjax) {
       return res.json({
         success: true,
         message: 'Cancellation request submitted for order.',
-        orderStatus: updatedOrder.orderStatus
+        orderStatus: updatedOrder.orderStatus,
       });
     }
 
@@ -98,7 +109,7 @@ export const postCancelOrder = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to submit cancellation request.'
+        message: err.message || 'Failed to submit cancellation request.',
       });
     }
     req.session.error_msg = err.message || 'Failed to submit cancellation request.';
@@ -115,13 +126,20 @@ export const postCancelItem = catchAsync(async (req, res, next) => {
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await orderService.cancelOrderItem(orderId, itemId, req.user._id, reasonOption, customReason, quantity);
+    const updatedOrder = await orderService.cancelOrderItem(
+      orderId,
+      itemId,
+      req.user._id,
+      reasonOption,
+      customReason,
+      quantity
+    );
 
     if (isAjax) {
       return res.json({
         success: true,
         message: 'Cancellation request submitted for item.',
-        orderStatus: updatedOrder.orderStatus
+        orderStatus: updatedOrder.orderStatus,
       });
     }
 
@@ -131,7 +149,7 @@ export const postCancelItem = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to submit item cancellation request.'
+        message: err.message || 'Failed to submit item cancellation request.',
       });
     }
     req.session.error_msg = err.message || 'Failed to submit item cancellation request.';
@@ -148,13 +166,18 @@ export const postReturnOrder = catchAsync(async (req, res, next) => {
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await orderService.returnOrder(orderId, req.user._id, reasonOption, customReason);
+    const updatedOrder = await orderService.returnOrder(
+      orderId,
+      req.user._id,
+      reasonOption,
+      customReason
+    );
 
     if (isAjax) {
       return res.json({
         success: true,
         message: 'Return request submitted successfully.',
-        orderStatus: updatedOrder.orderStatus
+        orderStatus: updatedOrder.orderStatus,
       });
     }
 
@@ -164,7 +187,7 @@ export const postReturnOrder = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to submit return request.'
+        message: err.message || 'Failed to submit return request.',
       });
     }
     req.session.error_msg = err.message || 'Failed to submit return request.';
@@ -181,13 +204,20 @@ export const postReturnItem = catchAsync(async (req, res, next) => {
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
-    const updatedOrder = await orderService.returnOrderItem(orderId, itemId, req.user._id, reasonOption, customReason, quantity);
+    const updatedOrder = await orderService.returnOrderItem(
+      orderId,
+      itemId,
+      req.user._id,
+      reasonOption,
+      customReason,
+      quantity
+    );
 
     if (isAjax) {
       return res.json({
         success: true,
         message: 'Return request submitted for item successfully.',
-        orderStatus: updatedOrder.orderStatus
+        orderStatus: updatedOrder.orderStatus,
       });
     }
 
@@ -197,7 +227,7 @@ export const postReturnItem = catchAsync(async (req, res, next) => {
     if (isAjax) {
       return res.status(err.statusCode || 400).json({
         success: false,
-        message: err.message || 'Failed to submit return request for item.'
+        message: err.message || 'Failed to submit return request for item.',
       });
     }
     req.session.error_msg = err.message || 'Failed to submit return request for item.';
@@ -209,16 +239,15 @@ export const downloadInvoice = catchAsync(async (req, res, next) => {
   const orderId = req.params.id;
   const order = await orderService.getOrderById(orderId, req.user._id);
 
-  const isFailedPayment = order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+  const isFailedPayment =
+    order.paymentStatus === 'Failed' ||
+    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
   if (isFailedPayment) {
     throw new AppError('Invoice is not available for orders with failed payments.', 400);
   }
 
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader(
-    'Content-Disposition',
-    `inline; filename=Invoice-${order.orderId}.pdf`
-  );
+  res.setHeader('Content-Disposition', `inline; filename=Invoice-${order.orderId}.pdf`);
 
   orderService.generateInvoicePdf(order, res);
-}); 
+});

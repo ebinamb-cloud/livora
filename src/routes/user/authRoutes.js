@@ -7,7 +7,7 @@ import {
   registerValidation,
   otpValidation,
   forgotPasswordValidation,
-  resetPasswordValidation
+  resetPasswordValidation,
 } from '../../validations/user/authValidation.js';
 import passport from 'passport';
 
@@ -31,7 +31,12 @@ router.post('/verify-otp', isGuest, otpValidation, authController.postVerifyOtp)
 router.post('/resend-otp', isGuest, authController.postResendOtp);
 
 router.get('/forgot-password', isGuest, authController.getForgotPassword);
-router.post('/forgot-password', isGuest, forgotPasswordValidation, authController.postForgotPassword);
+router.post(
+  '/forgot-password',
+  isGuest,
+  forgotPasswordValidation,
+  authController.postForgotPassword
+);
 
 router.get('/reset-password', isGuest, authController.getResetPassword);
 router.post('/reset-password', isGuest, resetPasswordValidation, authController.postResetPassword);

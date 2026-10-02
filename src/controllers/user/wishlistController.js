@@ -10,7 +10,7 @@ export const getWishlist = async (req, res) => {
 
     let wishlist = await Wishlist.findOne({ user: userId }).populate({
       path: 'products',
-      populate: { path: 'category' }
+      populate: { path: 'category' },
     });
 
     if (!wishlist) {
@@ -18,17 +18,12 @@ export const getWishlist = async (req, res) => {
       await wishlist.save();
     }
 
-    const productsInWishlist = wishlist.products.filter(
-      (product) => product !== null
-
-    );
-
-
+    const productsInWishlist = wishlist.products.filter((product) => product !== null);
 
     res.render('user/wishlist', {
       title: 'My Wishlist - Livora Bridal',
       products: productsInWishlist,
-      user: res.locals.user
+      user: res.locals.user,
     });
   } catch (err) {
     console.error('Error loading wishlist:', err);
@@ -45,7 +40,9 @@ export const toggleWishlist = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(productId)) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'This product is currently unavailable.' });
+        return res
+          .status(400)
+          .json({ success: false, message: 'This product is currently unavailable.' });
       }
       req.session.error_msg = 'This product is currently unavailable.';
       return res.redirect('/shop');
@@ -54,7 +51,9 @@ export const toggleWishlist = async (req, res) => {
     const product = await Product.findById(productId);
     if (!product || product.isDeleted || !product.isListed) {
       if (req.xhr || req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'This product is currently unavailable.' });
+        return res
+          .status(400)
+          .json({ success: false, message: 'This product is currently unavailable.' });
       }
       req.session.error_msg = 'This product is currently unavailable.';
       return res.redirect('/shop');
@@ -65,9 +64,7 @@ export const toggleWishlist = async (req, res) => {
       wishlist = new Wishlist({ user: userId, products: [] });
     }
 
-    const index = wishlist.products.findIndex(
-      (pId) => pId.toString() === productId
-    );
+    const index = wishlist.products.findIndex((pId) => pId.toString() === productId);
 
     let action = '';
     if (index > -1) {
@@ -84,15 +81,11 @@ export const toggleWishlist = async (req, res) => {
       return res.json({
         success: true,
         action,
-        message:
-          action === 'added'
-            ? 'Added to your wishlist!'
-            : 'Removed from your wishlist.'
+        message: action === 'added' ? 'Added to your wishlist!' : 'Removed from your wishlist.',
       });
     }
 
-    req.session.success_msg =
-      action === 'added' ? 'Added to wishlist!' : 'Removed from wishlist.';
+    req.session.success_msg = action === 'added' ? 'Added to wishlist!' : 'Removed from wishlist.';
     res.redirect('back');
   } catch (err) {
     console.error('Error toggling wishlist:', err);
@@ -118,10 +111,7 @@ export const removeFromWishlist = async (req, res) => {
       return res.redirect('/wishlist');
     }
 
-    await Wishlist.updateOne(
-      { user: userId },
-      { $pull: { products: productId } }
-    );
+    await Wishlist.updateOne({ user: userId }, { $pull: { products: productId } });
 
     if (req.xhr || req.headers.accept?.includes('application/json')) {
       return res.json({ success: true, message: 'Item removed from wishlist.' });

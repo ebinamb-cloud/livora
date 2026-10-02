@@ -7,7 +7,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Name is required'],
       trim: true,
-      minlength: [3, 'Name must be at least 3 characters long']
+      minlength: [3, 'Name must be at least 3 characters long'],
     },
 
     email: {
@@ -15,106 +15,106 @@ const userSchema = new mongoose.Schema(
       required: [true, 'Email is required'],
       unique: true,
       trim: true,
-      lowercase: true
+      lowercase: true,
     },
 
     pendingEmail: {
       type: String,
       trim: true,
       lowercase: true,
-      default: null
+      default: null,
     },
 
     password: {
       type: String,
       required: function () {
         return !this.googleId;
-      }
+      },
     },
 
     phone: {
       type: String,
       trim: true,
-      default: ''
+      default: '',
     },
 
     referralCode: {
       type: String,
       unique: true,
-      sparse: true
+      sparse: true,
     },
 
     referredBy: {
       type: String,
-      default: null
+      default: null,
     },
 
     isReferralProcessed: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     walletBalance: {
       type: Number,
-      default: 0
+      default: 0,
     },
 
     isVerified: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     isBlocked: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     googleId: {
       type: String,
-      default: null
+      default: null,
     },
 
     profileImage: {
       type: String,
-      default: ''
+      default: '',
     },
 
     dob: {
       type: Date,
-      default: null
+      default: null,
     },
 
     gender: {
       type: String,
       enum: ['Male', 'Female', 'Other'],
-      default: null
+      default: null,
     },
 
     provider: {
       type: String,
       enum: ['local', 'google'],
-      default: 'local'
+      default: 'local',
     },
 
     emailVerified: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     role: {
       type: String,
       enum: ['user', 'admin'],
-      default: 'user'
+      default: 'user',
     },
 
     otp: {
       type: String,
-      default: null
+      default: null,
     },
 
     otpExpiry: {
       type: Date,
-      default: null
+      default: null,
     },
 
     walletTransactions: [
@@ -124,23 +124,18 @@ const userSchema = new mongoose.Schema(
         description: { type: String, required: true },
         reason: { type: String, default: '', trim: true },
         orderId: { type: String, default: null, trim: true },
-        date: { type: Date, default: Date.now }
-      }
-    ]
+        date: { type: Date, default: Date.now },
+      },
+    ],
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
 userSchema.pre('validate', function () {
   if (!this.referralCode) {
-    this.referralCode =
-      'LIV' +
-      Math.random()
-        .toString(36)
-        .substring(2, 7)
-        .toUpperCase();
+    this.referralCode = 'LIV' + Math.random().toString(36).substring(2, 7).toUpperCase();
   }
 });
 

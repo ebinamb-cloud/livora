@@ -7,80 +7,79 @@ const pendingOrderSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
-      index: true
+      index: true,
     },
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      index: true
+      index: true,
     },
     items: [mongoose.Schema.Types.Mixed],
     shippingAddress: mongoose.Schema.Types.Mixed,
     subtotal: {
       type: Number,
       required: true,
-      min: 0
+      min: 0,
     },
     discount: {
       type: Number,
       default: 0,
-      min: 0
+      min: 0,
     },
     couponCode: {
       type: String,
       default: '',
-      trim: true
+      trim: true,
     },
     couponDiscount: {
       type: Number,
       default: 0,
-      min: 0
+      min: 0,
     },
     tax: {
       type: Number,
       default: 0,
-      min: 0
+      min: 0,
     },
     taxRate: {
       type: Number,
       default: 18,
-      min: 0
+      min: 0,
     },
     shippingFee: {
       type: Number,
       default: 0,
-      min: 0
+      min: 0,
     },
     totalAmount: {
       type: Number,
       required: true,
-      min: 0
+      min: 0,
     },
     paymentMethod: {
       type: String,
-      default: 'Online Payment'
+      default: 'Online Payment',
     },
     paymentStatus: {
       type: String,
-      default: 'Failed'
+      default: 'Failed',
     },
     paymentFailedAt: {
       type: Date,
-      default: Date.now
+      default: Date.now,
     },
     razorpayOrderId: {
       type: String,
-      default: null
+      default: null,
     },
     estimatedDeliveryDate: {
-      type: Date
-    }
+      type: Date,
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
 export default mongoose.model('PendingOrder', pendingOrderSchema);
-

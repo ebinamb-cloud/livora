@@ -11,7 +11,7 @@ export function uploadFromBuffer(buffer, folder, publicId) {
   return new Promise((resolve, reject) => {
     const options = {
       folder,
-      resource_type: 'image'
+      resource_type: 'image',
     };
     if (publicId) options.public_id = publicId;
     const uploadStream = cloudinary.uploader.upload_stream(options, (error, result) => {
@@ -33,5 +33,5 @@ export function deleteByPublicId(publicId) {
 
 export default {
   uploadFromBuffer,
-  deleteByPublicId
+  deleteByPublicId,
 };

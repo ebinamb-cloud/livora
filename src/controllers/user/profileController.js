@@ -3,8 +3,10 @@ import * as emailService from '../../services/user/emailService.js';
 import * as otpService from '../../services/user/otpService.js';
 import * as userService from '../../services/user/userService.js';
 import catchAsync from '../../utils/catchAsync.js';
-const sendJsonSuccess = (res, message, data = {}, statusCode = 200) => res.status(statusCode).json({ success: true, message, ...data });
-const sendJsonError = (res, message, statusCode = 400, errors = []) => res.status(statusCode).json({ success: false, message, errors });
+const sendJsonSuccess = (res, message, data = {}, statusCode = 200) =>
+  res.status(statusCode).json({ success: true, message, ...data });
+const sendJsonError = (res, message, statusCode = 400, errors = []) =>
+  res.status(statusCode).json({ success: false, message, errors });
 
 // Helper to pop flash variables from session
 function consumeFlash(req, res) {
@@ -32,7 +34,7 @@ export const getProfile = catchAsync(async (req, res) => {
     title: 'My Profile - Livora',
     user,
     success_msg,
-    error_msg
+    error_msg,
   });
 });
 
@@ -53,13 +55,12 @@ export const getEditProfile = catchAsync(async (req, res) => {
   const verifiedEmail = req.session.verifiedEmail || null;
   const draftInput = req.session.editProfileDraft || null;
 
-  const effectiveOldInput = (oldInput && Object.keys(oldInput).length > 0)
-    ? oldInput
-    : (draftInput || {});
+  const effectiveOldInput =
+    oldInput && Object.keys(oldInput).length > 0 ? oldInput : draftInput || {};
 
   // Suppress top error flash banner when field-level validation errors exist,
   // so errors appear exclusively below their respective input fields.
-  const topErrorMsg = (errors && errors.length > 0) ? null : error_msg;
+  const topErrorMsg = errors && errors.length > 0 ? null : error_msg;
 
   res.render('user/profile/edit', {
     title: 'Edit Profile - Livora',
@@ -68,7 +69,7 @@ export const getEditProfile = catchAsync(async (req, res) => {
     errors,
     success_msg,
     error_msg: topErrorMsg,
-    verifiedEmail
+    verifiedEmail,
   });
 });
 
@@ -109,18 +110,17 @@ export const getChangePassword = catchAsync(async (req, res) => {
 
   // Suppress top error flash banner when field-level validation errors exist,
   // ensuring error messages appear exclusively directly below their input fields.
-  const topErrorMsg = (errors && errors.length > 0) ? null : error_msg;
+  const topErrorMsg = errors && errors.length > 0 ? null : error_msg;
 
   res.render('user/profile/change-password', {
-    title: (user.googleId && !user.password)
-      ? 'Create Password - Livora'
-      : 'Change Password - Livora',
+    title:
+      user.googleId && !user.password ? 'Create Password - Livora' : 'Change Password - Livora',
     user,
     path: '/profile/change-password',
     oldInput,
     errors,
     success_msg,
-    error_msg: topErrorMsg
+    error_msg: topErrorMsg,
   });
 });
 
@@ -131,11 +131,7 @@ export const postChangePassword = catchAsync(async (req, res, next) => {
     const user = await userService.findById(req.user._id);
     const isCreating = !user.password;
 
-    await profileService.changePassword(
-      req.user._id,
-      currentPassword,
-      newPassword
-    );
+    await profileService.changePassword(req.user._id, currentPassword, newPassword);
 
     delete req.session.oldInput;
     delete req.session.validationErrors;
@@ -152,7 +148,7 @@ export const postChangePassword = catchAsync(async (req, res, next) => {
     if (error.isOperational) {
       delete req.session.error_msg;
       req.session.oldInput = req.body;
-      
+
       const msg = error.message || 'Password update failed.';
       let targetPath = 'currentPassword';
       if (msg.toLowerCase().includes('new password')) {
@@ -177,7 +173,7 @@ export const getEditEmail = catchAsync(async (req, res) => {
 
   res.render('user/profile/edit-email', {
     title: 'Edit Email - Livora',
-    user
+    user,
   });
 });
 
@@ -200,7 +196,7 @@ export const sendCurrentEmailOtp = catchAsync(async (req, res) => {
     currentOtp: otp,
     currentOtpExpiry: otpExpiry,
     currentEmailVerified: false,
-    resendCount: 0
+    resendCount: 0,
   };
   req.session.editEmailOtpPending = Date.now() + 10000;
 
@@ -219,11 +215,7 @@ export const verifyCurrentEmailOtp = catchAsync(async (req, res) => {
     return sendJsonError(res, 'OTP expired or not requested. Please try again.', 400);
   }
 
-  const { isValid, message } = otpService.validateOtp(
-    flow.currentOtp,
-    otp,
-    flow.currentOtpExpiry
-  );
+  const { isValid, message } = otpService.validateOtp(flow.currentOtp, otp, flow.currentOtpExpiry);
 
   if (!isValid) return sendJsonError(res, message, 400);
 
@@ -235,7 +227,7 @@ export const verifyCurrentEmailOtp = catchAsync(async (req, res) => {
   req.session.save((err) => {
     if (err) return sendJsonError(res, 'Session error.', 500);
     return sendJsonSuccess(res, 'Identity verified successfully.', {
-      redirectUrl: '/profile/edit-email'
+      redirectUrl: '/profile/edit-email',
     });
   });
 });
@@ -319,11 +311,7 @@ export const verifyNewEmailOtp = catchAsync(async (req, res) => {
     return sendJsonError(res, 'OTP expired or not requested. Please try again.', 400);
   }
 
-  const { isValid, message } = otpService.validateOtp(
-    flow.newOtp,
-    otp,
-    flow.newOtpExpiry
-  );
+  const { isValid, message } = otpService.validateOtp(flow.newOtp, otp, flow.newOtpExpiry);
 
   if (!isValid) return sendJsonError(res, message, 400);
 
@@ -336,7 +324,7 @@ export const verifyNewEmailOtp = catchAsync(async (req, res) => {
 
   await userService.updateById(req.user._id, {
     email: flow.newEmailPending.toLowerCase(),
-    emailVerified: true
+    emailVerified: true,
   });
 
   req.session.verifiedEmail = flow.newEmailPending;

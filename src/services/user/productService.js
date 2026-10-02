@@ -10,12 +10,12 @@ import * as offerService from './offerService.js';
 const escapeRegex = (string) => string.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
 
 const SORT_MAP = {
-  oldest:    { createdAt: 1 },
-  name_asc:  { name: 1 },
+  oldest: { createdAt: 1 },
+  name_asc: { name: 1 },
   name_desc: { name: -1 },
-  listed:    { isListed: -1, createdAt: -1 },
-  unlisted:  { isListed: 1, createdAt: -1 },
-  newest:    { createdAt: -1 }
+  listed: { isListed: -1, createdAt: -1 },
+  unlisted: { isListed: 1, createdAt: -1 },
+  newest: { createdAt: -1 },
 };
 
 function getSortObject(sortKey) {
@@ -25,7 +25,13 @@ function getSortObject(sortKey) {
 /**
  * Fetch paginated & filtered products.
  */
-export const getProducts = async ({ search = '', sort = 'newest', showDeleted = false, page = 1, limit = 5 }) => {
+export const getProducts = async ({
+  search = '',
+  sort = 'newest',
+  showDeleted = false,
+  page = 1,
+  limit = 5,
+}) => {
   const skip = (page - 1) * limit;
   const query = {};
 
@@ -33,19 +39,15 @@ export const getProducts = async ({ search = '', sort = 'newest', showDeleted = 
     const searchRegex = new RegExp(escapeRegex(search), 'i');
     const matchingCategories = await Category.find({
       name: searchRegex,
-      isDeleted: false
+      isDeleted: false,
     }).select('_id');
 
-    const categoryIds = matchingCategories.map(c => c._id);
-    query.$or = [
-      { name: searchRegex },
-      { brand: searchRegex },
-      { category: { $in: categoryIds } }
-    ];
+    const categoryIds = matchingCategories.map((c) => c._id);
+    query.$or = [{ name: searchRegex }, { brand: searchRegex }, { category: { $in: categoryIds } }];
   }
 
   const totalProducts = await Product.countDocuments(query);
-  const totalPages    = Math.ceil(totalProducts / limit) || 1;
+  const totalPages = Math.ceil(totalProducts / limit) || 1;
 
   const products = await Product.find(query)
     .populate('category', 'name')
@@ -59,7 +61,7 @@ export const getProducts = async ({ search = '', sort = 'newest', showDeleted = 
     totalPages,
     currentPage: page,
     limit,
-    skip
+    skip,
   };
 };
 
@@ -89,7 +91,7 @@ export const updateProduct = async (id, updateFields) => {
   const product = await Product.findOne({ _id: id, isDeleted: false });
   if (!product) return null;
 
-  Object.keys(updateFields).forEach(key => {
+  Object.keys(updateFields).forEach((key) => {
     product[key] = updateFields[key];
   });
 
@@ -138,6 +140,3 @@ export const restoreProduct = async (id) => {
     { returnDocument: 'after' }
   );
 };
-
-
-
