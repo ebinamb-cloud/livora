@@ -16,7 +16,7 @@ router.get('/add', adminCouponController.getAddCoupon);
 router.post('/add', addCouponValidation, adminCouponController.postAddCoupon);
 
 router.get('/edit/:id', adminCouponController.getEditCoupon);
-router.post('/edit/:id', editCouponValidation, adminCouponController.postEditCoupon);
+router.put('/edit/:id', editCouponValidation, adminCouponController.postEditCoupon);
 
 // Legacy create endpoint fallback
 router.post('/create', addCouponValidation, adminCouponController.postAddCoupon);

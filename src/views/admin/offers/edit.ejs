@@ -421,7 +421,8 @@
     document.getElementById('expiryDate').addEventListener('change', validateExpiryDate);
 
     // Form submit listener for client-side instant validation
-    document.getElementById('edit-offer-form').addEventListener('submit', (e) => {
+    document.getElementById('edit-offer-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
       const v1 = validateTitle();
       const v2 = validateOfferType();
       const v3 = validateProduct();
@@ -431,7 +432,28 @@
       const v7 = validateExpiryDate();
 
       if (!v1 || !v2 || !v3 || !v4 || !v5 || !v6 || !v7) {
-        e.preventDefault();
+        return false;
+      }
+
+      try {
+        const formData = new FormData(this);
+        const res = await fetch(this.action, {
+          method: 'PUT',
+          body: new URLSearchParams(formData),
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          }
+        });
+        if (res.redirected) {
+          window.location.href = res.url;
+        } else {
+          const html = await res.text();
+          document.open();
+          document.write(html);
+          document.close();
+        }
+      } catch (err) {
+        this.submit();
       }
     });
   });

@@ -14,7 +14,7 @@ router.get('/add', categoryController.getAddCategory);
 router.post('/add', uploadCategoryImage, addCategoryValidation, categoryController.postAddCategory);
 
 router.get('/edit/:id', categoryController.getEditCategory);
-router.post(
+router.put(
   '/edit/:id',
   uploadCategoryImage,
   editCategoryValidation,

@@ -18,7 +18,7 @@ router.get('/add', productController.getAddProduct);
 router.post('/add', uploadProductImages, addProductValidation, productController.postAddProduct);
 
 router.get('/edit/:id', productController.getEditProduct);
-router.post(
+router.put(
   '/edit/:id',
   uploadProductImages,
   editProductValidation,

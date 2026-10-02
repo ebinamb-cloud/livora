@@ -1341,7 +1341,7 @@
   /* ═══════════════════════════════════════════════════════════
      Form Submission & Multi-part Files Binding
      ═══════════════════════════════════════════════════════════ */
-  document.getElementById('edit-product-form').addEventListener('submit', function(e) {
+  document.getElementById('edit-product-form').addEventListener('submit', async function(e) {
     let isValid = true;
 
     document.querySelectorAll('[id$="-error"]').forEach(el => el.textContent = '');
@@ -1474,6 +1474,8 @@
       return false;
     }
 
+    e.preventDefault();
+
     // Dynamically insert hidden inputs for variant rows table so form submits variantRowColor[], variantRowFabric[], etc.
     const form = document.getElementById('edit-product-form');
     document.querySelectorAll('.dynamic-variant-row-input').forEach(el => el.remove());
@@ -1527,5 +1529,24 @@
     const submitBtn = document.getElementById('submit-btn');
     submitBtn.disabled = true;
     submitBtn.innerText = 'Updating...';
+
+    try {
+      const formData = new FormData(form);
+      const res = await fetch(form.action, {
+        method: 'PUT',
+        body: formData
+      });
+      if (res.redirected) {
+        window.location.href = res.url;
+      } else {
+        const html = await res.text();
+        document.open();
+        document.write(html);
+        document.close();
+      }
+    } catch (err) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = 'Update Product';
+    }
   });
 </script>

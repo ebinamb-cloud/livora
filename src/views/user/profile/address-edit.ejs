@@ -508,7 +508,8 @@ const getError = (field) => {
 
   var editForm = document.getElementById('edit-address-form');
   if (editForm) {
-    editForm.addEventListener('submit', function(e) {
+    editForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
       var hasErr = false;
       var fields = ['fullName', 'phone', 'alternatePhone', 'pincode', 'house', 'street', 'landmark', 'city', 'district', 'state'];
 
@@ -519,7 +520,28 @@ const getError = (field) => {
       });
 
       if (hasErr) {
-        e.preventDefault();
+        return false;
+      }
+
+      try {
+        var formData = new FormData(this);
+        var res = await fetch(this.action, {
+          method: 'PUT',
+          body: new URLSearchParams(formData),
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          }
+        });
+        if (res.redirected) {
+          window.location.href = res.url;
+        } else {
+          var html = await res.text();
+          document.open();
+          document.write(html);
+          document.close();
+        }
+      } catch (err) {
+        this.submit();
       }
     });
   }

@@ -83,7 +83,7 @@ router.get('/offers', offerController.getOffersPage);
 router.get('/offers/add', offerController.getAddOfferPage);
 router.post('/offers/add', offerController.postAddOffer);
 router.get('/offers/edit/:id', offerController.getEditOfferPage);
-router.post('/offers/edit/:id', offerController.postEditOffer);
+router.put('/offers/edit/:id', offerController.postEditOffer);
 router.post('/offers/delete/:id', offerController.softDeleteOffer);
 router.post('/offers/restore/:id', offerController.restoreOffer);
 router.post('/offers/product', offerController.postProductOffer);

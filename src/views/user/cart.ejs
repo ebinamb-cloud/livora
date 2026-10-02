@@ -574,7 +574,7 @@
   async function updateCartQty(productId, action, itemId) {
     try {
       const response = await fetch('/cart/update', {
-        method: 'POST',
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest'

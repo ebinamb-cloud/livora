@@ -332,7 +332,8 @@
     descInp.addEventListener('blur', validateCategoryDescriptionField);
   }
 
-  document.getElementById('edit-category-form').addEventListener('submit', function(e) {
+  document.getElementById('edit-category-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
     let isValid = true;
 
     const nameInput = document.getElementById('name');
@@ -370,7 +371,6 @@
     }
 
     if (!isValid) {
-      e.preventDefault();
       return false;
     }
 
@@ -384,5 +384,24 @@
     const submitBtn = document.getElementById('submit-btn');
     submitBtn.disabled = true;
     submitBtn.innerText = 'Updating...';
+
+    try {
+      const formData = new FormData(this);
+      const res = await fetch(this.action, {
+        method: 'PUT',
+        body: formData
+      });
+      if (res.redirected) {
+        window.location.href = res.url;
+      } else {
+        const html = await res.text();
+        document.open();
+        document.write(html);
+        document.close();
+      }
+    } catch (err) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = 'Update Category';
+    }
   });
 </script>

@@ -462,4 +462,29 @@
   function closeUpdateStockModal() {
     document.getElementById('update-stock-modal').classList.add('hidden');
   }
+
+  document.getElementById('update-stock-form')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    try {
+      const formData = new FormData(this);
+      const res = await fetch(this.action, {
+        method: 'PATCH',
+        body: new URLSearchParams(formData),
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      if (res.redirected) {
+        window.location.href = res.url;
+      } else {
+        const html = await res.text();
+        document.open();
+        document.write(html);
+        document.close();
+      }
+    } catch (err) {
+      this.submit();
+    }
+  });
 </script>

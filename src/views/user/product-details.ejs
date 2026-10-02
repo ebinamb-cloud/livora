@@ -456,8 +456,8 @@
     }
   }
 
-  const productOfferPercent = <%= (product.productOffer || 0) %>;
-  const categoryOfferPercent = <%= (product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed && product.category.categoryOffer) ? product.category.categoryOffer : 0 %>;
+  const productOfferPercent = Number('<%= (product.productOffer || 0) %>') || 0;
+  const categoryOfferPercent = Number('<%= (product.category && typeof product.category === "object" && !product.category.isDeleted && product.category.isListed && product.category.categoryOffer) ? product.category.categoryOffer : 0 %>') || 0;
   const bestPctOffer = Math.max(productOfferPercent, categoryOfferPercent);
 
   function updateDisplayedPrice() {
@@ -483,8 +483,8 @@
       basePrice = matchedVariant.price;
       vOfferPrice = (typeof matchedVariant.offerPrice === 'number' && matchedVariant.offerPrice > 0 && matchedVariant.offerPrice < basePrice) ? matchedVariant.offerPrice : basePrice;
     } else {
-      basePrice = <%= product.price || 0 %>;
-      vOfferPrice = <%= (product.offerPrice > 0 && product.offerPrice < product.price) ? product.offerPrice : (product.price || 0) %>;
+      basePrice = Number('<%= product.price || 0 %>') || 0;
+      vOfferPrice = Number('<%= (product.offerPrice > 0 && product.offerPrice < product.price) ? product.offerPrice : (product.price || 0) %>') || 0;
     }
 
     let effectivePrice = vOfferPrice;
@@ -904,7 +904,10 @@
       if (e.target.closest('button')) return;
 
       const currentSrc = mainImg.src;
-      let idx = imagesList.findIndex(img => currentSrc.includes(img));
+      let idx = imagesList.findIndex(img => {
+        const url = typeof img === 'string' ? img : (img && img.url ? img.url : '');
+        return url && currentSrc.includes(url);
+      });
       if (idx === -1) idx = 0;
 
       openLightbox(idx);
@@ -913,7 +916,9 @@
 
   function openLightbox(index) {
     if (!imagesList.length) return;
-    lightboxImg.src = imagesList[index];
+    const imgObj = imagesList[index];
+    const src = typeof imgObj === 'string' ? imgObj : (imgObj && imgObj.url ? imgObj.url : '');
+    lightboxImg.src = src;
     lightboxIndex.innerText = `${index + 1} / ${imagesList.length}`;
     lightboxImg.dataset.index = index;
 
@@ -950,7 +955,9 @@
     } else {
       index = (index - 1 + imagesList.length) % imagesList.length;
     }
-    lightboxImg.src = imagesList[index];
+    const imgObj = imagesList[index];
+    const src = typeof imgObj === 'string' ? imgObj : (imgObj && imgObj.url ? imgObj.url : '');
+    lightboxImg.src = src;
     lightboxIndex.innerText = `${index + 1} / ${imagesList.length}`;
     lightboxImg.dataset.index = index;
   }
@@ -1003,7 +1010,10 @@
   function handleMainSwipe() {
     if (imagesList.length <= 1) return;
     const currentSrc = mainImg.src;
-    let idx = imagesList.findIndex(img => currentSrc.includes(img));
+    let idx = imagesList.findIndex(img => {
+      const url = typeof img === 'string' ? img : (img && img.url ? img.url : '');
+      return url && currentSrc.includes(url);
+    });
     if (idx === -1) idx = 0;
 
     let newIdx = idx;
@@ -1014,11 +1024,13 @@
     }
 
     if (newIdx !== idx) {
-      mainImg.src = imagesList[newIdx];
+      const imgObj = imagesList[newIdx];
+      const src = typeof imgObj === 'string' ? imgObj : (imgObj && imgObj.url ? imgObj.url : '');
+      mainImg.src = src;
       // Sync thumbnail highlights if thumbnail container exists
       const thumbBtns = galleryContainer.querySelectorAll('button');
       if (thumbBtns.length > newIdx) {
-        switchMainImage(imagesList[newIdx], thumbBtns[newIdx]);
+        switchMainImage(src, thumbBtns[newIdx]);
       }
     }
   }
