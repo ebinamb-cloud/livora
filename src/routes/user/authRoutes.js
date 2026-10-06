@@ -42,6 +42,7 @@ router.get('/reset-password', isGuest, authController.getResetPassword);
 router.post('/reset-password', isGuest, resetPasswordValidation, authController.postResetPassword);
 
 router.get('/logout', authController.logout);
+router.post('/logout', authController.logout);
 
 // Google OAuth
 router.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));

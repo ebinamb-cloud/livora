@@ -126,23 +126,91 @@ const getError = (field) => {
 </section>
 
 <script>
-  const emailInp = document.getElementById('email');
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("login-form");
+  const emailInp = document.getElementById("email");
+  const passInp = document.getElementById("password");
+
+  function showError(fieldId, errorId, message) {
+    let errorEl = document.getElementById(errorId);
+    if (!errorEl) {
+      const field = document.getElementById(fieldId);
+      if (!field) return;
+      errorEl = document.createElement("p");
+      errorEl.id = errorId;
+      errorEl.className = "text-xs text-rose-500 font-medium mt-1";
+      const container = field.closest(".space-y-2") || field.parentElement;
+      container.appendChild(errorEl);
+    }
+    errorEl.textContent = message;
+    errorEl.classList.remove("hidden");
+    errorEl.style.display = "block";
+  }
+
+  function hideError(errorId) {
+    const errorEl = document.getElementById(errorId);
+    if (errorEl) {
+      errorEl.textContent = "";
+      errorEl.classList.add("hidden");
+      errorEl.style.display = "none";
+    }
+  }
+
+  function validateEmail() {
+    const val = (emailInp?.value || "").trim();
+    if (!val) return "Email is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return "Please enter a valid email address";
+    return null;
+  }
+
+  function validatePassword() {
+    const val = passInp?.value || "";
+    if (!val) return "Password is required";
+    return null;
+  }
+
   if (emailInp) {
-    emailInp.addEventListener('input', () => {
-      const err = document.getElementById('email-error');
-      if (err && emailInp.value.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInp.value.trim())) {
-        err.textContent = '';
-      }
+    emailInp.addEventListener("input", () => {
+      const err = validateEmail();
+      if (err) showError("email", "email-error", err);
+      else hideError("email-error");
     });
   }
 
-  const passInp = document.getElementById('password');
   if (passInp) {
-    passInp.addEventListener('input', () => {
-      const err = document.getElementById('password-error');
-      if (err && passInp.value) {
-        err.textContent = '';
+    passInp.addEventListener("input", () => {
+      const err = validatePassword();
+      if (err) showError("password", "password-error", err);
+      else hideError("password-error");
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", (e) => {
+      let isValid = true;
+
+      const emailErr = validateEmail();
+      if (emailErr) {
+        showError("email", "email-error", emailErr);
+        isValid = false;
+      } else {
+        hideError("email-error");
+      }
+
+      const passErr = validatePassword();
+      if (passErr) {
+        showError("password", "password-error", passErr);
+        isValid = false;
+      } else {
+        hideError("password-error");
+      }
+
+      if (!isValid) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
       }
     });
   }
+});
 </script>

@@ -195,58 +195,183 @@ const getError = (field) => {
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("signup-form");
+  const nameInput = document.getElementById("name");
+  const emailInput = document.getElementById("email");
+  const passwordInput = document.getElementById("password");
+  const confirmPasswordInput = document.getElementById("confirmPassword");
+  const termsInput = document.getElementById("terms");
 
-    function hideError(inputId, errorId, validator) {
-        const input = document.getElementById(inputId);
-
-        if (!input) return;
-
-        input.addEventListener("input", () => {
-            const error = document.getElementById(errorId);
-
-            if (!error) return;
-
-            if (validator(input.value)) {
-                error.remove();
-            }
-        });
+  function showError(fieldId, errorId, message) {
+    let errorEl = document.getElementById(errorId);
+    if (!errorEl) {
+      const field = document.getElementById(fieldId);
+      if (!field) return;
+      errorEl = document.createElement("p");
+      errorEl.id = errorId;
+      errorEl.className = "text-xs text-rose-500 font-medium mt-1";
+      const container = field.closest(".space-y-2") || field.parentElement;
+      container.appendChild(errorEl);
     }
+    errorEl.textContent = message;
+    errorEl.classList.remove("hidden");
+    errorEl.style.display = "block";
+  }
 
-    hideError("name", "name-error", value => {
-        const trimmed = (value || '').trim();
-        if (trimmed.length < 3) return false;
-        if (!/^[A-Za-z\s.'-]+$/.test(trimmed)) return false;
-        const letters = (trimmed.match(/[A-Za-z]/g) || []);
-        if (letters.length < 2) return false;
-        if (/(.)\1{3,}/i.test(trimmed)) return false;
-        const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
-        if (letters.length >= 4 && uniqueLetters.size < 2) return false;
-        return true;
-    });
-
-    hideError("email", "email-error", value =>
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-    );
-
-    hideError("password", "password-error", value =>
-        /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{8,}$/.test(value)
-    );
-
-    hideError("confirmPassword", "confirmPassword-error", value => {
-        return value === document.getElementById("password").value;
-    });
-
-    const terms = document.getElementById("terms");
-
-    if (terms) {
-        terms.addEventListener("change", () => {
-            const error = document.getElementById("terms-error");
-            if (terms.checked && error) {
-                error.remove();
-            }
-        });
+  function hideError(errorId) {
+    const errorEl = document.getElementById(errorId);
+    if (errorEl) {
+      errorEl.textContent = "";
+      errorEl.classList.add("hidden");
+      errorEl.style.display = "none";
     }
+  }
 
+  function validateName() {
+    const val = (nameInput?.value || "").trim();
+    if (!val) return "Full Name is required";
+    if (val.length < 3) return "Name must be at least 3 characters long";
+    if (!/^[A-Za-z\s.'-]+$/.test(val)) return "Name can only contain letters, spaces, periods, hyphens, and apostrophes";
+    const letters = val.match(/[A-Za-z]/g) || [];
+    if (letters.length < 2) return "Name must contain at least 2 alphabetic characters";
+    if (/(.)\1{3,}/i.test(val)) return "Please enter a valid full name, not repeated characters";
+    const uniqueLetters = new Set(letters.map(c => c.toLowerCase()));
+    if (letters.length >= 4 && uniqueLetters.size < 2) return "Please enter a valid full name, not repeated characters";
+    return null;
+  }
+
+  function validateEmail() {
+    const val = (emailInput?.value || "").trim();
+    if (!val) return "Email address is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return "Please enter a valid email address";
+    const localPart = val.split('@')[0];
+    if (/^\d+$/.test(localPart)) return "Email username cannot contain only numbers";
+    return null;
+  }
+
+  function validatePassword() {
+    const val = passwordInput?.value || "";
+    if (!val) return "Password is required";
+    if (val.length < 8) return "Password must be at least 8 characters long";
+    if (!/[A-Z]/.test(val)) return "Password must contain at least one uppercase letter";
+    if (!/[a-z]/.test(val)) return "Password must contain at least one lowercase letter";
+    if (!/[0-9]/.test(val)) return "Password must contain at least one number";
+    if (!/[^a-zA-Z0-9]/.test(val)) return "Password must contain at least one special character";
+    return null;
+  }
+
+  function validateConfirmPassword() {
+    const val = confirmPasswordInput?.value || "";
+    const passVal = passwordInput?.value || "";
+    if (!val) return "Confirm Password is required";
+    if (val !== passVal) return "Confirm password must match the password";
+    return null;
+  }
+
+  function validateTerms() {
+    if (!termsInput || !termsInput.checked) {
+      return "You must agree to the Terms of Service and Privacy Policy";
+    }
+    return null;
+  }
+
+  if (nameInput) {
+    nameInput.addEventListener("input", () => {
+      const err = validateName();
+      if (err) showError("name", "name-error", err);
+      else hideError("name-error");
+    });
+  }
+
+  if (emailInput) {
+    emailInput.addEventListener("input", () => {
+      const err = validateEmail();
+      if (err) showError("email", "email-error", err);
+      else hideError("email-error");
+    });
+  }
+
+  if (passwordInput) {
+    passwordInput.addEventListener("input", () => {
+      const err = validatePassword();
+      if (err) showError("password", "password-error", err);
+      else hideError("password-error");
+
+      if (confirmPasswordInput && confirmPasswordInput.value) {
+        const confErr = validateConfirmPassword();
+        if (confErr) showError("confirmPassword", "confirmPassword-error", confErr);
+        else hideError("confirmPassword-error");
+      }
+    });
+  }
+
+  if (confirmPasswordInput) {
+    confirmPasswordInput.addEventListener("input", () => {
+      const err = validateConfirmPassword();
+      if (err) showError("confirmPassword", "confirmPassword-error", err);
+      else hideError("confirmPassword-error");
+    });
+  }
+
+  if (termsInput) {
+    termsInput.addEventListener("change", () => {
+      const err = validateTerms();
+      if (err) showError("terms", "terms-error", err);
+      else hideError("terms-error");
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", (e) => {
+      let isValid = true;
+
+      const nameErr = validateName();
+      if (nameErr) {
+        showError("name", "name-error", nameErr);
+        isValid = false;
+      } else {
+        hideError("name-error");
+      }
+
+      const emailErr = validateEmail();
+      if (emailErr) {
+        showError("email", "email-error", emailErr);
+        isValid = false;
+      } else {
+        hideError("email-error");
+      }
+
+      const passErr = validatePassword();
+      if (passErr) {
+        showError("password", "password-error", passErr);
+        isValid = false;
+      } else {
+        hideError("password-error");
+      }
+
+      const confErr = validateConfirmPassword();
+      if (confErr) {
+        showError("confirmPassword", "confirmPassword-error", confErr);
+        isValid = false;
+      } else {
+        hideError("confirmPassword-error");
+      }
+
+      const termsErr = validateTerms();
+      if (termsErr) {
+        showError("terms", "terms-error", termsErr);
+        isValid = false;
+      } else {
+        hideError("terms-error");
+      }
+
+      if (!isValid) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }
+    });
+  }
 });
 </script>
 

@@ -70,14 +70,11 @@
   <!-- Toast & Modal Utilities -->
   <script src="/js/utils/toast.js"></script>
   <script src="/js/utils/confirm-modal.js"></script>
-  <script src="/js/auth-validation.js"></script>
 
   <!-- Logout Confirmation -->
   <script>
-    document.addEventListener('submit', async function(e) {
-      const form = e.target;
-      if (form && form.getAttribute('action') === '/logout') {
-        e.preventDefault();
+    (function() {
+      async function handleLogoutModal(onConfirm) {
         const confirmed = await window.showConfirmModal({
           title: 'Log Out',
           message: 'Are you sure you want to log out of your account?',
@@ -86,10 +83,30 @@
           type: 'danger'
         });
         if (confirmed) {
-          form.submit();
+          onConfirm();
         }
       }
-    });
+
+      document.addEventListener('submit', function(e) {
+        const form = e.target.tagName === 'FORM' ? e.target : (e.target.closest ? e.target.closest('form') : e.target);
+        if (form && form.getAttribute('action') === '/logout') {
+          e.preventDefault();
+          handleLogoutModal(() => {
+            form.submit();
+          });
+        }
+      });
+
+      document.addEventListener('click', function(e) {
+        const logoutLink = e.target.closest ? e.target.closest('a[href="/logout"]') : null;
+        if (logoutLink) {
+          e.preventDefault();
+          handleLogoutModal(() => {
+            window.location.href = '/logout';
+          });
+        }
+      });
+    })();
   </script>
 </body>
 </html>
