@@ -17,9 +17,9 @@ export const getCoupons = catchAsync(async (req, res) => {
 
   const data = await couponService.getAdminCoupons({ search, sort, page, limit });
 
-  const success_msg = req.session.success_msg || null;
+  const success_msg = req.session.success_msg || res.locals?.success_msg || null;
   delete req.session.success_msg;
-  const error_msg = req.session.error_msg || null;
+  const error_msg = req.session.error_msg || res.locals?.error_msg || null;
   delete req.session.error_msg;
 
   res.render('admin/coupons/index', {

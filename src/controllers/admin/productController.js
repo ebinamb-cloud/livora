@@ -122,6 +122,11 @@ export const getProducts = async (req, res) => {
 
     const data = await productService.getProducts({ search, sort, showDeleted, page, limit });
 
+    const success_msg = req.session?.success_msg || res.locals?.success_msg || null;
+    if (req.session?.success_msg) delete req.session.success_msg;
+    const error_msg = req.session?.error_msg || res.locals?.error_msg || null;
+    if (req.session?.error_msg) delete req.session.error_msg;
+
     res.render('admin/products/index', {
       title: 'Product Management - Livora Admin',
       products: data.products,
@@ -133,6 +138,8 @@ export const getProducts = async (req, res) => {
       showDeleted,
       limit: data.limit,
       startIndex: data.skip,
+      success_msg,
+      error_msg,
       layout: 'layouts/admin-layout',
     });
   } catch (err) {
@@ -392,7 +399,16 @@ export const postEditProduct = async (req, res) => {
     const updatedProduct = await productService.updateProduct(req.params.id, finalProductData);
 
     req.session.success_msg = `Product "${updatedProduct.name}" updated successfully!`;
-    res.redirect('/admin/products');
+
+    if (isAjaxRequest(req)) {
+      return res.json({
+        success: true,
+        message: `Product "${updatedProduct.name}" updated successfully!`,
+        redirectUrl: '/admin/products',
+      });
+    }
+
+    return res.redirect('/admin/products');
   } catch (err) {
     console.error('Error updating product:', err);
     req.session.error_msg = 'An error occurred while updating the product.';

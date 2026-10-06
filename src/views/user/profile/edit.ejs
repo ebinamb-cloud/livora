@@ -354,12 +354,82 @@ const getError = (field) => {
     window.location.href = '/profile/edit-email';
   };
 
-  // ── Per-field Error Clearing ─────────────────────
+  // ── Per-field Error Clearing & Real-time Validation ─────────────────────
   document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('change-email-btn');
     if (btn) {
       btn.addEventListener('click', window.preserveDraftAndGoToEmail);
     }
+
+    function showFieldError(el, msg) {
+      if (!el) return;
+      el.classList.add('border-red-500');
+      el.classList.remove('border-slate-200');
+      const parent = el.parentElement;
+      if (parent) {
+        let errMsg = parent.querySelector('.field-error-msg');
+        if (!errMsg) {
+          errMsg = document.createElement('p');
+          errMsg.className = 'field-error-msg mt-2 text-xs text-red-500';
+          parent.appendChild(errMsg);
+        }
+        errMsg.textContent = msg;
+      }
+    }
+
+    function validateFrontendName(val) {
+      const trimmed = (val || '').trim();
+      if (!trimmed) return 'Full Name is required';
+      if (trimmed.length < 3 || trimmed.length > 50) return 'Name must be between 3 and 50 characters';
+      if (!/^(?=.*[A-Za-z])[A-Za-z\s.'-]+$/.test(trimmed)) {
+        return 'Name must contain letters and can only include spaces, periods, hyphens, and apostrophes';
+      }
+      const lettersOnly = trimmed.replace(/[\s.'-]/g, '').toLowerCase();
+      if (new Set(lettersOnly).size === 1) {
+        return 'Please enter a valid name, not repeated characters';
+      }
+      return null;
+    }
+
+    function validateFrontendPhone(val) {
+      const trimmed = (val || '').trim();
+      if (!trimmed) return null;
+      if (!/^[0-9]{10}$/.test(trimmed)) {
+        return 'Phone number must contain exactly 10 digits';
+      }
+      if (/^(\d)\1{9}$/.test(trimmed)) {
+        return 'Please enter a valid 10-digit mobile number';
+      }
+      return null;
+    }
+
+    function validateFrontendDob(val) {
+      const trimmed = (val || '').trim();
+      if (!trimmed) return null;
+      const dob = new Date(trimmed);
+      const today = new Date();
+
+      dob.setHours(0, 0, 0, 0);
+      today.setHours(0, 0, 0, 0);
+
+      if (dob > today) {
+        return 'Date of birth cannot be in the future';
+      }
+
+      if (dob.getTime() === today.getTime()) {
+        return 'Date of birth cannot be today';
+      }
+
+      const maxAllowedDob = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+      maxAllowedDob.setHours(0, 0, 0, 0);
+
+      if (dob > maxAllowedDob) {
+        return 'You must be at least 18 years old';
+      }
+
+      return null;
+    }
+
     ['edit-name', 'edit-phone', 'edit-dob', 'edit-gender'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -379,6 +449,36 @@ const getError = (field) => {
     const form = document.getElementById('edit-profile-form');
     if (form) {
       form.addEventListener('submit', async (e) => {
+        let isValid = true;
+
+        const nameEl = document.getElementById('edit-name');
+        const phoneEl = document.getElementById('edit-phone');
+        const dobEl = document.getElementById('edit-dob');
+
+        const nameErr = validateFrontendName(nameEl?.value);
+        if (nameErr) {
+          showFieldError(nameEl, nameErr);
+          isValid = false;
+        }
+
+        const phoneErr = validateFrontendPhone(phoneEl?.value);
+        if (phoneErr) {
+          showFieldError(phoneEl, phoneErr);
+          isValid = false;
+        }
+
+        const dobErr = validateFrontendDob(dobEl?.value);
+        if (dobErr) {
+          showFieldError(dobEl, dobErr);
+          isValid = false;
+        }
+
+        if (!isValid) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
         e.preventDefault();
         const formData = new FormData(form);
         try {

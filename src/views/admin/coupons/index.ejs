@@ -27,19 +27,7 @@
     </a>
   </div>
 
-  <!-- Success & Error Alerts -->
-  <% if (success_msg) { %>
-    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl p-4 text-sm font-medium flex items-center gap-3">
-      <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-      <span><%= success_msg %></span>
-    </div>
-  <% } %>
-  <% if (error_msg) { %>
-    <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-sm font-medium flex items-center gap-3">
-      <svg class="w-5 h-5 text-rose-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      <span><%= error_msg %></span>
-    </div>
-  <% } %>
+
 
   <!-- Search & Sort Bar -->
   <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">

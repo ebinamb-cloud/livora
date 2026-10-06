@@ -697,6 +697,11 @@ document.addEventListener('DOMContentLoaded', () => {
       showError(errEl, 'Please enter a valid email address.');
       return false;
     }
+    const localPart = val.split('@')[0];
+    if (!/[A-Za-z]/.test(localPart)) {
+      showError(errEl, 'Please enter a valid email address.');
+      return false;
+    }
     if (val.toLowerCase() === currentEmail.toLowerCase()) {
       showError(errEl, 'New email cannot be the same as your current email.');
       return false;

@@ -16,9 +16,9 @@ export const getOffersPage = catchAsync(async (req, res) => {
 
   const data = await offerService.getOffers({ search, sort, page, limit });
 
-  const success_msg = req.session.success_msg || null;
+  const success_msg = req.session.success_msg || res.locals?.success_msg || null;
   delete req.session.success_msg;
-  const error_msg = req.session.error_msg || null;
+  const error_msg = req.session.error_msg || res.locals?.error_msg || null;
   delete req.session.error_msg;
 
   res.render('admin/offers/index', {
@@ -285,7 +285,7 @@ export const postAddOffer = catchAsync(async (req, res) => {
   try {
     await offerService.createOffer(req.body);
     req.session.success_msg = 'Offer created successfully!';
-    res.redirect('/admin/offers');
+    return req.session.save(() => res.redirect('/admin/offers'));
   } catch (err) {
     console.error('Error creating offer:', err);
     let errPath = 'title';
@@ -563,7 +563,7 @@ export const postEditOffer = catchAsync(async (req, res) => {
   try {
     await offerService.updateOffer(req.params.id, req.body);
     req.session.success_msg = 'Offer updated successfully!';
-    res.redirect('/admin/offers');
+    return req.session.save(() => res.redirect('/admin/offers'));
   } catch (err) {
     console.error('Error updating offer:', err);
     let errPath = 'title';

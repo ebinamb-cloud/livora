@@ -394,9 +394,14 @@ export const postForgotPassword = catchAsync(async (req, res, next) => {
 });
 
 export const getResetPassword = async (req, res) => {
-  const { token } = req.params;
+  const token = req.params.token || req.query.token;
 
   try {
+    if (!token) {
+      req.session.error_msg = 'Reset token is invalid or has expired.';
+      return res.redirect('/forgot-password');
+    }
+
     const user = await User.findOne({ otp: token, otpExpiry: { $gt: new Date() } });
 
     if (!user) {

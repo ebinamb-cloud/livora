@@ -1,3 +1,4 @@
+import { validationResult } from 'express-validator';
 import * as profileService from '../../services/user/profileService.js';
 import * as emailService from '../../services/user/emailService.js';
 import * as otpService from '../../services/user/otpService.js';
@@ -73,7 +74,17 @@ export const getEditProfile = catchAsync(async (req, res) => {
   });
 });
 
-export const postEditProfile = catchAsync(async (req, res) => {
+export const postEditProfile = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    req.session.validationErrors = errors.array();
+    req.session.oldInput = req.body;
+    return req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect('/profile/edit');
+    });
+  }
+
   const { name, phone, dob, gender, removeImage, tempProfileImage } = req.body;
   const updateData = { name, phone, dob, gender, removeImage, tempProfileImage };
 
@@ -125,6 +136,16 @@ export const getChangePassword = catchAsync(async (req, res) => {
 });
 
 export const postChangePassword = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    req.session.validationErrors = errors.array();
+    req.session.oldInput = req.body;
+    return req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect('/profile/change-password');
+    });
+  }
+
   const { currentPassword, newPassword } = req.body;
 
   try {

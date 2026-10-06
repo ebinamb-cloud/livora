@@ -1,5 +1,6 @@
 import Category from '../../models/Category.js';
 import cloudinaryService from '../../services/user/cloudinaryService.js';
+import { validationResult } from 'express-validator';
 
 const isAjaxRequest = (req) =>
   Boolean(
@@ -39,7 +40,10 @@ export const getCategories = async (req, res) => {
     const totalCategories = await Category.countDocuments(query);
     const totalPages = Math.ceil(totalCategories / limit) || 1;
 
-    const categories = await Category.find(query).sort(getSortObject(sort)).skip(skip).limit(limit);
+    const success_msg = req.session?.success_msg || res.locals?.success_msg || null;
+    if (req.session?.success_msg) delete req.session.success_msg;
+    const error_msg = req.session?.error_msg || res.locals?.error_msg || null;
+    if (req.session?.error_msg) delete req.session.error_msg;
 
     res.render('admin/categories/index', {
       title: 'Category Management - Livora Admin',
@@ -51,6 +55,8 @@ export const getCategories = async (req, res) => {
       sort,
       limit,
       startIndex: skip,
+      success_msg,
+      error_msg,
       layout: 'layouts/admin-layout',
     });
   } catch (err) {
@@ -104,9 +110,16 @@ export const getEditCategory = async (req, res) => {
       return res.redirect('/admin/categories');
     }
 
+    const validationErrors = req.session.validationErrors || [];
+    const oldInput = req.session.oldInput || {};
+    delete req.session.validationErrors;
+    delete req.session.oldInput;
+
     res.render('admin/categories/edit', {
       title: 'Edit Category - Livora Admin',
       category,
+      validationErrors,
+      oldInput,
       layout: 'layouts/admin-layout',
     });
   } catch (err) {
@@ -118,10 +131,29 @@ export const getEditCategory = async (req, res) => {
 
 export const postEditCategory = async (req, res) => {
   try {
-    const category = await Category.findOne({ _id: req.params.id, isDeleted: false });
+    const categoryId = req.params.id;
+    const category = await Category.findOne({ _id: categoryId, isDeleted: false });
     if (!category) {
       req.session.error_msg = 'Category not found.';
       return res.redirect('/admin/categories');
+    }
+
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      req.session.validationErrors = errors.array();
+      req.session.oldInput = req.body;
+
+      if (isAjaxRequest(req)) {
+        return res.render('admin/categories/edit', {
+          title: 'Edit Category - Livora Admin',
+          category,
+          validationErrors: errors.array(),
+          oldInput: req.body,
+          layout: 'layouts/admin-layout',
+        });
+      }
+
+      return res.redirect(`/admin/categories/edit/${categoryId}`);
     }
 
     const { name, description, status } = req.body;
@@ -138,11 +170,20 @@ export const postEditCategory = async (req, res) => {
     await category.save();
 
     req.session.success_msg = `Category "${category.name}" updated successfully!`;
-    res.redirect('/admin/categories');
+
+    if (isAjaxRequest(req)) {
+      return res.json({
+        success: true,
+        message: `Category "${category.name}" updated successfully!`,
+        redirectUrl: '/admin/categories',
+      });
+    }
+
+    return res.redirect('/admin/categories');
   } catch (err) {
     console.error('Error updating category:', err);
     req.session.error_msg = 'An error occurred while updating the category.';
-    res.redirect(`/admin/categories/edit/${req.params.id}`);
+    return res.redirect(`/admin/categories/edit/${req.params.id}`);
   }
 };
 

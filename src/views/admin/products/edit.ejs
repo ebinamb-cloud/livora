@@ -1534,10 +1534,21 @@
       const formData = new FormData(form);
       const res = await fetch(form.action, {
         method: 'PUT',
-        body: formData
+        body: formData,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
       });
-      if (res.redirected) {
+
+      const data = await res.json().catch(() => null);
+
+      if (data && data.redirectUrl) {
+        window.location.href = data.redirectUrl;
+      } else if (res.redirected) {
         window.location.href = res.url;
+      } else if (res.ok) {
+        window.location.href = '/admin/products';
       } else {
         const html = await res.text();
         document.open();

@@ -1,3 +1,4 @@
+import { validationResult } from 'express-validator';
 import * as orderService from '../../services/user/orderService.js';
 import catchAsync from '../../utils/catchAsync.js';
 import AppError from '../../utils/AppError.js';
@@ -80,12 +81,30 @@ export const getOrderDetails = catchAsync(async (req, res, next) => {
 });
 
 export const postCancelOrder = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
   const orderId = req.params.id;
   const { reasonOption, customReason } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  if (!errors.isEmpty()) {
+    if (isAjax) {
+      return res.status(400).json({
+        success: false,
+        message: errors.array()[0].msg,
+        errors: errors.array(),
+      });
+    }
+    req.session.validationErrors = errors.array();
+    req.session.oldInput = req.body;
+    req.session.activeModal = 'cancel-order';
+    return req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect(`/orders/${orderId}`);
+    });
+  }
 
   try {
     const updatedOrder = await orderService.cancelOrder(
@@ -118,12 +137,31 @@ export const postCancelOrder = catchAsync(async (req, res, next) => {
 });
 
 export const postCancelItem = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
   const { id: orderId, itemId } = req.params;
   const { reasonOption, customReason, quantity } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  if (!errors.isEmpty()) {
+    if (isAjax) {
+      return res.status(400).json({
+        success: false,
+        message: errors.array()[0].msg,
+        errors: errors.array(),
+      });
+    }
+    req.session.validationErrors = errors.array();
+    req.session.oldInput = req.body;
+    req.session.activeModal = 'cancel-item';
+    req.session.activeItemId = itemId;
+    return req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect(`/orders/${orderId}`);
+    });
+  }
 
   try {
     const updatedOrder = await orderService.cancelOrderItem(
@@ -158,12 +196,30 @@ export const postCancelItem = catchAsync(async (req, res, next) => {
 });
 
 export const postReturnOrder = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
   const orderId = req.params.id;
   const { reasonOption, customReason } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  if (!errors.isEmpty()) {
+    if (isAjax) {
+      return res.status(400).json({
+        success: false,
+        message: errors.array()[0].msg,
+        errors: errors.array(),
+      });
+    }
+    req.session.validationErrors = errors.array();
+    req.session.oldInput = req.body;
+    req.session.activeModal = 'return-order';
+    return req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect(`/orders/${orderId}`);
+    });
+  }
 
   try {
     const updatedOrder = await orderService.returnOrder(
@@ -196,12 +252,31 @@ export const postReturnOrder = catchAsync(async (req, res, next) => {
 });
 
 export const postReturnItem = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
   const { id: orderId, itemId } = req.params;
   const { reasonOption, customReason, quantity } = req.body;
   const isAjax =
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  if (!errors.isEmpty()) {
+    if (isAjax) {
+      return res.status(400).json({
+        success: false,
+        message: errors.array()[0].msg,
+        errors: errors.array(),
+      });
+    }
+    req.session.validationErrors = errors.array();
+    req.session.oldInput = req.body;
+    req.session.activeModal = 'return-item';
+    req.session.activeItemId = itemId;
+    return req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect(`/orders/${orderId}`);
+    });
+  }
 
   try {
     const updatedOrder = await orderService.returnOrderItem(
@@ -247,7 +322,7 @@ export const downloadInvoice = catchAsync(async (req, res, next) => {
   }
 
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename=Invoice-${order.orderId}.pdf`);
+  res.setHeader('Content-Disposition', `attachment; filename="Invoice-${order.orderId}.pdf"`);
 
   orderService.generateInvoicePdf(order, res);
 });

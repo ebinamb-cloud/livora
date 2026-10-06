@@ -421,7 +421,7 @@
         e.preventDefault();
         try {
           const res = await fetch(this.action, {
-            method: 'PATCH',
+            method: (this.getAttribute('method') || 'POST').toUpperCase(),
             body: new URLSearchParams(new FormData(this)),
             headers: {
               'Content-Type': 'application/x-www-form-urlencoded'

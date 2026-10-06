@@ -39,6 +39,7 @@ router.post(
 );
 
 router.get('/reset-password', isGuest, authController.getResetPassword);
+router.get('/reset-password/:token', isGuest, authController.getResetPassword);
 router.post('/reset-password', isGuest, resetPasswordValidation, authController.postResetPassword);
 
 router.get('/logout', authController.logout);

@@ -478,10 +478,12 @@ export const verifyOnlinePayment = async (
 export const isRetryEligible = (order) => {
   if (!order) return false;
   if (order.paymentStatus === 'Paid') return false;
+  if (order.orderStatus === 'Cancelled') return false;
 
   const isFailedState =
-    order.paymentStatus === 'Failed' ||
-    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+    (order.paymentStatus === 'Failed' ||
+      (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) &&
+    order.orderStatus !== 'Cancelled';
   if (!isFailedState) return false;
 
   const failureTime = order.paymentFailedAt || order.createdAt;
@@ -1202,4 +1204,6 @@ export const generateInvoicePdf = (order, stream) => {
       800,
       { width: contentWidth, align: 'center' }
     );
+
+  doc.end();
 };

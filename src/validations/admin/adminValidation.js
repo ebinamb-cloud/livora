@@ -5,8 +5,17 @@ export const adminLoginValidation = [
   body('email')
     .notEmpty()
     .withMessage('Email is required')
+    .bail()
     .isEmail()
     .withMessage('Please enter a valid email address')
+    .bail()
+    .custom((value) => {
+      const localPart = value.split('@')[0];
+      if (!/[A-Za-z]/.test(localPart)) {
+        throw new Error('Please enter a valid email address');
+      }
+      return true;
+    })
     .normalizeEmail(),
   body('password').notEmpty().withMessage('Password is required'),
 ];
@@ -15,8 +24,17 @@ export const adminForgotPasswordValidation = [
   body('email')
     .notEmpty()
     .withMessage('Email is required')
+    .bail()
     .isEmail()
     .withMessage('Please enter a valid email address')
+    .bail()
+    .custom((value) => {
+      const localPart = value.split('@')[0];
+      if (!/[A-Za-z]/.test(localPart)) {
+        throw new Error('Please enter a valid email address');
+      }
+      return true;
+    })
     .normalizeEmail(),
 ];
 

@@ -277,12 +277,25 @@
               type="button" 
               id="add-to-cart-btn"
               onclick="addCurrentToCart('<%= product._id %>')"
-              class="w-full sm:w-auto flex-1 bg-slate-200 text-slate-400 py-4 px-8 rounded-full font-semibold cursor-not-allowed transition flex items-center justify-center gap-2"
+              class="w-full sm:w-auto flex-1 bg-slate-200 text-slate-400 py-4 px-6 rounded-full font-semibold cursor-not-allowed transition flex items-center justify-center gap-2"
             >
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
               </svg>
               Add to Cart
+            </button>
+
+            <!-- Buy Now CTA -->
+            <button 
+              type="button" 
+              id="buy-now-btn"
+              onclick="buyCurrentNow('<%= product._id %>')"
+              class="w-full sm:w-auto flex-1 bg-slate-200 text-slate-400 py-4 px-6 rounded-full font-semibold cursor-not-allowed transition flex items-center justify-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+              </svg>
+              Buy Now
             </button>
           <% } else { %>
             <button 
@@ -701,6 +714,7 @@
     const plusBtn = document.getElementById('qty-plus-btn');
     const qtyDisplay = document.getElementById('qty-display');
     const addToCartBtn = document.getElementById('add-to-cart-btn');
+    const buyNowBtn = document.getElementById('buy-now-btn');
 
     if (variantStock !== null) {
       if (minusBtn) {
@@ -720,6 +734,11 @@
         addToCartBtn.disabled = false;
         addToCartBtn.classList.remove('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
         addToCartBtn.classList.add('bg-[#7C6AD8]', 'hover:bg-[#6853C3]', 'text-white', 'shadow-lg', 'shadow-[#7C6AD8]/20');
+      }
+      if (buyNowBtn) {
+        buyNowBtn.disabled = false;
+        buyNowBtn.classList.remove('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
+        buyNowBtn.classList.add('bg-[#7C6AD8]', 'hover:bg-[#6853C3]', 'text-white', 'shadow-lg', 'shadow-[#7C6AD8]/20');
       }
 
       if (currentQty > Math.min(5, variantStock)) {
@@ -744,6 +763,11 @@
         addToCartBtn.disabled = true;
         addToCartBtn.classList.remove('bg-[#7C6AD8]', 'hover:bg-[#6853C3]', 'text-white', 'shadow-lg', 'shadow-[#7C6AD8]/20');
         addToCartBtn.classList.add('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
+      }
+      if (buyNowBtn) {
+        buyNowBtn.disabled = true;
+        buyNowBtn.classList.remove('bg-[#7C6AD8]', 'hover:bg-[#6853C3]', 'text-white', 'shadow-lg', 'shadow-[#7C6AD8]/20');
+        buyNowBtn.classList.add('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
       }
     }
   }
@@ -1098,6 +1122,62 @@
     }
   }
 
+  // Buy Now Action
+  async function buyCurrentNow(productId) {
+    let hasValidationError = false;
+
+    const colorContainer = document.getElementById('color-chips-container');
+    if (colorContainer && !selectedColor) {
+      document.getElementById('color-validation-msg').classList.remove('hidden');
+      hasValidationError = true;
+    }
+    const sizeContainer = document.getElementById('size-chips-container');
+    if (sizeContainer && !selectedSize) {
+      document.getElementById('size-validation-msg').classList.remove('hidden');
+      hasValidationError = true;
+    }
+    const fabricContainer = document.getElementById('fabric-chips-container');
+    if (fabricContainer && !selectedFabric) {
+      document.getElementById('fabric-validation-msg').classList.remove('hidden');
+      hasValidationError = true;
+    }
+
+    if (hasValidationError) {
+      showToast('Please select all required variants.', 'error');
+      return;
+    }
+
+    try {
+      const response = await fetch('/cart/buy-now', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ 
+          productId, 
+          quantity: currentQty,
+          color: selectedColor,
+          size: selectedSize,
+          fabric: selectedFabric
+        })
+      });
+
+      const data = await response.json();
+      if (response.ok && data.success) {
+        window.location.href = data.redirectUrl || '/checkout';
+      } else {
+        if (response.status === 401) {
+          window.location.href = data.redirectUrl || '/login';
+        } else {
+          showToast(data.message || 'Could not process Buy Now.', 'error');
+        }
+      }
+    } catch (err) {
+      showToast('Error processing Buy Now.', 'error');
+    }
+  }
+
   // Toggle Wishlist
   async function toggleWishlist(productId, btnElement) {
     try {
@@ -1123,6 +1203,9 @@
           btnElement.setAttribute('title', 'Add to Wishlist');
         }
         showToast(data.message, 'success');
+        if (typeof updateHeaderWishlistBadge === 'function' && data.wishlistCount !== undefined) {
+          updateHeaderWishlistBadge(data.wishlistCount);
+        }
       } else {
         if (response.status === 401) {
           window.location.href = data.redirectUrl || '/login';

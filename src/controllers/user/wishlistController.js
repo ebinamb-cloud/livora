@@ -77,11 +77,16 @@ export const toggleWishlist = async (req, res) => {
 
     await wishlist.save();
 
+    const wishlistCount = new Set(
+      wishlist.products.map((pId) => (pId?._id || pId)?.toString()).filter(Boolean)
+    ).size;
+
     if (req.xhr || req.headers.accept?.includes('application/json')) {
       return res.json({
         success: true,
         action,
         message: action === 'added' ? 'Added to your wishlist!' : 'Removed from your wishlist.',
+        wishlistCount,
       });
     }
 
@@ -113,8 +118,20 @@ export const removeFromWishlist = async (req, res) => {
 
     await Wishlist.updateOne({ user: userId }, { $pull: { products: productId } });
 
+    const updatedWishlist = await Wishlist.findOne({ user: userId });
+    const wishlistCount =
+      updatedWishlist && Array.isArray(updatedWishlist.products)
+        ? new Set(
+            updatedWishlist.products.map((pId) => (pId?._id || pId)?.toString()).filter(Boolean)
+          ).size
+        : 0;
+
     if (req.xhr || req.headers.accept?.includes('application/json')) {
-      return res.json({ success: true, message: 'Item removed from wishlist.' });
+      return res.json({
+        success: true,
+        message: 'Item removed from wishlist.',
+        wishlistCount,
+      });
     }
 
     req.session.success_msg = 'Item removed from wishlist.';

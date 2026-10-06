@@ -13,6 +13,7 @@ router.use(isAuthenticated);
 
 router.get('/', cartController.getCart);
 router.post('/add', addToCartValidation, cartController.addToCart);
+router.post('/buy-now', addToCartValidation, cartController.postBuyNow);
 router.patch('/update', updateCartValidation, cartController.updateQuantity);
 router.post('/remove', removeFromCartValidation, cartController.removeFromCart);
 router.post('/select-items', cartController.updateItemSelection);

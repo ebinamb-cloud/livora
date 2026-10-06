@@ -160,6 +160,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const val = (emailInp?.value || "").trim();
     if (!val) return "Email is required";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return "Please enter a valid email address";
+    const localPart = val.split('@')[0];
+    if (!/[A-Za-z]/.test(localPart)) return "Please enter a valid email address";
     return null;
   }
 

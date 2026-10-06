@@ -1,5 +1,6 @@
 import User from '../../models/User.js';
 import Cart from '../../models/Cart.js';
+import Wishlist from '../../models/Wishlist.js';
 
 const isAjaxRequest = (req) =>
   Boolean(
@@ -154,17 +155,30 @@ export const passUserToViews = async (req, res, next) => {
         // res.locals.cartCount = cart && cart.items ? cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0) : 0;
 
         res.locals.cartCount = cart && cart.items ? cart.items.length : 0;
+
+        const wishlist = await Wishlist.findOne({ user: user._id });
+        if (wishlist && Array.isArray(wishlist.products)) {
+          const uniqueIds = new Set(
+            wishlist.products.map((p) => (p?._id || p)?.toString()).filter(Boolean)
+          );
+          res.locals.wishlistCount = uniqueIds.size;
+        } else {
+          res.locals.wishlistCount = 0;
+        }
       } else {
         res.locals.cartCount = 0;
+        res.locals.wishlistCount = 0;
       }
     } catch (err) {
       console.error('Error in passUserToViews:', err);
       res.locals.user = null;
       res.locals.cartCount = 0;
+      res.locals.wishlistCount = 0;
     }
   } else {
     res.locals.user = null;
     res.locals.cartCount = 0;
+    res.locals.wishlistCount = 0;
   }
 
   //   // Flash messages still live in session (temp state, not auth identity)

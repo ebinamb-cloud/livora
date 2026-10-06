@@ -28,16 +28,19 @@ export const placeOrderValidation = [
 
 export const cancelOrderValidation = [
   body('reasonOption')
-    .optional({ checkFalsy: true })
     .trim()
+    .notEmpty()
+    .withMessage('Cancellation reason is required')
+    .bail()
     .isIn(CANCELLATION_REASONS)
     .withMessage('Invalid cancellation reason selected'),
 
   body('customReason')
-    .if(body('reasonOption').equals('Other'))
+    .if((value, { req }) => req.body && req.body.reasonOption === 'Other')
     .trim()
     .notEmpty()
     .withMessage('Please specify your reason for cancellation')
+    .bail()
     .isLength({ min: 5, max: 200 })
     .withMessage('Custom reason must be between 5 and 200 characters')
     .custom(sanitizeTextInput)
@@ -62,14 +65,16 @@ export const returnOrderValidation = [
     .trim()
     .notEmpty()
     .withMessage('Return reason is required')
+    .bail()
     .isIn(RETURN_REASONS)
     .withMessage('Invalid return reason selected'),
 
   body('customReason')
-    .if(body('reasonOption').equals('Other'))
+    .if((value, { req }) => req.body && req.body.reasonOption === 'Other')
     .trim()
     .notEmpty()
     .withMessage('Please specify your reason for return')
+    .bail()
     .isLength({ min: 5, max: 300 })
     .withMessage('Custom reason must be between 5 and 300 characters')
     .custom(sanitizeTextInput)

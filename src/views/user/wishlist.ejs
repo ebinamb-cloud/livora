@@ -228,6 +228,9 @@
         const itemCard = document.getElementById(`wishlist-item-${productId}`);
         if (itemCard) itemCard.remove();
         showToast(data.message || 'Removed from wishlist.', 'success');
+        if (typeof updateHeaderWishlistBadge === 'function' && data.wishlistCount !== undefined) {
+          updateHeaderWishlistBadge(data.wishlistCount);
+        }
         const remaining = document.querySelectorAll('[id^="wishlist-item-"]');
         if (remaining.length === 0) {
           setTimeout(() => window.location.reload(), 500);

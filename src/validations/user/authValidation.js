@@ -135,11 +135,9 @@ export const signupValidation = [
     .bail()
     .custom((value) => {
       const localPart = value.split('@')[0];
-
-      if (/^\d+$/.test(localPart)) {
-        throw new Error('Email username cannot contain only numbers');
+      if (!/[A-Za-z]/.test(localPart)) {
+        throw new Error('Please enter a valid email address');
       }
-
       return true;
     })
     .normalizeEmail(),
@@ -192,6 +190,14 @@ export const loginValidation = [
     .bail()
     .isEmail()
     .withMessage('Please enter a valid email address')
+    .bail()
+    .custom((value) => {
+      const localPart = value.split('@')[0];
+      if (!/[A-Za-z]/.test(localPart)) {
+        throw new Error('Please enter a valid email address');
+      }
+      return true;
+    })
     .normalizeEmail(),
 
   body('password').notEmpty().withMessage('Password is required'),
@@ -205,6 +211,14 @@ export const forgotPasswordValidation = [
     .bail()
     .isEmail()
     .withMessage('Please enter a valid email address')
+    .bail()
+    .custom((value) => {
+      const localPart = value.split('@')[0];
+      if (!/[A-Za-z]/.test(localPart)) {
+        throw new Error('Please enter a valid email address');
+      }
+      return true;
+    })
     .normalizeEmail(),
 ];
 

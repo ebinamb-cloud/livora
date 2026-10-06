@@ -245,7 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!val) return "Email address is required";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return "Please enter a valid email address";
     const localPart = val.split('@')[0];
-    if (/^\d+$/.test(localPart)) return "Email username cannot contain only numbers";
+    if (!/[A-Za-z]/.test(localPart)) return "Please enter a valid email address";
     return null;
   }
 

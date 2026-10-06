@@ -467,6 +467,9 @@
           btnElement.setAttribute('title', 'Add to Wishlist');
         }
         showToast(data.message, 'success');
+        if (typeof updateHeaderWishlistBadge === 'function' && data.wishlistCount !== undefined) {
+          updateHeaderWishlistBadge(data.wishlistCount);
+        }
       } else {
         if (response.status === 401) {
           window.location.href = data.redirectUrl || '/login';

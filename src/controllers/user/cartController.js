@@ -641,3 +641,160 @@ export const updateItemSelection = async (req, res) => {
     res.redirect('/cart');
   }
 };
+
+// POST /cart/buy-now
+export const postBuyNow = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { productId, color, size, fabric } = req.body;
+    const requestedQuantity = parseInt(req.body.quantity, 10) || 1;
+
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res
+          .status(400)
+          .json({ success: false, message: 'This product is currently unavailable.' });
+      }
+      req.session.error_msg = 'This product is currently unavailable.';
+      return res.redirect('/shop');
+    }
+
+    const product = await Product.findById(productId).populate('category');
+
+    if (
+      !product ||
+      product.isDeleted ||
+      !product.isListed ||
+      !product.category ||
+      product.category.isDeleted ||
+      !product.category.isListed
+    ) {
+      const msg = 'This product is currently unavailable.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg });
+      }
+      req.session.error_msg = msg;
+      return res.redirect('/shop');
+    }
+
+    const derivedColors =
+      product.colors && product.colors.length > 0
+        ? product.colors
+        : [...new Set((product.variantStocks || []).map((v) => v.color).filter(Boolean))];
+    const derivedSizes =
+      product.sizes && product.sizes.length > 0
+        ? product.sizes
+        : [...new Set((product.variantStocks || []).map((v) => v.size).filter(Boolean))];
+    const derivedFabrics =
+      product.fabrics && product.fabrics.length > 0
+        ? product.fabrics
+        : [...new Set((product.variantStocks || []).map((v) => v.fabric).filter(Boolean))];
+
+    const hasColors = derivedColors.length > 0;
+    const hasSizes = derivedSizes.length > 0;
+    const hasFabrics = derivedFabrics.length > 0;
+
+    if (hasColors && !color) {
+      const msg = 'Please select a color.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg, field: 'color' });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    if (hasSizes && !size) {
+      const msg = 'Please select a size.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg, field: 'size' });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    if (hasFabrics && !fabric) {
+      const msg = 'Please select a fabric.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg, field: 'fabric' });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    const variantColor = color || '';
+    const variantSize = size || '';
+    const variantFabric = fabric || '';
+
+    const finalStock = getVariantStock(product, {
+      color: variantColor,
+      size: variantSize,
+      fabric: variantFabric,
+    });
+
+    if (finalStock <= 0) {
+      const msg = 'Selected variant combination is out of stock.';
+      if (req.xhr || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, message: msg });
+      }
+      req.session.error_msg = msg;
+      return res.redirect(`/shop/product/${productId}`);
+    }
+
+    let cart = await Cart.findOne({ user: userId });
+    if (!cart) {
+      cart = new Cart({ user: userId, items: [] });
+    }
+
+    // Unselect all other items in cart so Checkout targets this item only
+    cart.items.forEach((item) => {
+      item.isSelected = false;
+    });
+
+    const maxLimit = Math.min(5, finalStock);
+    const initialQty = Math.min(requestedQuantity, maxLimit);
+
+    const existingIndex = cart.items.findIndex(
+      (item) =>
+        item.product.toString() === productId &&
+        (item.color || '') === variantColor &&
+        (item.size || '') === variantSize &&
+        (item.fabric || '') === variantFabric
+    );
+
+    if (existingIndex > -1) {
+      cart.items[existingIndex].quantity = initialQty;
+      cart.items[existingIndex].isSelected = true;
+    } else {
+      cart.items.push({
+        product: productId,
+        quantity: initialQty,
+        color: variantColor || undefined,
+        size: variantSize || undefined,
+        fabric: variantFabric || undefined,
+        isSelected: true,
+      });
+    }
+
+    await cart.save();
+
+    await Wishlist.updateOne({ user: userId }, { $pull: { products: productId } });
+
+    if (req.xhr || req.headers.accept?.includes('application/json')) {
+      return res.json({
+        success: true,
+        redirectUrl: '/checkout',
+      });
+    }
+
+    res.redirect('/checkout');
+  } catch (err) {
+    console.error('Error processing Buy Now:', err);
+    if (req.xhr || req.headers.accept?.includes('application/json')) {
+      return res
+        .status(500)
+        .json({ success: false, message: 'Server error during Buy Now process.' });
+    }
+    req.session.error_msg = 'Failed to process Buy Now.';
+    res.redirect('/shop');
+  }
+};

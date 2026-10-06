@@ -20,6 +20,12 @@ router.put(
   editCategoryValidation,
   categoryController.postEditCategory
 );
+router.post(
+  '/edit/:id',
+  uploadCategoryImage,
+  editCategoryValidation,
+  categoryController.postEditCategory
+);
 
 router.patch('/:id/delete', categoryController.softDeleteCategory);
 router.post('/delete/:id', categoryController.softDeleteCategory);
