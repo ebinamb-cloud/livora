@@ -1,3 +1,4 @@
+import { validationResult } from 'express-validator';
 import * as inventoryService from '../../services/admin/inventoryService.js';
 import catchAsync from '../../utils/catchAsync.js';
 
@@ -22,14 +23,14 @@ export const getInventory = catchAsync(async (req, res, next) => {
   const hasNext = safeCurrentPage < data.totalPages;
   const hasPrevious = safeCurrentPage > 1;
 
-  const success_msg = req.session.success_msg || null;
+  const success_msg = req.session.success_msg || res.locals?.success_msg || null;
   delete req.session.success_msg;
-  const error_msg = req.session.error_msg || null;
+  const error_msg = req.session.error_msg || res.locals?.error_msg || null;
   delete req.session.error_msg;
 
-  const oldInput = req.session.oldInput || {};
+  const oldInput = req.session.oldInput || res.locals?.oldInput || {};
   delete req.session.oldInput;
-  const errors = req.session.validationErrors || [];
+  const errors = req.session.validationErrors || res.locals?.validationErrors || [];
   delete req.session.validationErrors;
 
   res.render('admin/inventory/index', {
@@ -56,11 +57,13 @@ export const getInventory = catchAsync(async (req, res, next) => {
 });
 
 export const updateStock = catchAsync(async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    req.session.validationErrors = errors.array();
+    return res.redirect('/admin/inventory');
+  }
+
   const { productId, color, size, fabric, newStock } = req.body;
-  const isAjax =
-    req.xhr ||
-    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
-    (req.headers.accept && req.headers.accept.includes('application/json'));
 
   try {
     await inventoryService.updateVariantStock({
@@ -71,23 +74,10 @@ export const updateStock = catchAsync(async (req, res, next) => {
       newStock,
     });
 
-    if (isAjax) {
-      return res.json({
-        success: true,
-        message: 'Product stock updated successfully.',
-      });
-    }
-
     req.session.success_msg = 'Product stock updated successfully.';
-    res.redirect('/admin/inventory');
+    return res.redirect('/admin/inventory');
   } catch (err) {
-    if (isAjax) {
-      return res.status(err.statusCode || 400).json({
-        success: false,
-        message: err.message || 'Failed to update stock.',
-      });
-    }
     req.session.error_msg = err.message || 'Failed to update stock.';
-    res.redirect('/admin/inventory');
+    return res.redirect('/admin/inventory');
   }
 });

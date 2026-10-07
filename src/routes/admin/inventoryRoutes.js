@@ -5,6 +5,7 @@ import { updateStockValidation } from '../../validations/admin/inventoryValidati
 const router = express.Router();
 
 router.get('/', inventoryController.getInventory);
+router.post('/update', updateStockValidation, inventoryController.updateStock);
 router.patch('/update', updateStockValidation, inventoryController.updateStock);
 
 export default router;
