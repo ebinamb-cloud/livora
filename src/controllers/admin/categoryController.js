@@ -40,6 +40,11 @@ export const getCategories = async (req, res) => {
     const totalCategories = await Category.countDocuments(query);
     const totalPages = Math.ceil(totalCategories / limit) || 1;
 
+    const categories = await Category.find(query)
+      .sort(getSortObject(sort))
+      .skip(skip)
+      .limit(limit);
+
     const success_msg = req.session?.success_msg || res.locals?.success_msg || null;
     if (req.session?.success_msg) delete req.session.success_msg;
     const error_msg = req.session?.error_msg || res.locals?.error_msg || null;
