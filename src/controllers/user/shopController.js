@@ -272,27 +272,50 @@ export const getProductDetails = async (req, res) => {
       .populate('category', 'name')
       .limit(6);
 
-    // Active Coupons
-    let coupons = await Coupon.find({ isListed: true, isDeleted: false }).limit(2);
+    // Active Coupons applicable to this product
+    const now = new Date();
+    const productPrice = product.offerPrice > 0 ? product.offerPrice : product.price;
+    const allCoupons = await Coupon.find({
+      isListed: true,
+      isDeleted: false,
+      startDate: { $lte: now },
+      $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
+    }).sort({ discountAmount: -1 });
 
-    if (!coupons || coupons.length === 0) {
-      coupons = [
-        {
-          code: 'LIVORA1000',
-          discountAmount: 1000,
-          description: 'Save ₹1,000 on orders over ₹10,000',
-        },
-      ];
-    }
+    const coupons = allCoupons
+      .filter((c) => {
+        if (c.status !== 'Active') return false;
+        if (c.usageLimit !== null && c.usageLimit !== undefined && c.usedCount >= c.usageLimit)
+          return false;
+        if (c.minPurchase && productPrice > 0 && c.minPurchase > productPrice) return false;
+        return true;
+      })
+      .slice(0, 2);
 
     // Check wishlist state
+    let wishlistedVariants = [];
     let isInWishlist = false;
     if (res.locals.user) {
-      const wishlist = await Wishlist.findOne({
-        user: res.locals.user._id,
-        products: product._id,
-      });
-      if (wishlist) isInWishlist = true;
+      const wishlist = await Wishlist.findOne({ user: res.locals.user._id });
+      if (wishlist) {
+        if (Array.isArray(wishlist.items) && wishlist.items.length > 0) {
+          wishlistedVariants = wishlist.items
+            .filter((item) => (item.product?._id || item.product)?.toString() === product._id.toString())
+            .map((item) => ({
+              id: item._id?.toString(),
+              color: (item.color || '').trim(),
+              size: (item.size || '').trim(),
+              fabric: (item.fabric || '').trim(),
+            }));
+          isInWishlist = wishlistedVariants.length > 0;
+        } else if (
+          Array.isArray(wishlist.products) &&
+          wishlist.products.some((p) => (p?._id || p)?.toString() === product._id.toString())
+        ) {
+          isInWishlist = true;
+          wishlistedVariants = [{ color: '', size: '', fabric: '' }];
+        }
+      }
     }
 
     res.render('user/product-details', {
@@ -302,6 +325,7 @@ export const getProductDetails = async (req, res) => {
       discountPercentage,
       relatedProducts,
       coupons,
+      wishlistedVariants,
       isInWishlist,
       user: res.locals.user || null,
     });

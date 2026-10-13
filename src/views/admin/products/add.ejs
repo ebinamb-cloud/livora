@@ -117,11 +117,14 @@
             step="1"
             id="stock"
             name="stock"
-            value="<%= typeof oldInput !== 'undefined' && oldInput.stock !== undefined ? oldInput.stock : '10' %>"
-            placeholder="10"
-            class="w-full px-4 py-3 bg-slate-50 border <%= getError('stock') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]' %> rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:bg-white transition-all"
+            readonly
+            tabindex="-1"
+            value="<%= typeof oldInput !== 'undefined' && oldInput.stock !== undefined ? oldInput.stock : '0' %>"
+            placeholder="0"
+            class="w-full px-4 py-3 bg-slate-100 border <%= getError('stock') ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200' %> rounded-xl text-sm text-slate-600 cursor-not-allowed select-none transition-all"
           />
-          <p id="stock-error" class="text-xs text-rose-500 mt-1.5 font-medium min-h-[1.25rem]">
+          <p class="text-[11px] text-slate-400 mt-1">Calculated automatically from variant stocks.</p>
+          <p id="stock-error" class="text-xs text-rose-500 mt-1 font-medium min-h-[1.25rem]">
             <%= getError('stock') || '' %>
           </p>
         </div>
@@ -232,7 +235,6 @@
                 <th class="p-3">Fabric</th>
                 <th class="p-3">Size</th>
                 <th class="p-3 w-32">Price (₹) <span class="text-rose-500">*</span></th>
-                <th class="p-3 w-36">Offer Price (₹)</th>
                 <th class="p-3 w-28">Stock</th>
                 <th class="p-3">Status</th>
                 <th class="p-3 text-center w-16">Remove</th>
@@ -698,28 +700,65 @@
     renderMultiSelectDropdowns();
   }
 
+  let variantErrorTimer = null;
+  function setVariantRowsMessage(msg, isError = true) {
+    const errEl = document.getElementById('variant-rows-error');
+    if (!errEl) return;
+    if (variantErrorTimer) {
+      clearTimeout(variantErrorTimer);
+      variantErrorTimer = null;
+    }
+    errEl.className = isError 
+      ? 'text-xs text-rose-500 font-semibold min-h-[1.25rem] transition-opacity duration-300' 
+      : 'text-xs text-emerald-600 font-semibold min-h-[1.25rem] transition-opacity duration-300';
+    errEl.innerHTML = msg;
+    errEl.style.opacity = '1';
+
+    if (msg) {
+      variantErrorTimer = setTimeout(() => {
+        errEl.style.opacity = '0';
+        setTimeout(() => {
+          errEl.innerHTML = '';
+          errEl.style.opacity = '1';
+        }, 300);
+      }, 4000);
+    }
+  }
+
+  function recalculateTotalStock() {
+    const total = variantRows.reduce((sum, r) => {
+      const val = parseInt(r.stock, 10);
+      return sum + (!isNaN(val) && val > 0 ? val : 0);
+    }, 0);
+    const stockInp = document.getElementById('stock');
+    if (stockInp) {
+      stockInp.value = total;
+    }
+  }
+
   function generateVariantsFromMultiSelect() {
     const errEl = document.getElementById('variant-rows-error');
-    errEl.textContent = '';
+    if (errEl) errEl.textContent = '';
+    if (variantErrorTimer) {
+      clearTimeout(variantErrorTimer);
+      variantErrorTimer = null;
+    }
 
     if (selectedColors.length === 0 || selectedFabrics.length === 0 || selectedSizes.length === 0) {
-      errEl.textContent = 'Please select at least one Color, one Fabric, and one Size to generate variants.';
+      setVariantRowsMessage('Please select at least one Color, one Fabric, and one Size to generate variants.', true);
       return;
     }
 
     // Set of existing Color+Fabric+Size tuples (case-insensitive)
     const existingKeys = new Set(variantRows.map(r => `${r.color.trim().toLowerCase()}_${r.fabric.trim().toLowerCase()}_${r.size.trim().toLowerCase()}`));
 
-    const duplicateMessages = [];
     const appendedRows = [];
 
     selectedColors.forEach(color => {
       selectedFabrics.forEach(fabric => {
         selectedSizes.forEach(size => {
           const key = `${color.trim().toLowerCase()}_${fabric.trim().toLowerCase()}_${size.trim().toLowerCase()}`;
-          if (existingKeys.has(key)) {
-            duplicateMessages.push(`${color} + ${fabric} + ${size} already exists.`);
-          } else {
+          if (!existingKeys.has(key)) {
             existingKeys.add(key);
             appendedRows.push({
               id: 'row_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
@@ -736,10 +775,9 @@
     if (appendedRows.length > 0) {
       variantRows = [...variantRows, ...appendedRows];
       renderVariantTable();
-    }
-
-    if (duplicateMessages.length > 0) {
-      errEl.innerHTML = duplicateMessages.join('<br>');
+      setVariantRowsMessage('', false);
+    } else {
+      setVariantRowsMessage('All selected variant combinations are already present in the list.', false);
     }
   }
 
@@ -777,10 +815,6 @@
           <p id="variant-price-error-${row.id}" class="text-[10px] text-rose-500 mt-1 font-medium min-h-[1rem]">${row.priceError || ''}</p>
         </td>
         <td class="p-3 align-top">
-          <input type="number" step="0.01" id="variant-offer-price-input-${row.id}" value="${row.offerPrice !== undefined && row.offerPrice !== null && row.offerPrice !== '' && row.offerPrice !== 0 && row.offerPrice !== '0' ? row.offerPrice : ''}" placeholder="Optional" oninput="updateTableRowOfferPrice('${row.id}', this.value)" class="w-32 px-2.5 py-1.5 bg-white border ${row.offerPriceError ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]'} rounded-lg text-xs font-semibold focus:outline-none">
-          <p id="variant-offer-price-error-${row.id}" class="text-[10px] text-rose-500 mt-1 font-medium min-h-[1rem]">${row.offerPriceError || ''}</p>
-        </td>
-        <td class="p-3 align-top">
           <input type="number" id="variant-stock-input-${row.id}" value="${row.stock !== undefined && row.stock !== null ? row.stock : ''}" oninput="updateTableRowStock('${row.id}', this.value)" class="w-20 px-2.5 py-1.5 bg-white border ${row.stockError ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-[#7C6AD8]'} rounded-lg text-xs font-semibold focus:outline-none text-center">
           <p id="variant-stock-error-${row.id}" class="text-[10px] text-rose-500 mt-1 font-medium min-h-[1rem]">${row.stockError || ''}</p>
         </td>
@@ -798,6 +832,7 @@
     `).join('');
 
     renderColorImagesSections();
+    recalculateTotalStock();
   }
 
   function updateTableRowPrice(id, priceVal) {
@@ -807,22 +842,6 @@
       row.priceError = null;
       const errEl = document.getElementById(`variant-price-error-${id}`);
       const inpEl = document.getElementById(`variant-price-input-${id}`);
-      if (errEl) errEl.textContent = '';
-      if (inpEl) {
-        inpEl.classList.remove('border-rose-400', 'focus:ring-rose-400');
-        inpEl.classList.add('border-slate-200', 'focus:ring-[#7C6AD8]');
-      }
-    }
-  }
-
-  function updateTableRowOfferPrice(id, offerPriceVal) {
-    const row = variantRows.find(r => r.id === id);
-    if (row) {
-      const valStr = offerPriceVal !== undefined && offerPriceVal !== null ? String(offerPriceVal).trim() : '';
-      row.offerPrice = (valStr !== '' && valStr !== '0' && valStr !== '0.00') ? valStr : '';
-      row.offerPriceError = null;
-      const errEl = document.getElementById(`variant-offer-price-error-${id}`);
-      const inpEl = document.getElementById(`variant-offer-price-input-${id}`);
       if (errEl) errEl.textContent = '';
       if (inpEl) {
         inpEl.classList.remove('border-rose-400', 'focus:ring-rose-400');
@@ -844,6 +863,7 @@
         inpEl.classList.add('border-slate-200', 'focus:ring-[#7C6AD8]');
       }
       const parsedStock = parseInt(stockVal, 10);
+      recalculateTotalStock();
       const statusBadge = document.getElementById(`variant-status-badge-${id}`);
       if (statusBadge) {
         if (!isNaN(parsedStock) && parsedStock > 0) {
@@ -1010,7 +1030,6 @@
       const oldFabrics = toArr(rawOld['variantRowFabric[]'] || rawOld.variantRowFabric);
       const oldSizes = toArr(rawOld['variantRowSize[]'] || rawOld.variantRowSize);
       const oldPrices = toArr(rawOld['variantRowPrice[]'] || rawOld.variantRowPrice);
-      const oldOffers = toArr(rawOld['variantRowOfferPrice[]'] || rawOld.variantRowOfferPrice);
       const oldStocks = toArr(rawOld['variantRowStock[]'] || rawOld.variantRowStock);
 
       const maxLen = Math.min(oldColors.length, oldFabrics.length, oldSizes.length);
@@ -1026,7 +1045,6 @@
           id: 'row_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
           color, fabric, size,
           price: oldPrices[i] !== undefined && oldPrices[i] !== null ? oldPrices[i] : '',
-          offerPrice: oldOffers[i] !== undefined && oldOffers[i] !== null ? oldOffers[i] : '',
           stock: oldStocks[i] !== undefined && oldStocks[i] !== null ? oldStocks[i] : '10'
         });
       }
@@ -1207,22 +1225,6 @@
         rowsErr.textContent = `Variant #${i + 1}: Price must be a positive number greater than 0 up to 10,00,000.`;
         return false;
       }
-      const offerStr = String(row.offerPrice !== undefined && row.offerPrice !== null ? row.offerPrice : '').trim();
-      if (offerStr !== '') {
-        const oVal = parseFloat(offerStr);
-        if (isNaN(oVal) || oVal <= 0 || oVal > 1000000) {
-          rowsErr.textContent = `Variant #${i + 1}: Offer price must be a positive number up to 10,00,000.`;
-          return false;
-        }
-        if (!/^\d+(\.\d{1,2})?$/.test(offerStr)) {
-          rowsErr.textContent = `Variant #${i + 1}: Offer price can have at most 2 decimal places.`;
-          return false;
-        }
-        if (!isNaN(pVal) && oVal > pVal) {
-          rowsErr.textContent = `Variant #${i + 1}: Offer price cannot be greater than variant price.`;
-          return false;
-        }
-      }
       const rStock = parseInt(row.stock, 10);
       if (isNaN(rStock) || rStock < 0 || rStock > 50000) {
         rowsErr.textContent = `Variant #${i + 1}: Stock must be between 0 and 50,000.`;
@@ -1332,10 +1334,6 @@
       pInput.type = 'hidden'; pInput.name = 'variantRowPrice[]'; pInput.value = row.price !== undefined && row.price !== '' ? row.price : ''; pInput.className = 'dynamic-variant-row-input';
       form.appendChild(pInput);
 
-      const poInput = document.createElement('input');
-      poInput.type = 'hidden'; poInput.name = 'variantRowOfferPrice[]'; poInput.value = (row.offerPrice !== undefined && row.offerPrice !== null && row.offerPrice !== '' && row.offerPrice !== 0 && row.offerPrice !== '0' && row.offerPrice !== '0.00') ? row.offerPrice : ''; poInput.className = 'dynamic-variant-row-input';
-      form.appendChild(poInput);
-
       const stInput = document.createElement('input');
       stInput.type = 'hidden'; stInput.name = 'variantRowStock[]'; stInput.value = row.stock; stInput.className = 'dynamic-variant-row-input';
       form.appendChild(stInput);
@@ -1380,5 +1378,8 @@
       }
     }, 10);
   });
+
+  // Calculate total stock on initial load
+  recalculateTotalStock();
 
 </script>

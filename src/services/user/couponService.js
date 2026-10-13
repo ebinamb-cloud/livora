@@ -206,8 +206,10 @@ export const getAvailableCoupons = async (userId) => {
   const coupons = await Coupon.find({
     isDeleted: false,
     isListed: true,
-    $or: [{ startDate: { $eq: null } }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: { $eq: null } }, { expiryDate: { $gte: now } }],
+    $and: [
+      { $or: [{ startDate: { $eq: null } }, { startDate: { $lte: now } }] },
+      { $or: [{ expiryDate: { $eq: null } }, { expiryDate: { $gte: now } }] },
+    ],
   }).sort({ createdAt: -1 });
 
   return coupons.filter(

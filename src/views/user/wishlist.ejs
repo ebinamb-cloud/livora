@@ -22,13 +22,21 @@
             const isUnavailable = product.isDeleted === true || product.isListed === false || (product.category && (product.category.isDeleted === true || product.category.isListed === false));
             const hasOffer = product.offerPrice > 0 && product.offerPrice < product.price;
             const displayPrice = hasOffer ? product.offerPrice : product.price;
+            const cardId = product.wishlistItemId || product._id;
+            let displayImg = (product.images && product.images.length > 0) ? product.images[0].url : '';
+            if (product.selectedColor && Array.isArray(product.colorImages)) {
+              const colImgObj = product.colorImages.find(c => (c.color || '').toLowerCase() === product.selectedColor.toLowerCase());
+              if (colImgObj && colImgObj.images && colImgObj.images.length > 0) {
+                displayImg = typeof colImgObj.images[0] === 'string' ? colImgObj.images[0] : colImgObj.images[0].url;
+              }
+            }
           %>
-          <div class="group bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl transition duration-300 flex flex-col justify-between" id="wishlist-item-<%= product._id %>">
+          <div class="group bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl transition duration-300 flex flex-col justify-between" id="wishlist-item-<%= cardId %>">
             <div>
               <!-- Image Container -->
               <div class="relative h-72 bg-slate-50 overflow-hidden">
-                <% if (product.images && product.images.length > 0) { %>
-                                      <img src="<%= product.images[0].url %>" alt="<%= product.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                <% if (displayImg) { %>
+                  <img src="<%= displayImg %>" alt="<%= product.name %>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                 <% } else { %>
                   <div class="w-full h-full flex items-center justify-center font-['Playfair_Display'] text-[#7C6AD8]/20 text-6xl">L</div>
                 <% } %>
@@ -42,8 +50,8 @@
 
                 <!-- Remove Button -->
                 <button 
-                  onclick="removeFromWishlist('<%= product._id %>')" 
-                  class="absolute top-3 right-3 p-2 rounded-full bg-white/90 hover:bg-rose-50 text-slate-400 hover:text-rose-600 shadow-md backdrop-blur-sm transition z-30"
+                  onclick="removeFromWishlist('<%= product._id %>', '<%= product.wishlistItemId || '' %>', '<%= product.selectedColor || '' %>', '<%= product.selectedSize || '' %>', '<%= product.selectedFabric || '' %>')" 
+                  class="absolute top-3 right-3 p-2 rounded-full bg-white/90 hover:bg-rose-50 text-slate-400 hover:text-rose-600 shadow-md backdrop-blur-sm transition z-30 cursor-pointer"
                   title="Remove from Wishlist"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
@@ -57,6 +65,25 @@
                 <a href="/shop/product/<%= product._id %>" class="block hover:text-[#7C6AD8] transition">
                   <h3 class="text-slate-900 font-semibold text-sm line-clamp-1"><%= product.name %></h3>
                 </a>
+                <% if (product.selectedColor || product.selectedSize || product.selectedFabric) { %>
+                  <div class="flex flex-wrap gap-1.5 pt-1">
+                    <% if (product.selectedColor) { %>
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F6F3FF] text-[#7C6AD8] border border-[#7C6AD8]/20">
+                        <%= product.selectedColor %>
+                      </span>
+                    <% } %>
+                    <% if (product.selectedFabric) { %>
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">
+                        <%= product.selectedFabric %>
+                      </span>
+                    <% } %>
+                    <% if (product.selectedSize) { %>
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">
+                        <%= product.selectedSize %>
+                      </span>
+                    <% } %>
+                  </div>
+                <% } %>
                 <div class="flex items-center gap-2 pt-1">
                   <span class="text-base font-bold text-slate-900">₹<%= displayPrice.toLocaleString('en-IN') %></span>
                   <% if (hasOffer) { %>
@@ -80,6 +107,7 @@
                   type="button"
                   data-product='<%= JSON.stringify({
                     _id: product._id,
+                    wishlistItemId: product.wishlistItemId || '',
                     name: product.name,
                     price: product.price,
                     offerPrice: product.offerPrice,
@@ -87,10 +115,13 @@
                     colors: product.colors,
                     sizes: product.sizes,
                     fabrics: product.fabrics,
-                    variantStocks: product.variantStocks
+                    variantStocks: product.variantStocks,
+                    selectedColor: product.selectedColor || '',
+                    selectedSize: product.selectedSize || '',
+                    selectedFabric: product.selectedFabric || ''
                   }) %>'
                   onclick="handleWishlistAddToCart(this)"
-                  class="w-full bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-2.5 rounded-full text-xs font-semibold shadow-md shadow-[#7C6AD8]/20 transition flex items-center justify-center gap-2"
+                  class="w-full bg-[#7C6AD8] hover:bg-[#6853C3] text-white py-2.5 rounded-full text-xs font-semibold shadow-md shadow-[#7C6AD8]/20 transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
@@ -212,7 +243,7 @@
   let selectedWFabric = null;
   let selectedWSize = null;
 
-  async function removeFromWishlist(productId) {
+  async function removeFromWishlist(productId, wishlistItemId = '', color = '', size = '', fabric = '') {
     try {
       const response = await fetch('/wishlist/remove', {
         method: 'POST',
@@ -220,12 +251,13 @@
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest'
         },
-        body: JSON.stringify({ productId })
+        body: JSON.stringify({ productId, wishlistItemId, color, size, fabric })
       });
 
       const data = await response.json();
       if (response.ok && data.success) {
-        const itemCard = document.getElementById(`wishlist-item-${productId}`);
+        const targetId = wishlistItemId ? `wishlist-item-${wishlistItemId}` : `wishlist-item-${productId}`;
+        const itemCard = document.getElementById(targetId) || document.getElementById(`wishlist-item-${productId}`);
         if (itemCard) itemCard.remove();
         showToast(data.message || 'Removed from wishlist.', 'success');
         if (typeof updateHeaderWishlistBadge === 'function' && data.wishlistCount !== undefined) {
@@ -253,6 +285,14 @@
       return;
     }
 
+    const cardId = product.wishlistItemId || product._id;
+
+    // If item already has a full variant selection, add to cart directly!
+    if (product.selectedColor || product.selectedSize || product.selectedFabric) {
+      postAddToCart(product._id, product.selectedColor, product.selectedSize, product.selectedFabric, cardId);
+      return;
+    }
+
     const activeStocks = (product.variantStocks || []).filter(v => v.status === 'Active' && v.stock > 0);
 
     const derivedColors = (product.colors && product.colors.length > 0) ? product.colors.filter(col => activeStocks.length === 0 || activeStocks.some(v => (v.color || '').toLowerCase() === col.toLowerCase())) : [...new Set(activeStocks.map(v => v.color).filter(Boolean))];
@@ -262,7 +302,7 @@
     // If product has only 1 valid variant combination (or no variant options required), add directly
     if (activeStocks.length === 1) {
       const match = activeStocks[0];
-      postAddToCart(product._id, match.color, match.size, match.fabric);
+      postAddToCart(product._id, match.color, match.size, match.fabric, cardId);
       return;
     }
 
@@ -270,7 +310,7 @@
       const col = derivedColors[0] || '';
       const fab = derivedFabrics[0] || '';
       const sz = derivedSizes[0] || '';
-      postAddToCart(product._id, col, sz, fab);
+      postAddToCart(product._id, col, sz, fab, cardId);
       return;
     }
 
@@ -504,12 +544,13 @@
       }
     }
 
-    postAddToCart(currentWishlistProduct._id, selectedWColor, selectedWSize, selectedWFabric, () => {
+    const cardId = currentWishlistProduct ? (currentWishlistProduct.wishlistItemId || currentWishlistProduct._id) : null;
+    postAddToCart(currentWishlistProduct._id, selectedWColor, selectedWSize, selectedWFabric, cardId, () => {
       closeWishlistVariantModal();
     });
   }
 
-  async function postAddToCart(productId, color, size, fabric, onSuccess) {
+  async function postAddToCart(productId, color, size, fabric, cardId = null, onSuccess = null) {
     try {
       const response = await fetch('/cart/add', {
         method: 'POST',
@@ -532,9 +573,13 @@
         if (typeof updateHeaderCartBadge === 'function' && data.cartCount !== undefined) {
           updateHeaderCartBadge(data.cartCount);
         }
+        if (typeof updateHeaderWishlistBadge === 'function' && data.wishlistCount !== undefined) {
+          updateHeaderWishlistBadge(data.wishlistCount);
+        }
         if (onSuccess) onSuccess();
 
-        const itemCard = document.getElementById(`wishlist-item-${productId}`);
+        const targetCard = cardId ? document.getElementById(`wishlist-item-${cardId}`) : null;
+        const itemCard = targetCard || document.getElementById(`wishlist-item-${productId}`);
         if (itemCard) {
           itemCard.style.transition = 'all 0.3s ease';
           itemCard.style.opacity = '0';

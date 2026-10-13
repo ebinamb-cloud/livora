@@ -373,8 +373,42 @@ export const addToCart = async (req, res) => {
 
     await cart.save();
 
-    // Wishlist Integration: Automatically remove from wishlist after adding to cart
-    await Wishlist.updateOne({ user: userId }, { $pull: { products: productId } });
+    // Wishlist Integration: Remove this specific variant from wishlist after adding to cart
+    const normColor = (color || '').trim();
+    const normSize = (size || '').trim();
+    const normFabric = (fabric || '').trim();
+    const userWishlist = await Wishlist.findOne({ user: userId });
+    if (userWishlist) {
+      if (Array.isArray(userWishlist.items) && userWishlist.items.length > 0) {
+        userWishlist.items = userWishlist.items.filter((item) => {
+          const matchProd = (item.product?._id || item.product)?.toString() === productId.toString();
+          if (!matchProd) return true;
+          const matchCol = !normColor || (item.color || '').trim().toLowerCase() === normColor.toLowerCase();
+          const matchSz = !normSize || (item.size || '').trim().toLowerCase() === normSize.toLowerCase();
+          const matchFab = !normFabric || (item.fabric || '').trim().toLowerCase() === normFabric.toLowerCase();
+          return !(matchCol && matchSz && matchFab);
+        });
+        const hasOther = userWishlist.items.some(
+          (item) => (item.product?._id || item.product)?.toString() === productId.toString()
+        );
+        if (!hasOther) {
+          userWishlist.products = (userWishlist.products || []).filter(
+            (p) => (p?._id || p)?.toString() !== productId.toString()
+          );
+        }
+        if (userWishlist.items.length === 0) {
+          userWishlist.products = [];
+        }
+        await userWishlist.save();
+      } else {
+        await Wishlist.updateOne({ user: userId }, { $pull: { products: productId } });
+      }
+    }
+
+    const currentWishlistCount =
+      userWishlist && Array.isArray(userWishlist.items)
+        ? userWishlist.items.filter((i) => i.product).length
+        : 0;
 
     const cartCount = getCartCount(cart);
 
@@ -383,6 +417,7 @@ export const addToCart = async (req, res) => {
         success: true,
         message: 'Product added to your cart!',
         cartCount,
+        wishlistCount: currentWishlistCount,
       });
     }
 
@@ -491,9 +526,26 @@ export const updateQuantity = async (req, res) => {
     await cart.save();
 
     const totals = calculateCartTotals(cart.items);
-    const itemPrice =
-      product.offerPrice && product.offerPrice > 0 ? product.offerPrice : product.price;
-    const itemTotal = itemPrice * newQuantity;
+    const variantPricing = getVariantPrice(product, targetItem);
+    const basePrice = variantPricing.price;
+    let finalUnitPrice = basePrice;
+    if (variantPricing.offerPrice > 0 && variantPricing.offerPrice < basePrice) {
+      finalUnitPrice = variantPricing.offerPrice;
+    }
+    const pOffer = product.productOffer || 0;
+    const cOffer =
+      product.category &&
+      typeof product.category === 'object' &&
+      !product.category.isDeleted &&
+      product.category.isListed
+        ? product.category.categoryOffer || 0
+        : 0;
+    const bestOffer = Math.max(pOffer, cOffer);
+    if (bestOffer > 0) {
+      const pctOfferPrice = Math.max(0, Math.round(basePrice - (basePrice * bestOffer) / 100));
+      finalUnitPrice = Math.min(finalUnitPrice, pctOfferPrice);
+    }
+    const itemTotal = finalUnitPrice * newQuantity;
     const cartCount = getCartCount(cart);
 
     return res.json({

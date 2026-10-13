@@ -156,12 +156,34 @@ export const passUserToViews = async (req, res, next) => {
 
         res.locals.cartCount = cart && cart.items ? cart.items.length : 0;
 
-        const wishlist = await Wishlist.findOne({ user: user._id });
-        if (wishlist && Array.isArray(wishlist.products)) {
-          const uniqueIds = new Set(
-            wishlist.products.map((p) => (p?._id || p)?.toString()).filter(Boolean)
+        const wishlist = await Wishlist.findOne({ user: user._id })
+          .populate('items.product', '_id isDeleted isListed')
+          .populate('products', '_id isDeleted isListed');
+
+        if (wishlist) {
+          const validItems = (wishlist.items || []).filter(
+            (item) =>
+              item &&
+              item.product &&
+              typeof item.product === 'object' &&
+              item.product._id &&
+              !item.product.isDeleted &&
+              item.product.isListed !== false
           );
-          res.locals.wishlistCount = uniqueIds.size;
+
+          if (validItems.length > 0) {
+            res.locals.wishlistCount = validItems.length;
+          } else if (Array.isArray(wishlist.items) && wishlist.items.length > 0) {
+            res.locals.wishlistCount = 0;
+          } else if (Array.isArray(wishlist.products) && (!wishlist.items || wishlist.items.length === 0)) {
+            const validProducts = wishlist.products.filter(
+              (p) => p && typeof p === 'object' && p._id && !p.isDeleted && p.isListed !== false
+            );
+            const uniqueIds = new Set(validProducts.map((p) => p._id.toString()));
+            res.locals.wishlistCount = uniqueIds.size;
+          } else {
+            res.locals.wishlistCount = 0;
+          }
         } else {
           res.locals.wishlistCount = 0;
         }

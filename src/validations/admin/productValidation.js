@@ -108,15 +108,23 @@ const offerPriceValidator = () =>
 
 const stockValidator = (isEdit = false) =>
   body('stock')
-    .notEmpty()
-    .withMessage('Stock quantity is required.')
-    .bail()
-    .custom((v) => {
-      const strVal = String(v).trim();
-      if (!/^\d+$/.test(strVal)) throw new Error('Stock must be a whole number.');
-      const intVal = parseInt(strVal, 10);
+    .custom((v, { req }) => {
+      const stocks = toArray(req.body['variantRowStock[]'] || req.body.variantRowStock);
+      let calculatedStock = 0;
+      if (stocks.length > 0) {
+        calculatedStock = stocks.reduce((sum, s) => {
+          const parsed = parseInt(String(s !== undefined && s !== null ? s : '').trim(), 10);
+          return sum + (!isNaN(parsed) && parsed > 0 ? parsed : 0);
+        }, 0);
+        req.body.stock = calculatedStock;
+      } else {
+        const strVal = String(v !== undefined && v !== null ? v : '').trim();
+        if (!strVal) throw new Error('Stock quantity is required.');
+        if (!/^\d+$/.test(strVal)) throw new Error('Stock must be a whole number.');
+        calculatedStock = parseInt(strVal, 10);
+      }
       const minStock = isEdit ? 0 : 5;
-      if (isNaN(intVal) || intVal < minStock || intVal > 50000) {
+      if (isNaN(calculatedStock) || calculatedStock < minStock || calculatedStock > 50000) {
         throw new Error(
           isEdit ? 'Stock must be between 0 and 50,000.' : 'Stock must be between 5 and 50,000.'
         );
@@ -139,9 +147,6 @@ const variantRowsValidator = () =>
     const fabrics = toArray(req.body['variantRowFabric[]'] || req.body.variantRowFabric);
     const sizes = toArray(req.body['variantRowSize[]'] || req.body.variantRowSize);
     const prices = toArray(req.body['variantRowPrice[]'] || req.body.variantRowPrice);
-    const offerPrices = toArray(
-      req.body['variantRowOfferPrice[]'] || req.body.variantRowOfferPrice
-    );
     const stocks = toArray(req.body['variantRowStock[]'] || req.body.variantRowStock);
 
     const len = Math.min(colors.length, fabrics.length, sizes.length);
@@ -158,14 +163,6 @@ const variantRowsValidator = () =>
       const priceStr = String(
         prices[i] !== undefined && prices[i] !== null ? prices[i] : ''
       ).trim();
-      const rawOffer =
-        offerPrices[i] !== undefined && offerPrices[i] !== null
-          ? String(offerPrices[i]).trim()
-          : '';
-      const offerPriceStr =
-        rawOffer !== '' && rawOffer !== '0' && rawOffer !== '0.00' && rawOffer !== '0.0'
-          ? rawOffer
-          : '';
       const stockStr = String(stocks[i] !== undefined ? stocks[i] : '0').trim();
 
       if (!color) throw new Error(`Variant #${i + 1}: Please select a color.`);
@@ -198,21 +195,6 @@ const variantRowsValidator = () =>
       }
       if (!/^\d+(\.\d{1,2})?$/.test(priceStr)) {
         throw new Error(`Variant #${i + 1}: Price can have at most 2 decimal places.`);
-      }
-
-      if (offerPriceStr !== '') {
-        const offerVal = parseFloat(offerPriceStr);
-        if (isNaN(offerVal) || offerVal <= 0 || offerVal > 1000000) {
-          throw new Error(
-            `Variant #${i + 1}: Offer price must be a positive number up to 10,00,000.`
-          );
-        }
-        if (!/^\d+(\.\d{1,2})?$/.test(offerPriceStr)) {
-          throw new Error(`Variant #${i + 1}: Offer price can have at most 2 decimal places.`);
-        }
-        if (offerVal > priceVal) {
-          throw new Error(`Variant #${i + 1}: Offer price cannot be greater than variant price.`);
-        }
       }
 
       if (!/^\d+$/.test(stockStr)) {

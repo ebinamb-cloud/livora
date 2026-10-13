@@ -193,7 +193,7 @@ productSchema.pre('save', function () {
         typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0
           ? firstActive.offerPrice
           : undefined;
-      this.offerPrice = firstOffer;
+      this.offerPrice = firstOffer !== undefined ? firstOffer : this.offerPrice;
     }
   } else if (this.colorVariants && this.colorVariants.length > 0) {
     for (const group of this.colorVariants) {
@@ -233,7 +233,7 @@ productSchema.pre('save', function () {
         typeof flatStocks[0].offerPrice === 'number' && flatStocks[0].offerPrice > 0
           ? flatStocks[0].offerPrice
           : undefined;
-      this.offerPrice = firstOffer;
+      this.offerPrice = firstOffer !== undefined ? firstOffer : this.offerPrice;
     }
   }
 

@@ -1,5 +1,6 @@
 import * as adminOrderService from '../../services/admin/adminOrderService.js';
 import catchAsync from '../../utils/catchAsync.js';
+import { validationResult } from 'express-validator';
 import {
   ORDER_STATUS,
   ORDER_TRANSITIONS,
@@ -82,6 +83,16 @@ export const updateOrderStatus = catchAsync(async (req, res, next) => {
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    const errorMsg = errors.array()[0].msg;
+    if (isAjax) {
+      return res.status(400).json({ success: false, message: errorMsg });
+    }
+    req.session.error_msg = errorMsg;
+    return res.redirect(`/admin/orders/${orderId}`);
+  }
+
   try {
     const updatedOrder = await adminOrderService.updateOrderStatus(orderId, orderStatus);
 
@@ -114,6 +125,16 @@ export const updateItemStatus = catchAsync(async (req, res, next) => {
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    const errorMsg = errors.array()[0].msg;
+    if (isAjax) {
+      return res.status(400).json({ success: false, message: errorMsg });
+    }
+    req.session.error_msg = errorMsg;
+    return res.redirect(`/admin/orders/${orderId}`);
+  }
 
   try {
     const updatedOrder = await adminOrderService.updateAdminItemStatus(
@@ -187,6 +208,16 @@ export const handleCancellationRequest = catchAsync(async (req, res, next) => {
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
 
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    const errorMsg = errors.array()[0].msg;
+    if (isAjax) {
+      return res.status(400).json({ success: false, message: errorMsg });
+    }
+    req.session.error_msg = errorMsg;
+    return res.redirect(`/admin/orders/${orderId}`);
+  }
+
   try {
     let updatedOrder;
     let message = '';
@@ -222,6 +253,16 @@ export const handleReturnRequest = catchAsync(async (req, res, next) => {
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    const errorMsg = errors.array()[0].msg;
+    if (isAjax) {
+      return res.status(400).json({ success: false, message: errorMsg });
+    }
+    req.session.error_msg = errorMsg;
+    return res.redirect(`/admin/orders/${orderId}`);
+  }
 
   try {
     let updatedOrder;

@@ -1,6 +1,7 @@
 import Category from '../../models/Category.js';
 import cloudinaryService from '../../services/user/cloudinaryService.js';
 import { validationResult } from 'express-validator';
+import * as offerService from '../../services/user/offerService.js';
 
 const isAjaxRequest = (req) =>
   Boolean(
@@ -173,6 +174,7 @@ export const postEditCategory = async (req, res) => {
     }
 
     await category.save();
+    await offerService.syncAllProductOffers();
 
     req.session.success_msg = `Category "${category.name}" updated successfully!`;
 
@@ -206,6 +208,7 @@ export const softDeleteCategory = async (req, res) => {
     category.isDeleted = true;
     category.isListed = false;
     await category.save();
+    await offerService.syncAllProductOffers();
 
     if (isAjaxRequest(req)) {
       return res.json({
@@ -242,6 +245,7 @@ export const restoreCategory = async (req, res) => {
     category.isDeleted = false;
     category.isListed = true;
     await category.save();
+    await offerService.syncAllProductOffers();
 
     if (isAjaxRequest(req)) {
       return res.json({

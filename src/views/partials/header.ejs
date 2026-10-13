@@ -173,10 +173,11 @@
     }
 
     function updateHeaderWishlistBadge(count) {
+      const parsedCount = parseInt(count, 10) || 0;
       const desktopBadge = document.getElementById('header-wishlist-badge');
       if (desktopBadge) {
-        desktopBadge.innerText = count;
-        if (count > 0) {
+        desktopBadge.innerText = parsedCount;
+        if (parsedCount > 0) {
           desktopBadge.classList.remove('hidden');
         } else {
           desktopBadge.classList.add('hidden');
@@ -184,8 +185,8 @@
       }
       const mobileBadge = document.getElementById('mobile-wishlist-badge');
       if (mobileBadge) {
-        mobileBadge.innerText = count;
-        if (count > 0) {
+        mobileBadge.innerText = parsedCount;
+        if (parsedCount > 0) {
           mobileBadge.classList.remove('hidden');
         } else {
           mobileBadge.classList.add('hidden');

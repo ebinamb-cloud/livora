@@ -231,9 +231,45 @@
             <%# Items list %>
             <div class="space-y-4 max-h-80 overflow-y-auto pr-1 mb-6">
               <% cart.items.forEach(item => { %>
+                <% if (item.isSelected === false) return; %>
                 <% const p = item.product; %>
                 <% if (p && !p.isDeleted && p.isListed) { %>
-                  <% const unitPrice = p.offerPrice && p.offerPrice > 0 ? p.offerPrice : p.price; %>
+                  <% 
+                    const variantUnitPrice = (function() {
+                      const c = (item.color || '').trim().toLowerCase();
+                      const s = (item.size || '').trim().toLowerCase();
+                      const f = (item.fabric || '').trim().toLowerCase();
+                      let match = null;
+                      if (p.variantRows && p.variantRows.length > 0) {
+                        match = p.variantRows.find(v =>
+                          (v.color || '').trim().toLowerCase() === c &&
+                          (v.size || '').trim().toLowerCase() === s &&
+                          (v.fabric || '').trim().toLowerCase() === f
+                        );
+                      }
+                      if (!match && p.variantStocks && p.variantStocks.length > 0) {
+                        match = p.variantStocks.find(v =>
+                          (v.color || '').trim().toLowerCase() === c &&
+                          (v.size || '').trim().toLowerCase() === s &&
+                          (v.fabric || '').trim().toLowerCase() === f
+                        );
+                      }
+                      const basePrice = (match && typeof match.price === 'number' && match.price > 0) ? match.price : (p.price || 0);
+                      let effOfferPrice = (match && typeof match.offerPrice === 'number' && match.offerPrice > 0 && match.offerPrice < basePrice)
+                        ? match.offerPrice
+                        : basePrice;
+                      const pOffer = p.productOffer || 0;
+                      const cOffer = (p.category && typeof p.category === 'object' && !p.category.isDeleted && p.category.isListed)
+                        ? (p.category.categoryOffer || 0)
+                        : 0;
+                      const bestOffer = Math.max(pOffer, cOffer);
+                      if (bestOffer > 0) {
+                        const pctPrice = Math.max(0, Math.round(basePrice - (basePrice * bestOffer) / 100));
+                        effOfferPrice = Math.min(effOfferPrice, pctPrice);
+                      }
+                      return effOfferPrice;
+                    })();
+                  %>
                   <div class="flex items-center gap-4 py-3 border-b border-slate-100 last:border-0">
                     <img src="<%= (p.images && p.images.length > 0 && p.images[0].url) ? p.images[0].url : '/images/placeholder.jpg' %>" alt="<%= p.name %>" class="w-16 h-16 object-cover rounded-xl border border-slate-100">
                     <div class="flex-1 min-w-0">
@@ -243,12 +279,12 @@
                         <%= varStr ? varStr : 'Standard' %>
                       </p>
                       <p class="text-xs text-slate-600 font-semibold">
-                        Qty: <%= item.quantity %> × ₹<%= unitPrice.toLocaleString('en-IN') %>
+                        Qty: <%= item.quantity %> × ₹<%= variantUnitPrice.toLocaleString('en-IN') %>
                       </p>
                     </div>
                     <div class="text-right">
                       <p class="text-sm font-bold text-slate-900">
-                        ₹<%= (unitPrice * item.quantity).toLocaleString('en-IN') %>
+                        ₹<%= (variantUnitPrice * item.quantity).toLocaleString('en-IN') %>
                       </p>
                     </div>
                   </div>
@@ -265,7 +301,7 @@
 
               <% if (totals.productDiscount > 0) { %>
                 <div class="flex justify-between text-emerald-600">
-                  <span>Product Discount</span>
+                  <span>Offer Discount</span>
                   <span class="font-semibold">- ₹<%= totals.productDiscount.toLocaleString('en-IN') %></span>
                 </div>
               <% } %>

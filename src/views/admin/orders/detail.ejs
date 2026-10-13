@@ -88,16 +88,94 @@
     <%# Overall Status Control Card %>
     <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm flex flex-col justify-between">
       <div>
-        <h3 class="font-bold text-slate-900 text-sm mb-3 pb-2 border-b border-slate-100 flex items-center gap-2">
-          <svg class="w-4 h-4 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          Overall Order Status
-        </h3>
-        <p class="text-xs text-slate-500 mb-3">Overall status calculated dynamically from item statuses:</p>
-        <div class="p-3 rounded-xl bg-slate-50 text-slate-800 text-xs font-bold border border-slate-200">
-          Current Overall Status: <%= order.orderStatus %>
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+          <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+            <svg class="w-4 h-4 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Overall Order Status
+          </h3>
+          <% 
+            let overallBadgeBg = 'bg-blue-100 text-blue-700';
+            if (order.orderStatus === 'Delivered') overallBadgeBg = 'bg-emerald-100 text-emerald-700';
+            else if (order.orderStatus === 'Cancelled') overallBadgeBg = 'bg-rose-100 text-rose-700';
+            else if (order.orderStatus === 'Returned') overallBadgeBg = 'bg-slate-100 text-slate-700';
+            else if (order.orderStatus === 'Out for Delivery') overallBadgeBg = 'bg-amber-100 text-amber-700';
+            else if (order.orderStatus === 'Shipped') overallBadgeBg = 'bg-purple-100 text-purple-700';
+          %>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold <%= overallBadgeBg %>">
+            <%= order.orderStatus %>
+          </span>
         </div>
+
+        <div class="flex items-center justify-between text-xs mb-3">
+          <span class="text-slate-500 font-medium">Current Status:</span>
+          <span class="font-bold text-slate-900"><%= order.orderStatus %></span>
+        </div>
+
+        <%
+          const isOverallTerminal = ['Cancelled', 'Delivered', 'Returned', 'Refund Processed'].includes(order.orderStatus);
+          const isItemTerminal = (it) => {
+            return (
+              it.status === 'Cancelled' ||
+              it.status === 'Returned' ||
+              it.status === 'Delivered' ||
+              it.returnStatus === 'Refund Processed' ||
+              (it.returnStatus && it.returnStatus !== 'None') ||
+              (it.returnRequest && it.returnRequest.status === 'Approved')
+            );
+          };
+          const eligibleItems = (order.items || []).filter(it => !isItemTerminal(it));
+        %>
+
+        <% if (isOverallTerminal || eligibleItems.length === 0) { %>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-xs text-center font-medium">
+            Order is completed (<%= order.orderStatus %>). No further transitions available.
+          </div>
+        <% } else { %>
+          <form
+            id="overallOrderStatusForm"
+            action="/admin/orders/<%= order.orderId %>/status"
+            method="POST"
+            class="space-y-3"
+          >
+            <div class="space-y-1">
+              <label for="overallStatusSelect" class="block text-xs font-semibold text-slate-700">
+                Change Overall Status
+              </label>
+              <select
+                id="overallStatusSelect"
+                name="orderStatus"
+                class="w-full h-8 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold bg-white text-slate-800 outline-none focus:border-[#7C6AD8] transition cursor-pointer"
+              >
+                <%
+                  const supportedStatuses = typeof statuses !== 'undefined' ? statuses : ['Pending', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
+                  supportedStatuses.forEach(st => {
+                    const isCurrent = order.orderStatus === st;
+                    const isAllowedForEligible = eligibleItems.every(item => item.status === st || ((typeof ORDER_TRANSITIONS !== 'undefined' && ORDER_TRANSITIONS[item.status]) || []).includes(st));
+                    const isOverallAllowed = isCurrent || (((typeof ORDER_TRANSITIONS !== 'undefined' && ORDER_TRANSITIONS[order.orderStatus]) || []).includes(st) && isAllowedForEligible);
+                %>
+                  <option
+                    value="<%= st %>"
+                    <%= isCurrent ? 'selected' : '' %>
+                    <%= !isOverallAllowed ? 'disabled class="text-slate-300 bg-slate-50"' : '' %>
+                  >
+                    <%= st %> <%= isCurrent ? '(Current)' : (!isOverallAllowed ? '(Not Allowed)' : '') %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              id="updateOverallStatusBtn"
+              class="w-full h-8 px-3 rounded-lg text-white text-xs font-bold shadow-sm transition hover:opacity-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              style="background-color: #7C6AD8 !important; color: #ffffff !important;"
+            >
+              <span>Update Order Status</span>
+            </button>
+          </form>
+        <% } %>
       </div>
 
       <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
@@ -295,7 +373,7 @@
       <span
         class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold border bg-teal-50 text-teal-700 border-teal-200 whitespace-nowrap"
       >
-        Refund Processed
+        Refund Processed <%= (item.refundAmount > 0) ? `(₹${item.refundAmount.toLocaleString('en-IN')})` : '' %>
       </span>
 
     <% } %>
@@ -308,7 +386,7 @@
     <span
       class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold border bg-rose-50 text-rose-700 border-rose-200 whitespace-nowrap"
     >
-      Cancelled
+      Cancelled <%= (item.refundAmount > 0) ? `(Refunded ₹${item.refundAmount.toLocaleString('en-IN')})` : '' %>
     </span>
 
 
@@ -408,6 +486,12 @@
           <span>Final Total</span>
           <span class="text-[#7C6AD8] font-bold">₹<%= order.totalAmount.toLocaleString('en-IN') %></span>
         </div>
+        <% if (order.refundedAmount && order.refundedAmount > 0) { %>
+          <div class="flex justify-between text-xs font-bold text-rose-600 pt-2 border-t border-dashed border-slate-200">
+            <span>Total Refunded to Wallet</span>
+            <span>₹<%= order.refundedAmount.toLocaleString('en-IN') %></span>
+          </div>
+        <% } %>
       </div>
     </div>
   </div>
@@ -419,21 +503,71 @@
     document.querySelectorAll('form[action*="/status"]').forEach(form => {
       form.addEventListener('submit', async function(e) {
         e.preventDefault();
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+
+        // Prevent duplicate submissions
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = `
+            <svg class="animate-spin -ml-1 mr-1.5 h-3.5 w-3.5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Updating...
+          `;
+        }
+
         try {
           const res = await fetch(this.action, {
             method: (this.getAttribute('method') || 'POST').toUpperCase(),
             body: new URLSearchParams(new FormData(this)),
             headers: {
-              'Content-Type': 'application/x-www-form-urlencoded'
+              'Content-Type': 'application/x-www-form-urlencoded',
+              'Accept': 'application/json'
             }
           });
+
           if (res.redirected) {
             window.location.href = res.url;
-          } else {
-            window.location.reload();
+            return;
           }
+
+          const data = await res.json().catch(() => null);
+
+          if (!res.ok) {
+            const errorMsg = (data && data.message) ? data.message : 'Failed to update order status.';
+            if (typeof window.showToast === 'function') {
+              window.showToast(errorMsg, 'error');
+            } else {
+              alert(errorMsg);
+            }
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = originalBtnHtml;
+            }
+            return;
+          }
+
+          const successMsg = (data && data.message) ? data.message : 'Status updated successfully.';
+          if (typeof window.showToast === 'function') {
+            window.showToast(successMsg, 'success');
+          }
+
+          setTimeout(() => {
+            window.location.reload();
+          }, 400);
         } catch (err) {
-          this.submit();
+          console.error('Status update request failed:', err);
+          if (typeof window.showToast === 'function') {
+            window.showToast('Network error while updating status.', 'error');
+          } else {
+            this.submit();
+          }
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+          }
         }
       });
     });

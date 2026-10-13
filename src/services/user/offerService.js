@@ -51,8 +51,10 @@ export async function syncAllProductOffers() {
   const activeOffers = await Offer.find({
     isDeleted: false,
     isListed: true,
-    $or: [{ startDate: null }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
+    $and: [
+      { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+      { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] },
+    ],
   });
 
   const products = await Product.find({ isDeleted: false }).populate('category');
@@ -95,16 +97,35 @@ export async function syncAllProductOffers() {
     if (bestOfferPercent > 0 && offerPrice > 0) {
       product.offerPrice = offerPrice;
     } else {
-      const firstActive =
-        product.variantRows && product.variantRows.length > 0
-          ? product.variantRows.find((r) => r.status !== 'Disabled') || product.variantRows[0]
-          : null;
-      const variantOffer =
-        firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0
-          ? firstActive.offerPrice
-          : undefined;
-      product.offerPrice = variantOffer;
+      product.offerPrice = undefined;
     }
+
+    // Sync variant rows
+    if (product.variantRows && product.variantRows.length > 0) {
+      for (const row of product.variantRows) {
+        if (bestOfferPercent > 0 && typeof row.price === 'number' && row.price > 0) {
+          row.offerPrice = Math.max(0, Math.round(row.price - (row.price * bestOfferPercent) / 100));
+        } else {
+          row.offerPrice = undefined;
+        }
+      }
+    }
+
+    // Sync legacy colorVariants if present
+    if (product.colorVariants && product.colorVariants.length > 0) {
+      for (const group of product.colorVariants) {
+        if (group.sizes && group.sizes.length > 0) {
+          for (const s of group.sizes) {
+            if (bestOfferPercent > 0 && typeof s.price === 'number' && s.price > 0) {
+              s.offerPrice = Math.max(0, Math.round(s.price - (s.price * bestOfferPercent) / 100));
+            } else {
+              s.offerPrice = undefined;
+            }
+          }
+        }
+      }
+    }
+
     await product.save();
   }
 }
@@ -119,8 +140,10 @@ export async function syncProductOfferPrice(product, categoryOfferPercent = null
   const activeOffers = await Offer.find({
     isDeleted: false,
     isListed: true,
-    $or: [{ startDate: null }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
+    $and: [
+      { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+      { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] },
+    ],
   });
 
   let bestProductOffer = product.productOffer || 0;
@@ -164,16 +187,34 @@ export async function syncProductOfferPrice(product, categoryOfferPercent = null
   if (bestOfferPercent > 0 && offerPrice > 0) {
     product.offerPrice = offerPrice;
   } else {
-    const firstActive =
-      product.variantRows && product.variantRows.length > 0
-        ? product.variantRows.find((r) => r.status !== 'Disabled') || product.variantRows[0]
-        : null;
-    const variantOffer =
-      firstActive && typeof firstActive.offerPrice === 'number' && firstActive.offerPrice > 0
-        ? firstActive.offerPrice
-        : undefined;
-    product.offerPrice = variantOffer;
+    product.offerPrice = undefined;
   }
+
+  // Sync variant rows
+  if (product.variantRows && product.variantRows.length > 0) {
+    for (const row of product.variantRows) {
+      if (bestOfferPercent > 0 && typeof row.price === 'number' && row.price > 0) {
+        row.offerPrice = Math.max(0, Math.round(row.price - (row.price * bestOfferPercent) / 100));
+      } else {
+        row.offerPrice = undefined;
+      }
+    }
+  }
+
+  if (product.colorVariants && product.colorVariants.length > 0) {
+    for (const group of product.colorVariants) {
+      if (group.sizes && group.sizes.length > 0) {
+        for (const s of group.sizes) {
+          if (bestOfferPercent > 0 && typeof s.price === 'number' && s.price > 0) {
+            s.offerPrice = Math.max(0, Math.round(s.price - (s.price * bestOfferPercent) / 100));
+          } else {
+            s.offerPrice = undefined;
+          }
+        }
+      }
+    }
+  }
+
   await product.save();
   return product;
 }
@@ -187,8 +228,10 @@ export const getActiveReferralOffer = async () => {
     offerType: 'Referral',
     isDeleted: false,
     isListed: true,
-    $or: [{ startDate: null }, { startDate: { $lte: now } }],
-    $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }],
+    $and: [
+      { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
+      { $or: [{ expiryDate: null }, { expiryDate: { $gte: now } }] },
+    ],
   }).sort({ createdAt: -1 });
 };
 

@@ -23,7 +23,6 @@ function parseVariantRows(body) {
   const fabrics = toArray(body['variantRowFabric[]'] || body.variantRowFabric);
   const sizes = toArray(body['variantRowSize[]'] || body.variantRowSize);
   const prices = toArray(body['variantRowPrice[]'] || body.variantRowPrice);
-  const offerPrices = toArray(body['variantRowOfferPrice[]'] || body.variantRowOfferPrice);
   const stocks = toArray(body['variantRowStock[]'] || body.variantRowStock);
 
   const variantRows = [];
@@ -34,8 +33,6 @@ function parseVariantRows(body) {
     const fabric = (fabrics[i] || '').trim();
     const size = (sizes[i] || '').trim();
     const rawPrice = prices[i] !== undefined && prices[i] !== null ? String(prices[i]).trim() : '';
-    const rawOffer =
-      offerPrices[i] !== undefined && offerPrices[i] !== null ? String(offerPrices[i]).trim() : '';
     const rawStock = stocks[i] !== undefined && stocks[i] !== null ? String(stocks[i]).trim() : '0';
 
     if (!color || !fabric || !size) continue;
@@ -44,18 +41,12 @@ function parseVariantRows(body) {
     const price =
       rawPrice !== '' && !isNaN(parsedPrice) && parsedPrice >= 0 ? parsedPrice : rawPrice;
 
-    let offerPrice = undefined;
-    if (rawOffer !== '') {
-      const parsedOffer = parseFloat(rawOffer);
-      offerPrice = !isNaN(parsedOffer) && parsedOffer > 0 ? parsedOffer : rawOffer;
-    }
-
     const parsedStock = parseInt(rawStock, 10);
     const stock =
       rawStock !== '' && !isNaN(parsedStock) && parsedStock >= 0 ? parsedStock : rawStock;
 
     const status = (parseInt(stock, 10) || 0) > 0 ? 'Active' : 'Out of Stock';
-    variantRows.push({ color, fabric, size, price, offerPrice, stock, status });
+    variantRows.push({ color, fabric, size, price, stock, status });
   }
 
   return variantRows;
@@ -238,17 +229,18 @@ export const postAddProduct = async (req, res) => {
 
     const defaultVariant = variantRows[0] || {};
 
+    const calculatedTotalStock = variantRows.reduce(
+      (sum, row) => sum + (parseInt(row.stock, 10) || 0),
+      0
+    );
+
     const newProduct = await productService.createProduct({
       name: name.trim(),
       category,
       description: description.trim(),
       brand: 'Livora',
       price: defaultVariant.price || 0,
-      offerPrice:
-        typeof defaultVariant.offerPrice === 'number' && defaultVariant.offerPrice > 0
-          ? defaultVariant.offerPrice
-          : undefined,
-      stock: parseInt(stock, 10) || 0,
+      stock: calculatedTotalStock,
       images: mainImages,
       variantRows,
       colorImages,
@@ -379,17 +371,18 @@ export const postEditProduct = async (req, res) => {
 
     const defaultVariant = variantRows[0] || {};
 
+    const calculatedTotalStock = variantRows.reduce(
+      (sum, row) => sum + (parseInt(row.stock, 10) || 0),
+      0
+    );
+
     const finalProductData = {
       name: name.trim(),
       category,
       description: description.trim(),
       brand: 'Livora',
       price: defaultVariant.price || 0,
-      offerPrice:
-        typeof defaultVariant.offerPrice === 'number' && defaultVariant.offerPrice > 0
-          ? defaultVariant.offerPrice
-          : undefined,
-      stock: parseInt(stock, 10) || 0,
+      stock: calculatedTotalStock,
       images: mainImages,
       variantRows,
       colorImages,

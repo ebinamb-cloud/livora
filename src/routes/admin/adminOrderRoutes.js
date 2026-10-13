@@ -16,8 +16,8 @@ router.get('/:id', adminOrderController.getOrderDetails);
 router.patch('/:id/status', updateStatusValidation, adminOrderController.updateOrderStatus);
 router.post('/:id/status', updateStatusValidation, adminOrderController.updateOrderStatus);
 
-router.patch('/:id/items/:itemId/status', adminOrderController.updateItemStatus);
-router.post('/:id/items/:itemId/status', adminOrderController.updateItemStatus);
+router.patch('/:id/items/:itemId/status', updateStatusValidation, adminOrderController.updateItemStatus);
+router.post('/:id/items/:itemId/status', updateStatusValidation, adminOrderController.updateItemStatus);
 
 router.patch('/:id/items/:itemId/return-status', adminOrderController.updateReturnStatus);
 router.post('/:id/items/:itemId/return-status', adminOrderController.updateReturnStatus);

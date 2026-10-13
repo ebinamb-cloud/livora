@@ -84,10 +84,55 @@
                 return typeof product.stock === 'number' ? product.stock : 0;
               })();
               const isOutOfStock = !isUnavailable && varStock <= 0;
-              const price = product ? product.price : 0;
-              const hasOffer = product && product.offerPrice > 0 && product.offerPrice < product.price;
-              const offerPrice = hasOffer ? product.offerPrice : price;
-              const unitPrice = offerPrice;
+              const variantPricing = (function() {
+                if (!product) return { price: 0, offerPrice: 0 };
+                const c = (item.color || '').trim().toLowerCase();
+                const s = (item.size || '').trim().toLowerCase();
+                const f = (item.fabric || '').trim().toLowerCase();
+                let match = null;
+                if (product.variantRows && product.variantRows.length > 0) {
+                  match = product.variantRows.find(v =>
+                    (v.color || '').trim().toLowerCase() === c &&
+                    (v.size || '').trim().toLowerCase() === s &&
+                    (v.fabric || '').trim().toLowerCase() === f
+                  );
+                }
+                if (!match && product.variantStocks && product.variantStocks.length > 0) {
+                  match = product.variantStocks.find(v =>
+                    (v.color || '').trim().toLowerCase() === c &&
+                    (v.size || '').trim().toLowerCase() === s &&
+                    (v.fabric || '').trim().toLowerCase() === f
+                  );
+                }
+                if (match && typeof match.price === 'number' && match.price > 0) {
+                  return {
+                    price: match.price,
+                    offerPrice: typeof match.offerPrice === 'number' && match.offerPrice > 0 ? match.offerPrice : 0,
+                  };
+                }
+                return {
+                  price: typeof product.price === 'number' ? product.price : 0,
+                  offerPrice: typeof product.offerPrice === 'number' && product.offerPrice > 0 ? product.offerPrice : 0,
+                };
+              })();
+
+              const price = variantPricing.price;
+              let effectiveOfferPrice = (variantPricing.offerPrice > 0 && variantPricing.offerPrice < price)
+                ? variantPricing.offerPrice
+                : price;
+
+              const pOffer = product ? (product.productOffer || 0) : 0;
+              const cOffer = (product && product.category && typeof product.category === 'object' && !product.category.isDeleted && product.category.isListed)
+                ? (product.category.categoryOffer || 0)
+                : 0;
+              const bestOffer = Math.max(pOffer, cOffer);
+              if (bestOffer > 0) {
+                const pctOfferPrice = Math.max(0, Math.round(price - (price * bestOffer) / 100));
+                effectiveOfferPrice = Math.min(effectiveOfferPrice, pctOfferPrice);
+              }
+
+              const hasOffer = effectiveOfferPrice > 0 && effectiveOfferPrice < price;
+              const unitPrice = effectiveOfferPrice;
               const itemTotal = unitPrice * item.quantity;
               const maxAllowed = product ? Math.min(5, varStock) : 0;
               const isChecked = item.isSelected !== false;
@@ -103,7 +148,7 @@
                   value="<%= item._id %>" 
                   data-item-id="<%= item._id %>"
                   data-price="<%= price %>"
-                  data-offer-price="<%= offerPrice %>"
+                  data-offer-price="<%= effectiveOfferPrice %>"
                   data-unit-price="<%= unitPrice %>"
                   data-quantity="<%= item.quantity %>"
                   <%= isChecked ? 'checked' : '' %>

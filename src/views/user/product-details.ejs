@@ -62,12 +62,27 @@
           <% } %>
  
           <!-- Wishlist Toggle -->
+          <%
+            const defaultVarForWish = (product.variantStocks || []).find(v => v.status === 'Active' && v.stock > 0) || (product.variantStocks || [])[0];
+            const defCol = (defaultVarForWish && defaultVarForWish.color ? defaultVarForWish.color : '').trim().toLowerCase();
+            const defSz = (defaultVarForWish && defaultVarForWish.size ? defaultVarForWish.size : '').trim().toLowerCase();
+            const defFab = (defaultVarForWish && defaultVarForWish.fabric ? defaultVarForWish.fabric : '').trim().toLowerCase();
+            const isInitialWishlisted = (typeof wishlistedVariants !== 'undefined' && Array.isArray(wishlistedVariants)) ? wishlistedVariants.some(w => {
+              const wCol = (w.color || '').trim().toLowerCase();
+              const wSz = (w.size || '').trim().toLowerCase();
+              const wFab = (w.fabric || '').trim().toLowerCase();
+              return (!hasColors || wCol === defCol) && (!hasSizes || wSz === defSz) && (!hasFabrics || wFab === defFab);
+            }) : false;
+          %>
           <button 
+            type="button"
+            id="product-wishlist-btn"
+            data-in-wishlist="<%= isInitialWishlisted ? 'true' : 'false' %>"
             onclick="toggleWishlist('<%= product._id %>', this)"
             class="absolute top-4 right-4 p-3 rounded-full bg-white/90 hover:bg-white text-slate-600 shadow-md backdrop-blur-sm transition z-10 cursor-pointer"
-            title="<%= isInWishlist ? 'Remove from Wishlist' : 'Add to Wishlist' %>"
+            title="<%= isInitialWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist' %>"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="<%= isInWishlist ? '#EF4444' : 'none' %>" viewBox="0 0 24 24" stroke-width="2" stroke="<%= isInWishlist ? '#EF4444' : 'currentColor' %>" class="w-5 h-5">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="<%= isInitialWishlisted ? '#EF4444' : 'none' %>" viewBox="0 0 24 24" stroke-width="2" stroke="<%= isInitialWishlisted ? '#EF4444' : 'currentColor' %>" class="w-5 h-5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
             </svg>
           </button>
@@ -112,14 +127,25 @@
             <%= product.name %>
           </h1>
 
-          <!-- Ratings Mockup / Display -->
-          <div class="flex items-center gap-3">
-            <div class="flex text-amber-400 text-sm">
-              ★ ★ ★ ★ ★
+          <!-- Ratings & Reviews Display -->
+          <% 
+            const reviewsList = Array.isArray(product.reviews) ? product.reviews : [];
+            const reviewCount = typeof product.reviewCount === 'number' ? product.reviewCount : reviewsList.length;
+            const avgRating = typeof product.rating === 'number' && product.rating > 0 
+              ? product.rating 
+              : (typeof product.averageRating === 'number' && product.averageRating > 0 ? product.averageRating : 0);
+          %>
+          <% if (reviewCount > 0 && avgRating > 0) { %>
+            <div class="flex items-center gap-3">
+              <div class="flex text-amber-400 text-sm">
+                <% for (let star = 1; star <= 5; star++) { %>
+                  <span><%= star <= Math.round(avgRating) ? '★' : '☆' %></span>
+                <% } %>
+              </div>
+              <span class="text-xs font-semibold text-slate-700"><%= avgRating.toFixed(1) %> / 5.0</span>
+              <span class="text-xs text-slate-400">(<%= reviewCount %> <%= reviewCount === 1 ? 'Review' : 'Reviews' %>)</span>
             </div>
-            <span class="text-xs font-semibold text-slate-700">4.9 / 5.0</span>
-            <span class="text-xs text-slate-400">(48 Reviews)</span>
-          </div>
+          <% } %>
 
           <!-- Price & Stock Status -->
           <div class="pt-2 flex items-baseline gap-4" id="price-container">
@@ -227,19 +253,6 @@
             <% } %>
           </div>
 
-          <!-- Coupons Promo Box -->
-          <% if (coupons && coupons.length > 0) { %>
-            <div class="bg-[#F6F3FF] border border-[#7C6AD8]/20 rounded-2xl p-4 flex items-center justify-between gap-4">
-              <div class="space-y-0.5">
-                <span class="text-xs font-bold text-[#7C6AD8] uppercase tracking-wider block">Special Offer</span>
-                <p class="text-xs text-slate-700 font-medium"><%= coupons[0].description %></p>
-              </div>
-              <div class="bg-white border border-[#7C6AD8]/30 px-3 py-1.5 rounded-xl text-center flex-shrink-0">
-                <span class="text-[10px] text-slate-400 block uppercase">Use Code</span>
-                <span class="text-xs font-bold text-[#7C6AD8] tracking-widest"><%= coupons[0].code %></span>
-              </div>
-            </div>
-          <% } %>
         </div>
 
         <!-- Add to Cart Action Bar -->
@@ -458,6 +471,47 @@
   let selectedColor = null;
   let selectedSize = null;
   let selectedFabric = null;
+
+  let wishlistedVariants = <%- JSON.stringify(typeof wishlistedVariants !== 'undefined' ? wishlistedVariants : []) %>;
+
+  function isCurrentVariantWishlisted() {
+    if (!wishlistedVariants || wishlistedVariants.length === 0) return false;
+    const col = (selectedColor || '').trim().toLowerCase();
+    const sz = (selectedSize || '').trim().toLowerCase();
+    const fab = (selectedFabric || '').trim().toLowerCase();
+
+    return wishlistedVariants.some(w => {
+      const wCol = (w.color || '').trim().toLowerCase();
+      const wSz = (w.size || '').trim().toLowerCase();
+      const wFab = (w.fabric || '').trim().toLowerCase();
+      return (!hasColors || wCol === col) &&
+             (!hasSizes || wSz === sz) &&
+             (!hasFabrics || wFab === fab);
+    });
+  }
+
+  function updateWishlistButtonUI() {
+    const btn = document.getElementById('product-wishlist-btn');
+    if (!btn) return;
+    const svg = btn.querySelector('svg');
+    const isWish = isCurrentVariantWishlisted();
+
+    if (isWish) {
+      if (svg) {
+        svg.setAttribute('fill', '#EF4444');
+        svg.setAttribute('stroke', '#EF4444');
+      }
+      btn.setAttribute('title', 'Remove from Wishlist');
+      btn.dataset.inWishlist = 'true';
+    } else {
+      if (svg) {
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+      }
+      btn.setAttribute('title', 'Add to Wishlist');
+      btn.dataset.inWishlist = 'false';
+    }
+  }
 
   // Auto-select default active variant on page load
   if (variantStocks && variantStocks.length > 0) {
@@ -703,6 +757,7 @@
 
     updateQtyLimits();
     updateDisplayedPrice();
+    updateWishlistButtonUI();
   }
 
   /**
@@ -1180,6 +1235,50 @@
 
   // Toggle Wishlist
   async function toggleWishlist(productId, btnElement) {
+    const isCurrentlyWishlisted = isCurrentVariantWishlisted();
+
+    // If trying to add to wishlist (not already wishlisted), validate required variant selection first
+    if (!isCurrentlyWishlisted) {
+      let hasValidationError = false;
+      const colorContainer = document.getElementById('color-chips-container');
+      if (colorContainer && !selectedColor) {
+        document.getElementById('color-validation-msg')?.classList.remove('hidden');
+        hasValidationError = true;
+      }
+      const sizeContainer = document.getElementById('size-chips-container');
+      if (sizeContainer && !selectedSize) {
+        document.getElementById('size-validation-msg')?.classList.remove('hidden');
+        hasValidationError = true;
+      }
+      const fabricContainer = document.getElementById('fabric-chips-container');
+      if (fabricContainer && !selectedFabric) {
+        document.getElementById('fabric-validation-msg')?.classList.remove('hidden');
+        hasValidationError = true;
+      }
+
+      if (hasValidationError) {
+        showToast('Please select all required variants before adding to wishlist.', 'error');
+        return;
+      }
+
+      // Check variant is valid & not disabled
+      if (variantStocks && variantStocks.length > 0 && (hasColors || hasSizes || hasFabrics)) {
+        const matchedVariant = variantStocks.find(v =>
+          (!hasColors || (v.color || '') === (selectedColor || '')) &&
+          (!hasSizes || (v.size || '') === (selectedSize || '')) &&
+          (!hasFabrics || (v.fabric || '') === (selectedFabric || ''))
+        );
+        if (!matchedVariant) {
+          showToast('Selected variant combination does not exist.', 'error');
+          return;
+        }
+        if (matchedVariant.status === 'Disabled') {
+          showToast('Selected variant is currently unavailable.', 'error');
+          return;
+        }
+      }
+    }
+
     try {
       const response = await fetch('/wishlist/toggle', {
         method: 'POST',
@@ -1187,21 +1286,36 @@
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest'
         },
-        body: JSON.stringify({ productId })
+        body: JSON.stringify({ 
+          productId,
+          color: selectedColor,
+          size: selectedSize,
+          fabric: selectedFabric
+        })
       });
 
       const data = await response.json();
       if (response.ok && data.success) {
-        const svg = btnElement.querySelector('svg');
+        const curCol = (selectedColor || '').trim();
+        const curSz = (selectedSize || '').trim();
+        const curFab = (selectedFabric || '').trim();
+
         if (data.action === 'added') {
-          svg.setAttribute('fill', '#EF4444');
-          svg.setAttribute('stroke', '#EF4444');
-          btnElement.setAttribute('title', 'Remove from Wishlist');
+          wishlistedVariants.push({
+            color: curCol,
+            size: curSz,
+            fabric: curFab
+          });
         } else {
-          svg.setAttribute('fill', 'none');
-          svg.setAttribute('stroke', 'currentColor');
-          btnElement.setAttribute('title', 'Add to Wishlist');
+          wishlistedVariants = wishlistedVariants.filter(w => {
+            return !(
+              (!hasColors || (w.color || '').toLowerCase() === curCol.toLowerCase()) &&
+              (!hasSizes || (w.size || '').toLowerCase() === curSz.toLowerCase()) &&
+              (!hasFabrics || (w.fabric || '').toLowerCase() === curFab.toLowerCase())
+            );
+          });
         }
+        updateWishlistButtonUI();
         showToast(data.message, 'success');
         if (typeof updateHeaderWishlistBadge === 'function' && data.wishlistCount !== undefined) {
           updateHeaderWishlistBadge(data.wishlistCount);

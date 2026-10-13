@@ -224,6 +224,11 @@ const orderSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    refundedAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     paymentMethod: {
       type: String,
       enum: ['Cash on Delivery', 'Wallet', 'Online Payment'],

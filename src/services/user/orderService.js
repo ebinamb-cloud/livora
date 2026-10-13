@@ -200,12 +200,6 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
         : 0;
     const bestOfferPercent = Math.max(pOfferPercent, cOfferPercent);
 
-    let productOfferDiscount = 0;
-    let categoryOfferDiscount = 0;
-    if (pOfferPercent > 0) productOfferDiscount = Math.round((itemBasePrice * pOfferPercent) / 100);
-    if (cOfferPercent > 0)
-      categoryOfferDiscount = Math.round((itemBasePrice * cOfferPercent) / 100);
-
     let offerPrice = vOfferPrice;
     if (bestOfferPercent > 0) {
       const pctOfferPrice = Math.max(
@@ -215,6 +209,18 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
       offerPrice = Math.min(vOfferPrice, pctOfferPrice);
     }
     const appliedOfferDiscount = Math.max(0, itemBasePrice - offerPrice);
+
+    let productOfferDiscount = 0;
+    let categoryOfferDiscount = 0;
+    if (appliedOfferDiscount > 0) {
+      if (pOfferPercent >= cOfferPercent && pOfferPercent > 0) {
+        productOfferDiscount = appliedOfferDiscount;
+      } else if (cOfferPercent > 0) {
+        categoryOfferDiscount = appliedOfferDiscount;
+      } else {
+        productOfferDiscount = appliedOfferDiscount;
+      }
+    }
     const itemTotal = offerPrice * item.quantity;
 
     subtotal += itemBasePrice * item.quantity;
@@ -1026,46 +1032,131 @@ export const generateInvoicePdf = (order, stream) => {
   doc.moveTo(leftMargin, y).lineTo(rightMargin, y).strokeColor('#E5E7EB').lineWidth(1).stroke();
   y += 15;
 
+  // ══════════════════════════════════════════════════════════════
+  // Complete Financial Calculation & Allocation
+  // ══════════════════════════════════════════════════════════════
+  const items = order.items || [];
+  const orderSubtotal = order.subtotal || 0;
+  const orderDiscount = order.discount || 0;
+  const orderCouponDiscount = order.couponDiscount || 0;
+  const orderTax = order.tax || 0;
+  const gstRate = typeof order.taxRate === 'number' ? order.taxRate : 18;
+
+  // Coupon Allocation: Allocated in proportion to itemTotal (effective subtotal before coupon)
+  const totalItemTotals = items.reduce((sum, item) => sum + (item.itemTotal || 0), 0);
+  const couponBase = totalItemTotals > 0 ? totalItemTotals : (orderSubtotal > 0 ? orderSubtotal : 1);
+
+  let remainingCoupon = orderCouponDiscount;
+  const allocatedCoupons = items.map((item, idx) => {
+    if (orderCouponDiscount <= 0 || couponBase <= 0) return 0;
+    if (idx === items.length - 1) return Math.max(0, remainingCoupon);
+    const ratio = (item.itemTotal || 0) / couponBase;
+    const alloc = Math.min(remainingCoupon, Math.round(orderCouponDiscount * ratio));
+    remainingCoupon -= alloc;
+    return alloc;
+  });
+
+  // Taxable amounts per item
+  const itemTaxables = items.map((item, idx) => {
+    const itemTot = item.itemTotal !== undefined ? item.itemTotal : (item.offerPrice || item.price || 0) * (item.quantity || 1);
+    const couponAlloc = allocatedCoupons[idx] || 0;
+    return Math.max(0, itemTot - couponAlloc);
+  });
+  const totalTaxable = itemTaxables.reduce((sum, t) => sum + t, 0);
+
+  // GST Allocation: Allocated in proportion to taxable amount so sum exactly equals orderTax
+  let remainingGst = orderTax;
+  const allocatedGst = items.map((item, idx) => {
+    if (orderTax <= 0 || totalTaxable <= 0) return 0;
+    if (idx === items.length - 1) return Math.max(0, remainingGst);
+    const ratio = totalTaxable > 0 ? itemTaxables[idx] / totalTaxable : 1 / items.length;
+    const alloc = Math.min(remainingGst, Math.round(orderTax * ratio));
+    remainingGst -= alloc;
+    return alloc;
+  });
+
+  // Build item breakdown records
+  const itemBreakdowns = items.map((item, idx) => {
+    const qty = item.quantity !== undefined && item.quantity !== null ? item.quantity : 1;
+    const origUnitPrice = item.originalPrice || item.price || 0;
+    const lineOrigSubtotal = origUnitPrice * qty;
+    const unitOfferPrice = item.offerPrice !== undefined ? item.offerPrice : origUnitPrice;
+    const lineAppliedOffer = Math.max(0, lineOrigSubtotal - (item.itemTotal !== undefined ? item.itemTotal : unitOfferPrice * qty));
+    const unitProdOffer = item.productOfferDiscount || 0;
+    const unitCatOffer = item.categoryOfferDiscount || 0;
+    const lineProdOffer = unitProdOffer * qty;
+    const lineCatOffer = unitCatOffer * qty;
+    const couponAlloc = allocatedCoupons[idx] || 0;
+    const taxableAmount = itemTaxables[idx];
+    const gstAmount = allocatedGst[idx];
+    const lineTotal = taxableAmount + gstAmount;
+
+    return {
+      item,
+      qty,
+      origUnitPrice,
+      lineOrigSubtotal,
+      unitOfferPrice,
+      lineAppliedOffer,
+      lineProdOffer,
+      lineCatOffer,
+      couponAlloc,
+      taxableAmount,
+      gstRate,
+      gstAmount,
+      lineTotal,
+    };
+  });
+
+  // Table Column Positions
+  const colX = {
+    desc: 40,
+    qty: 180,
+    unitPrice: 205,
+    offerDisc: 253,
+    coupon: 305,
+    taxable: 351,
+    gst: 401,
+    total: 453,
+  };
+
   // Table Header Function
   function drawTableHeader(tableY) {
+    doc.rect(leftMargin, tableY - 4, contentWidth, 20).fillAndStroke('#F8FAFC', '#E2E8F0');
     doc
-      .fontSize(9.5)
+      .fontSize(7.5)
       .font('Helvetica-Bold')
-      .fillColor('#111827')
-      .text('Item Description', leftMargin, tableY, { width: 155 })
-      .text('Variant', 200, tableY, { width: 75 })
-      .text('Qty', 280, tableY, { width: 45, align: 'right' })
-      .text('Price', 330, tableY, { width: 60, align: 'right' })
-      .text('Total', 395, tableY, { width: 65, align: 'right' })
-      .text('Order Status', 465, tableY, { width: 90, align: 'left' });
-    doc
-      .moveTo(leftMargin, tableY + 14)
-      .lineTo(rightMargin, tableY + 14)
-      .strokeColor('#9CA3AF')
-      .lineWidth(1)
-      .stroke();
+      .fillColor('#374151')
+      .text('Item / Variant Details', colX.desc + 4, tableY + 2, { width: 136, align: 'left' })
+      .text('Qty', colX.qty, tableY + 2, { width: 25, align: 'center' })
+      .text('Unit Price', colX.unitPrice, tableY + 2, { width: 48, align: 'right' })
+      .text('Offer Disc', colX.offerDisc, tableY + 2, { width: 52, align: 'right' })
+      .text('Coupon', colX.coupon, tableY + 2, { width: 46, align: 'right' })
+      .text('Taxable', colX.taxable, tableY + 2, { width: 50, align: 'right' })
+      .text('GST', colX.gst, tableY + 2, { width: 52, align: 'right' })
+      .text('Line Total', colX.total, tableY + 2, { width: 98, align: 'right' });
     return tableY + 22;
   }
 
   y = drawTableHeader(y);
 
-  // Render Table Items
-  order.items.forEach((item) => {
-    const variantStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / ') || '-';
+  // Render Line Items
+  itemBreakdowns.forEach((b) => {
+    const item = b.item;
+    const vParts = [];
+    if (item.color) vParts.push(`Color: ${item.color}`);
+    if (item.size) vParts.push(`Size: ${item.size}`);
+    if (item.fabric) vParts.push(`Fabric: ${item.fabric}`);
+    const vStr = vParts.join(' | ');
 
-    let qtyDisplay =
-      item.quantity !== undefined && item.quantity !== null ? item.quantity.toString() : '1';
+    let qtyDisplay = b.qty.toString();
     if (item.originalQty && item.originalQty > item.quantity) {
       const diff = item.originalQty - item.quantity;
       if (item.status === 'Cancelled' || item.cancelledQty) {
-        qtyDisplay = `Orig: ${item.originalQty}\nCanc: ${item.cancelledQty || diff}\nRem: ${item.quantity}`;
+        qtyDisplay = `${b.qty} (Canc: ${item.cancelledQty || diff})`;
       } else if (item.status === 'Returned' || item.returnedQty) {
-        qtyDisplay = `Orig: ${item.originalQty}\nRet: ${item.returnedQty || diff}\nRem: ${item.quantity}`;
-      } else {
-        qtyDisplay = `Orig: ${item.originalQty}\nRem: ${item.quantity}`;
+        qtyDisplay = `${b.qty} (Ret: ${item.returnedQty || diff})`;
       }
-    } else if (item.originalQty) {
-      qtyDisplay = item.originalQty.toString();
     }
 
     const isFailedPayment =
@@ -1081,121 +1172,237 @@ export const generateInvoicePdf = (order, stream) => {
       ? 'Payment Failed'
       : activeReturnStatus || item.status || order.orderStatus || 'Pending';
 
-    const hName = doc.heightOfString(item.productName || '', { width: 155 });
-    const hVariant = doc.heightOfString(variantStr, { width: 75 });
-    const hQty = doc.heightOfString(qtyDisplay, { width: 45 });
-    const hStatus = doc.heightOfString(itemStatus, { width: 90 });
-    const rowHeight = Math.max(20, hName, hVariant, hQty, hStatus) + 8;
+    const descHeight =
+      doc.heightOfString(item.productName || 'Product', { width: 136 }) +
+      (vStr ? doc.heightOfString(vStr, { width: 136 }) : 0) +
+      (itemStatus && itemStatus !== 'Delivered' && itemStatus !== 'Confirmed' && itemStatus !== 'Pending' ? 10 : 0);
+    const rowHeight = Math.max(24, descHeight + 8, b.lineProdOffer > 0 && b.lineCatOffer > 0 ? 30 : 24);
 
-    if (y + rowHeight > 760) {
+    if (y + rowHeight > 730) {
       doc.addPage();
       y = drawTableHeader(40);
     }
 
+    // Item Name and Variant Details
     doc
-      .fontSize(8.5)
+      .fontSize(8)
+      .font('Helvetica-Bold')
+      .fillColor('#111827')
+      .text(item.productName || 'Product', colX.desc + 4, y, { width: 136, align: 'left' });
+
+    if (vStr) {
+      doc
+        .fontSize(6.5)
+        .font('Helvetica')
+        .fillColor('#64748B')
+        .text(vStr, colX.desc + 4, doc.y + 1, { width: 136, align: 'left' });
+    }
+
+    if (itemStatus && itemStatus !== 'Delivered' && itemStatus !== 'Confirmed' && itemStatus !== 'Pending') {
+      doc
+        .fontSize(6.5)
+        .font('Helvetica-Bold')
+        .fillColor('#DC2626')
+        .text(`[${itemStatus}]`, colX.desc + 4, doc.y + 1, { width: 136, align: 'left' });
+    }
+
+    // Quantity
+    doc
+      .fontSize(7.5)
       .font('Helvetica')
-      .fillColor('#374151')
-      .text(item.productName || '', leftMargin, y, { width: 155 })
-      .text(variantStr, 200, y, { width: 75 })
-      .text(qtyDisplay, 280, y, { width: 45, align: 'right' })
-      .text(`INR ${item.offerPrice.toLocaleString('en-IN')}`, 330, y, { width: 60, align: 'right' })
-      .text(`INR ${item.itemTotal.toLocaleString('en-IN')}`, 395, y, { width: 65, align: 'right' })
-      .text(itemStatus, 465, y, { width: 90, align: 'left' });
+      .fillColor('#334155')
+      .text(qtyDisplay, colX.qty, y + 2, { width: 25, align: 'center' });
+
+    // Unit Price (Original Unit Price)
+    doc
+      .fontSize(7.5)
+      .font('Helvetica')
+      .fillColor('#334155')
+      .text(`INR ${b.origUnitPrice.toLocaleString('en-IN')}`, colX.unitPrice, y + 2, { width: 48, align: 'right' });
+
+    // Offer Discount (Product / Category Offer Discount)
+    if (b.lineAppliedOffer > 0) {
+      doc
+        .fontSize(7.5)
+        .font('Helvetica')
+        .fillColor('#059669')
+        .text(`-INR ${b.lineAppliedOffer.toLocaleString('en-IN')}`, colX.offerDisc, y + 2, { width: 52, align: 'right' });
+      if (b.lineProdOffer > 0 && b.lineCatOffer > 0) {
+        doc
+          .fontSize(6)
+          .font('Helvetica')
+          .fillColor('#64748B')
+          .text(`P: -${b.lineProdOffer}\nC: -${b.lineCatOffer}`, colX.offerDisc, y + 12, { width: 52, align: 'right' });
+      }
+    } else {
+      doc
+        .fontSize(7.5)
+        .font('Helvetica')
+        .fillColor('#94A3B8')
+        .text('INR 0', colX.offerDisc, y + 2, { width: 52, align: 'right' });
+    }
+
+    // Coupon Discount Allocation
+    if (b.couponAlloc > 0) {
+      doc
+        .fontSize(7.5)
+        .font('Helvetica')
+        .fillColor('#059669')
+        .text(`-INR ${b.couponAlloc.toLocaleString('en-IN')}`, colX.coupon, y + 2, { width: 46, align: 'right' });
+    } else {
+      doc
+        .fontSize(7.5)
+        .font('Helvetica')
+        .fillColor('#94A3B8')
+        .text('INR 0', colX.coupon, y + 2, { width: 46, align: 'right' });
+    }
+
+    // Taxable Amount
+    doc
+      .fontSize(7.5)
+      .font('Helvetica')
+      .fillColor('#334155')
+      .text(`INR ${b.taxableAmount.toLocaleString('en-IN')}`, colX.taxable, y + 2, { width: 50, align: 'right' });
+
+    // GST Amount and Rate
+    doc
+      .fontSize(7.5)
+      .font('Helvetica')
+      .fillColor('#334155')
+      .text(`INR ${b.gstAmount.toLocaleString('en-IN')}`, colX.gst, y + 2, { width: 52, align: 'right' });
+    doc
+      .fontSize(6.5)
+      .font('Helvetica')
+      .fillColor('#64748B')
+      .text(`(${b.gstRate}%)`, colX.gst, y + 12, { width: 52, align: 'right' });
+
+    // Final Unit Price / Line Total
+    doc
+      .fontSize(8)
+      .font('Helvetica-Bold')
+      .fillColor('#111827')
+      .text(`INR ${b.lineTotal.toLocaleString('en-IN')}`, colX.total, y + 2, { width: 98, align: 'right' });
 
     y += rowHeight;
+    doc.moveTo(leftMargin, y).lineTo(rightMargin, y).strokeColor('#F1F5F9').lineWidth(0.5).stroke();
+    y += 3;
   });
 
   doc.moveTo(leftMargin, y).lineTo(rightMargin, y).strokeColor('#E5E7EB').lineWidth(1).stroke();
-  y += 15;
 
-  // Order Summary & Totals
-  if (y + 140 > 770) {
+  // ══════════════════════════════════════════════════════════════
+  // Order Summary & Authorized Signature Area
+  // ══════════════════════════════════════════════════════════════
+  const totalProdOffer = itemBreakdowns.reduce((sum, b) => sum + b.lineProdOffer, 0);
+  const totalCatOffer = itemBreakdowns.reduce((sum, b) => sum + b.lineCatOffer, 0);
+
+  const shippingState = (a.state || '').trim().toLowerCase();
+  const isInterState = shippingState && shippingState !== 'kerala';
+  const halfRate = (gstRate / 2).toFixed(1).replace(/\.0$/, '');
+  const cgst = Math.round(orderTax / 2);
+  const sgst = orderTax - cgst;
+
+  const sumLines = [];
+  sumLines.push({ label: 'Subtotal (before discounts):', val: `INR ${orderSubtotal.toLocaleString('en-IN')}` });
+
+  if (totalProdOffer > 0 && totalCatOffer > 0) {
+    sumLines.push({ label: 'Product Offer Discount:', val: `-INR ${totalProdOffer.toLocaleString('en-IN')}`, isGreen: true });
+    sumLines.push({ label: 'Category Offer Discount:', val: `-INR ${totalCatOffer.toLocaleString('en-IN')}`, isGreen: true });
+  } else if (orderDiscount > 0) {
+    sumLines.push({ label: 'Offer Discount:', val: `-INR ${orderDiscount.toLocaleString('en-IN')}`, isGreen: true });
+  }
+
+  if (orderCouponDiscount > 0) {
+    sumLines.push({
+      label: `Coupon (${order.couponCode || 'Applied'}):`,
+      val: `-INR ${orderCouponDiscount.toLocaleString('en-IN')}`,
+      isGreen: true,
+    });
+  }
+
+  sumLines.push({ label: 'Taxable Total:', val: `INR ${totalTaxable.toLocaleString('en-IN')}` });
+
+  if (isInterState) {
+    sumLines.push({ label: `IGST (${gstRate}%):`, val: `INR ${orderTax.toLocaleString('en-IN')}` });
+  } else {
+    sumLines.push({ label: `CGST (${halfRate}%):`, val: `INR ${cgst.toLocaleString('en-IN')}` });
+    sumLines.push({ label: `SGST (${halfRate}%):`, val: `INR ${sgst.toLocaleString('en-IN')}` });
+    sumLines.push({ label: `Total GST (${gstRate}%):`, val: `INR ${orderTax.toLocaleString('en-IN')}` });
+  }
+
+  sumLines.push({
+    label: 'Shipping Charges:',
+    val: (order.shippingFee || 0) > 0 ? `INR ${(order.shippingFee || 0).toLocaleString('en-IN')}` : 'FREE',
+  });
+
+  const boxPadding = 8;
+  const lineGap = 12;
+  const summaryBoxH = boxPadding * 2 + 16 + sumLines.length * lineGap + 26 + (order.refundedAmount > 0 ? 14 : 0);
+  const requiredBottomSpace = Math.max(summaryBoxH, 155) + 25;
+
+  if (y + requiredBottomSpace > 750) {
     doc.addPage();
     y = 40;
+  } else {
+    y += 12;
   }
 
-  const labelX = 320;
-  const valX = 455;
-  const summaryWidth = 100;
+  // Left Column: Payment Details & Authorized Signature Area
+  const leftColX = leftMargin;
+  const leftColW = 225;
 
+  doc.fontSize(8).font('Helvetica-Bold').fillColor('#111827').text('PAYMENT DETAILS', leftColX, y);
   doc
-    .fontSize(9.5)
+    .fontSize(7.5)
     .font('Helvetica')
-    .fillColor('#374151')
-    .text('Subtotal:', labelX, y, { width: 130, align: 'right' })
-    .text(`INR ${order.subtotal.toLocaleString('en-IN')}`, valX, y, {
-      width: summaryWidth,
-      align: 'right',
-    });
-  y += 16;
+    .fillColor('#4B5563')
+    .text(`Payment Method: ${order.paymentMethod || 'Online'}`, leftColX, y + 12)
+    .text(`Payment Status: ${order.paymentStatus || 'Pending'}`, leftColX, y + 23)
+    .text(`Order Status: ${order.orderStatus || 'Pending'}`, leftColX, y + 34);
 
-  if (order.discount > 0) {
-    doc
-      .text('Offer Discount:', labelX, y, { width: 130, align: 'right' })
-      .text(`- INR ${order.discount.toLocaleString('en-IN')}`, valX, y, {
-        width: summaryWidth,
-        align: 'right',
-      });
-    y += 16;
-  }
+  // Authorized Signature Area
+  const sigY = y + 54;
+  doc.fontSize(8).font('Helvetica-Bold').fillColor('#111827').text('For LIVORA', leftColX, sigY);
+  doc.fontSize(7).font('Helvetica').fillColor('#6B7280').text('Authorized Signatory & Seal', leftColX, sigY + 11);
 
-  if (order.couponDiscount > 0) {
-    doc
-      .text(`Coupon (${order.couponCode || 'Applied'}):`, labelX, y, { width: 130, align: 'right' })
-      .text(`- INR ${order.couponDiscount.toLocaleString('en-IN')}`, valX, y, {
-        width: summaryWidth,
-        align: 'right',
-      });
-    y += 16;
-  }
+  // Blank signing space of 42 points
+  const sigLineY = sigY + 54;
+  doc.moveTo(leftColX, sigLineY).lineTo(leftColX + 160, sigLineY).strokeColor('#9CA3AF').lineWidth(1).stroke();
+  doc.fontSize(8).font('Helvetica-Bold').fillColor('#1F2937').text('Authorized Signature', leftColX, sigLineY + 6);
+  doc.fontSize(6.5).font('Helvetica').fillColor('#6B7280').text('(Sign & Stamp)', leftColX, sigLineY + 18);
 
-  const taxVal = order.tax || 0;
-  doc
-    .text(`Tax (${order.taxRate || 18}% GST):`, labelX, y, { width: 130, align: 'right' })
-    .text(`INR ${taxVal.toLocaleString('en-IN')}`, valX, y, {
-      width: summaryWidth,
-      align: 'right',
-    });
-  y += 16;
+  // Right Column: Order Summary Box
+  const sumBoxX = 285;
+  const sumBoxW = 270;
 
-  doc
-    .text('Shipping Fee:', labelX, y, { width: 130, align: 'right' })
-    .text(order.shippingFee > 0 ? `INR ${order.shippingFee}` : 'FREE', valX, y, {
-      width: summaryWidth,
-      align: 'right',
-    });
-  y += 18;
+  doc.rect(sumBoxX, y, sumBoxW, summaryBoxH).fillAndStroke('#F8FAFC', '#E2E8F0');
+  doc.fontSize(8.5).font('Helvetica-Bold').fillColor('#111827').text('ORDER SUMMARY', sumBoxX + 10, y + boxPadding);
 
-  doc.moveTo(labelX, y).lineTo(rightMargin, y).strokeColor('#111827').lineWidth(1).stroke();
-  y += 8;
+  let curLineY = y + boxPadding + 16;
+  sumLines.forEach((sl) => {
+    doc.fontSize(7.5).font('Helvetica').fillColor('#475569').text(sl.label, sumBoxX + 10, curLineY, { width: 140, align: 'left' });
+    doc.fontSize(7.5).font('Helvetica').fillColor(sl.isGreen ? '#059669' : '#1E293B').text(sl.val, sumBoxX + 155, curLineY, { width: sumBoxW - 165, align: 'right' });
+    curLineY += lineGap;
+  });
 
-  doc
-    .fontSize(11)
-    .font('Helvetica-Bold')
-    .fillColor('#111827')
-    .text('Grand Total:', labelX, y, { width: 130, align: 'right' })
-    .text(`INR ${order.totalAmount.toLocaleString('en-IN')}`, valX, y, {
-      width: summaryWidth,
-      align: 'right',
-    });
+  // Divider inside summary box
+  doc.moveTo(sumBoxX + 10, curLineY + 2).lineTo(sumBoxX + sumBoxW - 10, curLineY + 2).strokeColor('#CBD5E1').lineWidth(0.75).stroke();
+  curLineY += 8;
+
+  // Final Amount Paid
+  doc.fontSize(8.5).font('Helvetica-Bold').fillColor('#111827').text('Final Amount Paid:', sumBoxX + 10, curLineY, { width: 140, align: 'left' });
+  doc.fontSize(9).font('Helvetica-Bold').fillColor('#4F46E5').text(`INR ${(order.totalAmount || 0).toLocaleString('en-IN')}`, sumBoxX + 155, curLineY, { width: sumBoxW - 165, align: 'right' });
 
   // Optional Refund Banner
   if (order.refundedAmount && order.refundedAmount > 0) {
-    y += 20;
-    doc
-      .fontSize(9.5)
-      .font('Helvetica-Bold')
-      .fillColor('#047857')
-      .text(`Refunded to Wallet: INR ${order.refundedAmount.toLocaleString('en-IN')}`, labelX, y, {
-        width: 235,
-        align: 'right',
-      });
+    curLineY += 14;
+    doc.fontSize(7.5).font('Helvetica-Bold').fillColor('#047857').text('Refunded to Wallet:', sumBoxX + 10, curLineY, { width: 140, align: 'left' });
+    doc.fontSize(7.5).font('Helvetica-Bold').fillColor('#047857').text(`INR ${order.refundedAmount.toLocaleString('en-IN')}`, sumBoxX + 155, curLineY, { width: sumBoxW - 165, align: 'right' });
   }
 
-  // Footer
+  // Footer (Placed cleanly at the bottom without overlapping any above elements)
   doc
-    .fontSize(8.5)
+    .fontSize(8)
     .font('Helvetica')
     .fillColor('#9CA3AF')
     .text(
