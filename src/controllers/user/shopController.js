@@ -61,11 +61,83 @@ export const getShopPage = async (req, res) => {
       query.category = { $in: selectedCategories };
     }
 
-    // Price Filter
+    // Price Filter using effective selling price (offerPrice when valid offer exists, else price)
+    // Applied consistently to both product-level offers and variant offer prices
     if (minPrice !== null || maxPrice !== null) {
-      query.price = {};
-      if (minPrice !== null && !isNaN(minPrice)) query.price.$gte = minPrice;
-      if (maxPrice !== null && !isNaN(maxPrice)) query.price.$lte = maxPrice;
+      const validMin = minPrice !== null && !isNaN(minPrice);
+      const validMax = maxPrice !== null && !isNaN(maxPrice);
+      if (validMin || validMax) {
+        const prodCond = {
+          $let: {
+            vars: {
+              effPrice: {
+                $cond: {
+                  if: {
+                    $and: [
+                      { $gt: ['$offerPrice', 0] },
+                      { $lt: ['$offerPrice', '$price'] },
+                    ],
+                  },
+                  then: '$offerPrice',
+                  else: '$price',
+                },
+              },
+            },
+            in: {
+              $and: [
+                validMin ? { $gte: ['$$effPrice', minPrice] } : { $literal: true },
+                validMax ? { $lte: ['$$effPrice', maxPrice] } : { $literal: true },
+              ],
+            },
+          },
+        };
+
+        const variantCond = {
+          $anyElementTrue: {
+            $map: {
+              input: {
+                $concatArrays: [
+                  { $ifNull: ['$variantRows', []] },
+                  { $ifNull: ['$variantStocks', []] },
+                ],
+              },
+              as: 'v',
+              in: {
+                $let: {
+                  vars: {
+                    vEffPrice: {
+                      $cond: {
+                        if: {
+                          $and: [
+                            { $gt: ['$$v.offerPrice', 0] },
+                            { $lt: ['$$v.offerPrice', '$$v.price'] },
+                          ],
+                        },
+                        then: '$$v.offerPrice',
+                        else: '$$v.price',
+                      },
+                    },
+                  },
+                  in: {
+                    $and: [
+                      { $ne: ['$$v.status', 'Disabled'] },
+                      validMin ? { $gte: ['$$vEffPrice', minPrice] } : { $literal: true },
+                      validMax ? { $lte: ['$$vEffPrice', maxPrice] } : { $literal: true },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        };
+
+        query.$and = query.$and || [];
+        query.$and.push({
+          $expr: {
+            $or: [prodCond, variantCond],
+          },
+        });
+      }
     }
 
     // Search Filter (Product Name, Brand, or Category Name)

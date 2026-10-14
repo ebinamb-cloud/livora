@@ -49,6 +49,8 @@ export const getOrderDetails = catchAsync(async (req, res, next) => {
   const orderObj = order.toObject ? order.toObject() : { ...order };
   orderObj.isRetryAvailable = orderService.isRetryEligible(order);
 
+  const itemBreakdowns = orderService.calculateOrderItemBreakdowns(orderObj);
+
   const success_msg = req.session.success_msg || null;
   delete req.session.success_msg;
   const error_msg = req.session.error_msg || null;
@@ -69,6 +71,7 @@ export const getOrderDetails = catchAsync(async (req, res, next) => {
   res.render('user/orders/detail', {
     title: `Order #${orderObj.orderId} - Livora`,
     order: orderObj,
+    itemBreakdowns,
     cancellationReasons: CANCELLATION_REASONS,
     returnReasons: RETURN_REASONS,
     oldInput,

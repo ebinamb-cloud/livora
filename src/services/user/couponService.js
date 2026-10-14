@@ -285,9 +285,9 @@ export const validateAndApplyCoupon = async (userId, couponCode, effectiveSubtot
 
   let calculatedDiscount = 0;
   if (coupon.discountType === 'percentage') {
-    calculatedDiscount = (effectiveSubtotal * coupon.discountValue) / 100;
+    calculatedDiscount = Math.round((effectiveSubtotal * coupon.discountValue) / 100);
   } else {
-    calculatedDiscount = coupon.discountValue || coupon.discountAmount || 0;
+    calculatedDiscount = Math.round(Number(coupon.discountValue || coupon.discountAmount || 0));
   }
 
   if (coupon.maxDiscount && coupon.maxDiscount > 0) {

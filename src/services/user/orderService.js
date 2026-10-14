@@ -265,9 +265,9 @@ export const createOrder = async (userId, addressId, paymentMethod = 'Cash on De
     if (coupon && baseEffectiveSubtotal >= coupon.minPurchase && !hasUsed && !limitReached) {
       let disc = 0;
       if (coupon.discountType === 'percentage') {
-        disc = (baseEffectiveSubtotal * coupon.discountValue) / 100;
+        disc = Math.round((baseEffectiveSubtotal * coupon.discountValue) / 100);
       } else {
-        disc = coupon.discountValue || coupon.discountAmount || 0;
+        disc = Math.round(Number(coupon.discountValue || coupon.discountAmount || 0));
       }
       if (coupon.maxDiscount && coupon.maxDiscount > 0) {
         disc = Math.min(disc, coupon.maxDiscount);
@@ -945,6 +945,88 @@ export const returnOrder = async (identifier, userId, reasonOption, customReason
 };
 
 /**
+ * Calculate per-item price breakdown and allocations (discounts, coupon, tax, totals)
+ * Reused consistently across Invoice PDF and Order Details page.
+ */
+export const calculateOrderItemBreakdowns = (order) => {
+  if (!order) return [];
+  const items = order.items || [];
+  const orderSubtotal = order.subtotal || 0;
+  const orderDiscount = order.discount || 0;
+  const orderCouponDiscount = order.couponDiscount || 0;
+  const orderTax = order.tax || 0;
+  const gstRate = typeof order.taxRate === 'number' ? order.taxRate : 18;
+
+  // Coupon Allocation: Allocated in proportion to itemTotal (effective subtotal before coupon)
+  const totalItemTotals = items.reduce((sum, item) => sum + (item.itemTotal || 0), 0);
+  const couponBase = totalItemTotals > 0 ? totalItemTotals : (orderSubtotal > 0 ? orderSubtotal : 1);
+
+  let remainingCoupon = orderCouponDiscount;
+  const allocatedCoupons = items.map((item, idx) => {
+    if (orderCouponDiscount <= 0 || couponBase <= 0) return 0;
+    if (idx === items.length - 1) return Math.max(0, remainingCoupon);
+    const ratio = (item.itemTotal || 0) / couponBase;
+    const alloc = Math.min(remainingCoupon, Math.round(orderCouponDiscount * ratio));
+    remainingCoupon -= alloc;
+    return alloc;
+  });
+
+  // Taxable amounts per item
+  const itemTaxables = items.map((item, idx) => {
+    const itemTot = item.itemTotal !== undefined ? item.itemTotal : (item.offerPrice || item.price || 0) * (item.quantity || 1);
+    const couponAlloc = allocatedCoupons[idx] || 0;
+    return Math.max(0, itemTot - couponAlloc);
+  });
+  const totalTaxable = itemTaxables.reduce((sum, t) => sum + t, 0);
+
+  // GST Allocation: Allocated in proportion to taxable amount so sum exactly equals orderTax
+  let remainingGst = orderTax;
+  const allocatedGst = items.map((item, idx) => {
+    if (orderTax <= 0 || totalTaxable <= 0) return 0;
+    if (idx === items.length - 1) return Math.max(0, remainingGst);
+    const ratio = totalTaxable > 0 ? itemTaxables[idx] / totalTaxable : 1 / items.length;
+    const alloc = Math.min(remainingGst, Math.round(orderTax * ratio));
+    remainingGst -= alloc;
+    return alloc;
+  });
+
+  // Build item breakdown records
+  return items.map((item, idx) => {
+    const qty = item.quantity !== undefined && item.quantity !== null ? item.quantity : 1;
+    const origUnitPrice = item.originalPrice || item.price || 0;
+    const lineOrigSubtotal = origUnitPrice * qty;
+    const unitOfferPrice = item.offerPrice !== undefined ? item.offerPrice : origUnitPrice;
+    const itemTot = item.itemTotal !== undefined ? item.itemTotal : unitOfferPrice * qty;
+    const lineAppliedOffer = Math.max(0, lineOrigSubtotal - itemTot);
+    const unitProdOffer = item.productOfferDiscount || 0;
+    const unitCatOffer = item.categoryOfferDiscount || 0;
+    const lineProdOffer = unitProdOffer * qty;
+    const lineCatOffer = unitCatOffer * qty;
+    const couponAlloc = allocatedCoupons[idx] || 0;
+    const taxableAmount = itemTaxables[idx];
+    const gstAmount = allocatedGst[idx];
+    const lineTotal = taxableAmount + gstAmount;
+
+    return {
+      item,
+      qty,
+      origUnitPrice,
+      lineOrigSubtotal,
+      unitOfferPrice,
+      itemSubtotal: itemTot,
+      lineAppliedOffer,
+      lineProdOffer,
+      lineCatOffer,
+      couponAlloc,
+      taxableAmount,
+      gstRate,
+      gstAmount,
+      lineTotal,
+    };
+  });
+};
+
+/**
  * Generate PDF Invoice
  */
 export const generateInvoicePdf = (order, stream) => {
@@ -1035,78 +1117,13 @@ export const generateInvoicePdf = (order, stream) => {
   // ══════════════════════════════════════════════════════════════
   // Complete Financial Calculation & Allocation
   // ══════════════════════════════════════════════════════════════
-  const items = order.items || [];
   const orderSubtotal = order.subtotal || 0;
   const orderDiscount = order.discount || 0;
   const orderCouponDiscount = order.couponDiscount || 0;
   const orderTax = order.tax || 0;
   const gstRate = typeof order.taxRate === 'number' ? order.taxRate : 18;
-
-  // Coupon Allocation: Allocated in proportion to itemTotal (effective subtotal before coupon)
-  const totalItemTotals = items.reduce((sum, item) => sum + (item.itemTotal || 0), 0);
-  const couponBase = totalItemTotals > 0 ? totalItemTotals : (orderSubtotal > 0 ? orderSubtotal : 1);
-
-  let remainingCoupon = orderCouponDiscount;
-  const allocatedCoupons = items.map((item, idx) => {
-    if (orderCouponDiscount <= 0 || couponBase <= 0) return 0;
-    if (idx === items.length - 1) return Math.max(0, remainingCoupon);
-    const ratio = (item.itemTotal || 0) / couponBase;
-    const alloc = Math.min(remainingCoupon, Math.round(orderCouponDiscount * ratio));
-    remainingCoupon -= alloc;
-    return alloc;
-  });
-
-  // Taxable amounts per item
-  const itemTaxables = items.map((item, idx) => {
-    const itemTot = item.itemTotal !== undefined ? item.itemTotal : (item.offerPrice || item.price || 0) * (item.quantity || 1);
-    const couponAlloc = allocatedCoupons[idx] || 0;
-    return Math.max(0, itemTot - couponAlloc);
-  });
-  const totalTaxable = itemTaxables.reduce((sum, t) => sum + t, 0);
-
-  // GST Allocation: Allocated in proportion to taxable amount so sum exactly equals orderTax
-  let remainingGst = orderTax;
-  const allocatedGst = items.map((item, idx) => {
-    if (orderTax <= 0 || totalTaxable <= 0) return 0;
-    if (idx === items.length - 1) return Math.max(0, remainingGst);
-    const ratio = totalTaxable > 0 ? itemTaxables[idx] / totalTaxable : 1 / items.length;
-    const alloc = Math.min(remainingGst, Math.round(orderTax * ratio));
-    remainingGst -= alloc;
-    return alloc;
-  });
-
-  // Build item breakdown records
-  const itemBreakdowns = items.map((item, idx) => {
-    const qty = item.quantity !== undefined && item.quantity !== null ? item.quantity : 1;
-    const origUnitPrice = item.originalPrice || item.price || 0;
-    const lineOrigSubtotal = origUnitPrice * qty;
-    const unitOfferPrice = item.offerPrice !== undefined ? item.offerPrice : origUnitPrice;
-    const lineAppliedOffer = Math.max(0, lineOrigSubtotal - (item.itemTotal !== undefined ? item.itemTotal : unitOfferPrice * qty));
-    const unitProdOffer = item.productOfferDiscount || 0;
-    const unitCatOffer = item.categoryOfferDiscount || 0;
-    const lineProdOffer = unitProdOffer * qty;
-    const lineCatOffer = unitCatOffer * qty;
-    const couponAlloc = allocatedCoupons[idx] || 0;
-    const taxableAmount = itemTaxables[idx];
-    const gstAmount = allocatedGst[idx];
-    const lineTotal = taxableAmount + gstAmount;
-
-    return {
-      item,
-      qty,
-      origUnitPrice,
-      lineOrigSubtotal,
-      unitOfferPrice,
-      lineAppliedOffer,
-      lineProdOffer,
-      lineCatOffer,
-      couponAlloc,
-      taxableAmount,
-      gstRate,
-      gstAmount,
-      lineTotal,
-    };
-  });
+  const itemBreakdowns = calculateOrderItemBreakdowns(order);
+  const totalTaxable = itemBreakdowns.reduce((sum, b) => sum + b.taxableAmount, 0);
 
   // Table Column Positions
   const colX = {

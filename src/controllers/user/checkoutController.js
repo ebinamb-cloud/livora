@@ -244,39 +244,62 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
     return res.redirect('/cart');
   }
 
-  if (!req.session.appliedCouponInSession && cart.couponCode) {
-    cart.couponCode = '';
-    cart.couponDiscount = 0;
-    await cart.save();
-  }
+  let appliedCouponCode = cart.couponCode || '';
+  let couponDiscount = 0;
 
-  let totals = calculateCartTotals(
-    cart.items,
-    req.session.appliedCouponInSession ? cart.couponDiscount || 0 : 0
-  );
+  const baseTotals = calculateCartTotals(cart.items, 0);
+  const baseEffectiveSubtotal = baseTotals.subtotal - baseTotals.productDiscount;
 
-  // Auto re-validate coupon against current selected subtotal and user usage
-  if (req.session.appliedCouponInSession && cart.couponCode) {
+  if (appliedCouponCode) {
     const coupon = await Coupon.findOne({
-      code: cart.couponCode,
+      code: appliedCouponCode,
       isListed: true,
       isDeleted: false,
     });
-    const baseEffectiveSubtotal = totals.subtotal - totals.productDiscount;
+    const now = new Date();
+    const isExpired = coupon?.expiryDate && new Date(coupon.expiryDate) < now;
+    const isNotStarted = coupon?.startDate && new Date(coupon.startDate) > now;
     const hasUsed = coupon?.usedBy?.some((id) => id.toString() === userId.toString());
     const limitReached =
       coupon &&
       coupon.usageLimit !== null &&
       coupon.usageLimit !== undefined &&
       coupon.usedCount >= coupon.usageLimit;
-    if (!coupon || baseEffectiveSubtotal < (coupon.minPurchase || 0) || hasUsed || limitReached) {
+    const minPurchase = Number(coupon?.minPurchase) || 0;
+
+    if (
+      coupon &&
+      !isExpired &&
+      !isNotStarted &&
+      !hasUsed &&
+      !limitReached &&
+      baseEffectiveSubtotal >= minPurchase
+    ) {
+      let disc = 0;
+      if (coupon.discountType === 'percentage') {
+        disc = Math.round((baseEffectiveSubtotal * coupon.discountValue) / 100);
+      } else {
+        disc = Math.round(Number(coupon.discountValue || coupon.discountAmount || 0));
+      }
+      if (coupon.maxDiscount && coupon.maxDiscount > 0) {
+        disc = Math.min(disc, coupon.maxDiscount);
+      }
+      couponDiscount = Math.min(disc, baseEffectiveSubtotal);
+      if (cart.couponDiscount !== couponDiscount) {
+        cart.couponDiscount = couponDiscount;
+        await cart.save();
+      }
+    } else {
+      appliedCouponCode = '';
+      couponDiscount = 0;
       cart.couponCode = '';
       cart.couponDiscount = 0;
       await cart.save();
       delete req.session.appliedCouponInSession;
-      totals = calculateCartTotals(cart.items, 0);
     }
   }
+
+  const totals = calculateCartTotals(cart.items, couponDiscount);
 
   if (!totals.canCheckout) {
     req.session.error_msg =
@@ -310,7 +333,7 @@ export const getCheckoutPage = catchAsync(async (req, res, next) => {
     addresses,
     availableCoupons,
     user: req.user,
-    couponCode: req.session.appliedCouponInSession ? cart.couponCode || '' : '',
+    couponCode: appliedCouponCode,
     couponDiscount: totals.couponDiscount,
     keyId: razorpayService.getKeyId(),
     oldInput,
@@ -376,7 +399,6 @@ export const postRemoveCoupon = catchAsync(async (req, res) => {
 });
 
 export const postPlaceOrder = catchAsync(async (req, res, next) => {
-  delete req.session.appliedCouponInSession;
   const { addressId, paymentMethod, retryOrderId } = req.body;
   const isAjax =
     req.xhr ||

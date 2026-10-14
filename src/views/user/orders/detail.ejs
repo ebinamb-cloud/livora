@@ -206,102 +206,177 @@
       </div>
 
       <div class="divide-y divide-slate-100">
-        <% order.items.forEach(item => { %>
-          <div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div class="flex items-center gap-4 min-w-0">
-              <img src="<%= item.productImage || '/images/placeholder.jpg' %>" alt="<%= item.productName %>" class="w-16 h-16 object-cover rounded-xl border border-slate-100 flex-shrink-0">
-              <div>
-                <h4 class="text-sm font-bold text-slate-900 mb-1"><%= item.productName %></h4>
-                <p class="text-xs text-slate-500 mb-1">
-                  <% const vStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / '); %>
-                  Variant: <%= vStr ? vStr : 'Standard' %>
-                </p>
-                <% if (item.price > item.offerPrice) { %>
-                  <div class="text-xs space-y-0.5">
-                    <p class="text-slate-500 font-medium">
-                      Original Price: <span class="line-through">₹<%= (item.price * item.quantity).toLocaleString('en-IN') %></span>
-                      (<%= item.quantity %> × ₹<%= item.price.toLocaleString('en-IN') %>)
-                    </p>
-                    <p class="text-emerald-600 font-semibold">
-                      Offer Discount: - ₹<%= ((item.price - item.offerPrice) * item.quantity).toLocaleString('en-IN') %>
-                    </p>
-                    <p class="text-slate-900 font-bold">
-                      Selling Price: ₹<%= (item.offerPrice * item.quantity).toLocaleString('en-IN') %>
-                    </p>
-                  </div>
-                <% } else { %>
-                  <p class="text-xs font-semibold text-slate-700">
-                    Unit Price: ₹<%= item.price.toLocaleString('en-IN') %> × <%= item.quantity %>
+        <% order.items.forEach((item, idx) => { %>
+          <% 
+            const b = (typeof itemBreakdowns !== 'undefined' && itemBreakdowns && itemBreakdowns[idx]) ? itemBreakdowns[idx] : null;
+            const origPrice = b ? b.origUnitPrice : (item.originalPrice || item.price || 0);
+            const offerPrice = b ? b.unitOfferPrice : (item.offerPrice !== undefined ? item.offerPrice : origPrice);
+            const qty = b ? b.qty : (item.quantity || 1);
+            const lineOfferDisc = b ? b.lineAppliedOffer : (item.price > item.offerPrice ? (item.price - item.offerPrice) * qty : 0);
+            const itemSubtot = b ? b.itemSubtotal : (item.itemTotal || offerPrice * qty);
+            const couponDisc = b ? b.couponAlloc : 0;
+            const taxable = b ? b.taxableAmount : Math.max(0, itemSubtot - couponDisc);
+            const gstRate = b ? b.gstRate : (order.taxRate || 18);
+            const gstAmt = b ? b.gstAmount : Math.round(taxable * (gstRate / 100));
+            const finalAmt = b ? b.lineTotal : (taxable + gstAmt);
+            const hasAnyOffer = (order.discount > 0) || lineOfferDisc > 0;
+            const hasAnyCoupon = (order.couponDiscount > 0) || couponDisc > 0;
+
+            const isFailedPayment = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
+            const activeReturnStatus = item.returnStatus && item.returnStatus !== 'None'
+              ? item.returnStatus
+              : (item.returnRequest && item.returnRequest.status === 'Approved' ? 'Return Approved' : null);
+
+            const displayStatus = isFailedPayment ? 'Payment Failed' : (activeReturnStatus || item.status);
+
+            let itemBadge = 'bg-blue-100 text-blue-700';
+            if (isFailedPayment) itemBadge = 'bg-rose-100 text-rose-700';
+            else if (displayStatus === 'Delivered') itemBadge = 'bg-emerald-100 text-emerald-700';
+            else if (displayStatus === 'Cancelled') itemBadge = 'bg-rose-100 text-rose-700';
+            else if (displayStatus === 'Return Approved') itemBadge = 'bg-purple-100 text-purple-700';
+            else if (displayStatus === 'Pickup Initiated') itemBadge = 'bg-indigo-100 text-indigo-700';
+            else if (displayStatus === 'Picked Up') itemBadge = 'bg-sky-100 text-sky-700';
+            else if (displayStatus === 'Refund Processed') itemBadge = 'bg-teal-100 text-teal-700';
+            else if (displayStatus === 'Shipped') itemBadge = 'bg-indigo-100 text-indigo-700';
+            else if (displayStatus === 'Out for Delivery') itemBadge = 'bg-amber-100 text-amber-700';
+          %>
+          <div class="p-6">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div class="flex items-center gap-4 min-w-0">
+                <img src="<%= item.productImage || '/images/placeholder.jpg' %>" alt="<%= item.productName %>" class="w-16 h-16 object-cover rounded-xl border border-slate-100 flex-shrink-0">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-900 mb-1"><%= item.productName %></h4>
+                  <p class="text-xs text-slate-500 mb-1">
+                    <% const vStr = [item.color, item.size, item.fabric].filter(Boolean).join(' / '); %>
+                    Variant: <%= vStr ? vStr : 'Standard' %>
                   </p>
-                <% } %>
+                  <p class="text-xs text-slate-500 font-medium">
+                    Quantity: <span class="font-bold text-slate-900"><%= qty %></span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 w-full md:w-auto">
+                <div class="text-left md:text-right">
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Final Item Amount</span>
+                  <span class="text-base font-bold text-[#7C6AD8]">₹<%= finalAmt.toLocaleString('en-IN') %></span>
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold mt-1 <%= itemBadge %>">
+                    <%= displayStatus %>
+                  </span>
+                </div>
+
+                <div class="flex flex-col items-end gap-2">
+                  <% if (item.cancelRequest && item.cancelRequest.requested) { %>
+                    <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                      Cancellation Requested (<%= item.cancelRequest.status %>)
+                    </div>
+                  <% } else if (item.status === 'Pending' && !isFailedPayment) { %>
+                    <button onclick="openModal('cancel-item-modal-<%= item._id %>')"
+                      class="px-3.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition">
+                      Cancel Product
+                    </button>
+                  <% } %>
+
+                  <% if (activeReturnStatus && activeReturnStatus !== 'Refund Processed') { %>
+                    <div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-semibold text-right">
+                      Return Processing • <%= activeReturnStatus %>
+                    </div>
+                  <% } else if (activeReturnStatus === 'Refund Processed') { %>
+                    <div class="p-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-semibold text-right">
+                      Return Complete • Refund Processed
+                      <% if (item.refundAmount > 0) { %>
+                        <span class="block text-[10px] font-bold text-teal-700">Refunded: ₹<%= item.refundAmount.toLocaleString('en-IN') %></span>
+                      <% } %>
+                    </div>
+                  <% } else if (item.status === 'Cancelled' && item.refundAmount > 0) { %>
+                    <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                      Refunded: ₹<%= item.refundAmount.toLocaleString('en-IN') %>
+                    </div>
+                  <% } else if (item.returnRequest && item.returnRequest.requested) { %>
+                    <div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-semibold">
+                      Return Requested (<%= item.returnRequest.status %>)
+                    </div>
+                  <% } else if (item.status === 'Delivered' && !isFailedPayment) { %>
+                    <button onclick="openModal('return-item-modal-<%= item._id %>')"
+                      class="px-3.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition">
+                      Return Product
+                    </button>
+                  <% } %>
+                </div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between md:justify-end gap-6 w-full md:w-auto">
-              <div class="text-left md:text-right">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Item Total</span>
-                <span class="text-sm font-bold text-slate-900">₹<%= item.itemTotal.toLocaleString('en-IN') %></span>
-                <% 
-                  const isFailedPayment = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
-                  const activeReturnStatus = item.returnStatus && item.returnStatus !== 'None'
-                    ? item.returnStatus
-                    : (item.returnRequest && item.returnRequest.status === 'Approved' ? 'Return Approved' : null);
-
-                  const displayStatus = isFailedPayment ? 'Payment Failed' : (activeReturnStatus || item.status);
-
-                  let itemBadge = 'bg-blue-100 text-blue-700';
-                  if (isFailedPayment) itemBadge = 'bg-rose-100 text-rose-700';
-                  else if (displayStatus === 'Delivered') itemBadge = 'bg-emerald-100 text-emerald-700';
-                  else if (displayStatus === 'Cancelled') itemBadge = 'bg-rose-100 text-rose-700';
-                  else if (displayStatus === 'Return Approved') itemBadge = 'bg-purple-100 text-purple-700';
-                  else if (displayStatus === 'Pickup Initiated') itemBadge = 'bg-indigo-100 text-indigo-700';
-                  else if (displayStatus === 'Picked Up') itemBadge = 'bg-sky-100 text-sky-700';
-                  else if (displayStatus === 'Refund Processed') itemBadge = 'bg-teal-100 text-teal-700';
-                  else if (displayStatus === 'Shipped') itemBadge = 'bg-indigo-100 text-indigo-700';
-                  else if (displayStatus === 'Out for Delivery') itemBadge = 'bg-amber-100 text-amber-700';
-                %>
-                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold mt-1 <%= itemBadge %>">
-                  <%= displayStatus %>
+            <%# Per-Product Price Breakdown %>
+            <div class="mt-4 pt-3.5 border-t border-slate-100">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-[#7C6AD8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                  </svg>
+                  Price Breakdown
                 </span>
-              </div>            </div>
+                <span class="text-[10px] text-slate-400 font-medium">Invoice Calculation</span>
+              </div>
 
-              <div class="flex flex-col items-end gap-2">
-                <% if (item.cancelRequest && item.cancelRequest.requested) { %>
-                  <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
-                    Cancellation Requested (<%= item.cancelRequest.status %>)
-                  </div>
-                <% } else if (item.status === 'Pending' && !isFailedPayment) { %>
-                  <button onclick="openModal('cancel-item-modal-<%= item._id %>')"
-                    class="px-3.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition">
-                    Cancel Product
-                  </button>
-                <% } %>
-
-                <% if (activeReturnStatus && activeReturnStatus !== 'Refund Processed') { %>
-                  <div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-semibold text-right">
-                    Return Processing • <%= activeReturnStatus %>
-                  </div>
-                <% } else if (activeReturnStatus === 'Refund Processed') { %>
-                  <div class="p-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-semibold text-right">
-                    Return Complete • Refund Processed
-                    <% if (item.refundAmount > 0) { %>
-                      <span class="block text-[10px] font-bold text-teal-700">Refunded: ₹<%= item.refundAmount.toLocaleString('en-IN') %></span>
-                    <% } %>
-                  </div>
-                <% } else if (item.status === 'Cancelled' && item.refundAmount > 0) { %>
-                  <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-bold">
-                    Refunded: ₹<%= item.refundAmount.toLocaleString('en-IN') %>
-                  </div>
-                <% } else if (item.returnRequest && item.returnRequest.requested) { %>
-                  <div class="p-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-semibold">
-                    Return Requested (<%= item.returnRequest.status %>)
-                  </div>
-                <% } else if (item.status === 'Delivered' && !isFailedPayment) { %>
-                  <button onclick="openModal('return-item-modal-<%= item._id %>')"
-                    class="px-3.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition">
-                    Return Product
-                  </button>
-                <% } %>
+              <div class="overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-50/50">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100/80 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200/80">
+                      <th class="py-2.5 px-3">Price</th>
+                      <% if (hasAnyOffer) { %>
+                        <th class="py-2.5 px-3">Offer Price</th>
+                      <% } %>
+                      <th class="py-2.5 px-3 text-center">Qty</th>
+                      <% if (hasAnyOffer) { %>
+                        <th class="py-2.5 px-3 text-right">Offer Disc</th>
+                      <% } %>
+                      <th class="py-2.5 px-3 text-right">Subtotal</th>
+                      <% if (hasAnyCoupon) { %>
+                        <th class="py-2.5 px-3 text-right">Coupon Disc</th>
+                      <% } %>
+                      <th class="py-2.5 px-3 text-right">Taxable</th>
+                      <th class="py-2.5 px-3 text-right">Tax (<%= gstRate %>% GST)</th>
+                      <th class="py-2.5 px-3 text-right">Final Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-xs text-slate-700">
+                    <tr>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">
+                        ₹<%= origPrice.toLocaleString('en-IN') %>
+                      </td>
+                      <% if (hasAnyOffer) { %>
+                        <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                          <%= (lineOfferDisc > 0) ? '₹' + offerPrice.toLocaleString('en-IN') : '—' %>
+                        </td>
+                      <% } %>
+                      <td class="py-2.5 px-3 text-center font-bold text-slate-800 whitespace-nowrap">
+                        <%= qty %>
+                      </td>
+                      <% if (hasAnyOffer) { %>
+                        <td class="py-2.5 px-3 text-right font-semibold text-emerald-600 whitespace-nowrap">
+                          <%= (lineOfferDisc > 0) ? '- ₹' + lineOfferDisc.toLocaleString('en-IN') : '₹0' %>
+                        </td>
+                      <% } %>
+                      <td class="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">
+                        ₹<%= itemSubtot.toLocaleString('en-IN') %>
+                      </td>
+                      <% if (hasAnyCoupon) { %>
+                        <td class="py-2.5 px-3 text-right font-semibold text-emerald-600 whitespace-nowrap">
+                          <%= (couponDisc > 0) ? '- ₹' + couponDisc.toLocaleString('en-IN') : '₹0' %>
+                        </td>
+                      <% } %>
+                      <td class="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">
+                        ₹<%= taxable.toLocaleString('en-IN') %>
+                      </td>
+                      <td class="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">
+                        + ₹<%= gstAmt.toLocaleString('en-IN') %>
+                      </td>
+                      <td class="py-2.5 px-3 text-right font-bold text-[#7C6AD8] whitespace-nowrap">
+                        ₹<%= finalAmt.toLocaleString('en-IN') %>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -317,7 +392,7 @@
           </div>
           <% if (order.discount > 0) { %>
             <div class="flex justify-between text-emerald-600">
-              <span>Product/Category Discount</span>
+              <span>Offer Discount</span>
               <span class="font-semibold">- ₹<%= order.discount.toLocaleString('en-IN') %></span>
             </div>
           <% } %>
