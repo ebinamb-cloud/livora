@@ -25,16 +25,25 @@ const referralSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'completed', 'cancelled'],
-      default: 'completed',
+      enum: [
+        'Pending',
+        'Approved',
+        'Rejected',
+        'pending',
+        'approved',
+        'rejected',
+        'completed',
+        'cancelled',
+      ],
+      default: 'Pending',
     },
     rewardCredited: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     rewardedAt: {
       type: Date,
-      default: Date.now,
+      default: null,
     },
     isDeleted: {
       type: Boolean,

@@ -12,6 +12,7 @@ const router = express.Router();
 router.use(isAuthenticated, nocache);
 
 router.get('/', orderController.getOrders);
+router.get('/:id/invoice', orderController.downloadInvoice);
 router.get('/:id', orderController.getOrderDetails);
 
 router.post('/:id/cancel', cancelOrderValidation, orderController.postCancelOrder);
@@ -19,7 +20,5 @@ router.post('/:id/cancel-item/:itemId', cancelOrderValidation, orderController.p
 
 router.post('/:id/return', returnOrderValidation, orderController.postReturnOrder);
 router.post('/:id/return-item/:itemId', returnOrderValidation, orderController.postReturnItem);
-
-router.get('/:id/invoice', orderController.downloadInvoice);
 
 export default router;

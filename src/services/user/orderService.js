@@ -1029,15 +1029,38 @@ export const calculateOrderItemBreakdowns = (order) => {
 /**
  * Generate PDF Invoice
  */
-export const generateInvoicePdf = (order, stream) => {
-  const doc = new PDFDocument({ margin: 40, size: 'A4' });
-  doc.pipe(stream);
+export const generateInvoicePdf = (rawOrder, stream = null) => {
+  return new Promise((resolve, reject) => {
+    try {
+      const order =
+        rawOrder && typeof rawOrder.toObject === 'function' ? rawOrder.toObject() : rawOrder || {};
+      const doc = new PDFDocument({ margin: 40, size: 'A4' });
+      const buffers = [];
+
+      doc.on('data', (chunk) => buffers.push(chunk));
+      doc.on('end', () => {
+        const pdfData = Buffer.concat(buffers);
+        resolve(pdfData);
+      });
+      doc.on('error', (err) => reject(err));
+
+      if (stream) {
+        doc.pipe(stream);
+        if (typeof stream.on === 'function') {
+          stream.on('error', (err) => reject(err));
+        }
+      }
 
   const leftMargin = 40;
   const rightMargin = 555;
   const contentWidth = rightMargin - leftMargin;
 
   // Header & Livora Branding
+  const invoiceId = order.orderId || order._id || 'N/A';
+  const orderDateStr = order.createdAt
+    ? new Date(order.createdAt).toLocaleDateString('en-IN')
+    : new Date().toLocaleDateString('en-IN');
+
   doc
     .fontSize(22)
     .font('Helvetica-Bold')
@@ -1054,8 +1077,8 @@ export const generateInvoicePdf = (order, stream) => {
     .fontSize(9)
     .font('Helvetica')
     .fillColor('#6B7280')
-    .text(`Invoice ID: ${order.orderId}`, 350, 58, { width: 205, align: 'right' })
-    .text(`Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`, 350, 72, {
+    .text(`Invoice ID: ${invoiceId}`, 350, 58, { width: 205, align: 'right' })
+    .text(`Date: ${orderDateStr}`, 350, 72, {
       width: 205,
       align: 'right',
     });
@@ -1178,7 +1201,9 @@ export const generateInvoicePdf = (order, stream) => {
 
     const isFailedPayment =
       order.paymentStatus === 'Failed' ||
-      (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+      (order.paymentStatus !== 'Paid' &&
+        order.paymentStatus !== 'Refunded' &&
+        order.paymentMethod === 'Online Payment');
     const activeReturnStatus =
       item.returnStatus && item.returnStatus !== 'None'
         ? item.returnStatus
@@ -1429,5 +1454,9 @@ export const generateInvoicePdf = (order, stream) => {
       { width: contentWidth, align: 'center' }
     );
 
-  doc.end();
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
 };

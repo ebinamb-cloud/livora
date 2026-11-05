@@ -257,6 +257,9 @@ async function getItemRefundAmount(order, item) {
  * Update Individual Item Status
  */
 export const updateAdminItemStatus = async (identifier, itemId, newStatus) => {
+  if (newStatus === ORDER_STATUS.CANCELLED) {
+    throw new AppError('Admins are not permitted to cancel customer order items.', 403);
+  }
   const order = await getAdminOrderById(identifier, false);
 
   const allowedStatuses = Object.values(ORDER_STATUS);
@@ -387,6 +390,9 @@ export const updateAdminItemStatus = async (identifier, itemId, newStatus) => {
  * Update Overall Order Status (Applies to all eligible items)
  */
 export const updateOrderStatus = async (identifier, newStatus) => {
+  if (newStatus === ORDER_STATUS.CANCELLED) {
+    throw new AppError('Admins are not permitted to cancel customer orders.', 403);
+  }
   const order = await getAdminOrderById(identifier, false);
 
   const allowedStatuses = Object.values(ORDER_STATUS);

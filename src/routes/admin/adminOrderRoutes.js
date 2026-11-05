@@ -13,6 +13,9 @@ router.get('/cancellation-requests', adminOrderController.getCancellationRequest
 router.get('/return-requests', adminOrderController.getReturnRequests);
 
 router.get('/:id', adminOrderController.getOrderDetails);
+
+router.all('/:id/cancel', adminOrderController.blockAdminOrderCancellation);
+router.all('/:id/items/:itemId/cancel', adminOrderController.blockAdminItemCancellation);
 router.patch('/:id/status', updateStatusValidation, adminOrderController.updateOrderStatus);
 router.post('/:id/status', updateStatusValidation, adminOrderController.updateOrderStatus);
 

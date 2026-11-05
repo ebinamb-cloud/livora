@@ -8,15 +8,15 @@
 %>
 
 <div class="space-y-6 animate-fade-in">
-  <!-- Page Header (NO ADD BUTTON) -->
+  <!-- Page Header -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
     <div>
       <h1 class="text-2xl font-bold text-slate-900 tracking-tight font-serif">Referral Management</h1>
-      <p class="text-sm text-slate-500 mt-1">Review automatically created user referrals, approve ₹100 rewards, and manage status tracking</p>
+      <p class="text-sm text-slate-500 mt-1">Review user referrals, approve wallet rewards (₹100 to referrer, ₹50 to referred user), and manage status tracking</p>
     </div>
   </div>
 
-  <!-- Search & Sort Bar (NO STATUS FILTER & NO ADD BUTTON) -->
+  <!-- Search & Sort Bar -->
   <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
     <form id="search-form" action="/admin/referrals" method="GET">
       <input type="hidden" name="sort" value="<%= sort || 'newest' %>">
@@ -114,6 +114,7 @@
             <th class="py-4 px-6">Referred User Reward</th>
             <th class="py-4 px-6">Status</th>
             <th class="py-4 px-6">Created Date</th>
+            <th class="py-4 px-6 text-right">Actions</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
@@ -164,17 +165,18 @@
 
                 <!-- Status Badge -->
                 <td class="py-4 px-6 whitespace-nowrap">
+                  <% const st = (referral.status || '').toLowerCase(); %>
                   <% if (referral.isDeleted) { %>
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                       Deleted
                     </span>
-                  <% } else if (referral.status === 'completed') { %>
+                  <% } else if (st === 'approved' || st === 'completed') { %>
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      Completed
+                      Approved
                     </span>
-                  <% } else if (referral.status === 'pending') { %>
+                  <% } else if (st === 'pending') { %>
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                       Pending
@@ -182,7 +184,7 @@
                   <% } else { %>
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                      Cancelled
+                      Rejected
                     </span>
                   <% } %>
                 </td>
@@ -191,11 +193,53 @@
                 <td class="py-4 px-6 text-xs whitespace-nowrap <%= referral.isDeleted ? 'text-slate-400' : 'text-slate-500' %>">
                   <%= referral.createdAt ? new Date(referral.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'N/A' %>
                 </td>
+
+                <!-- Actions -->
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                  <% const isPending = !referral.isDeleted && (referral.status || '').toLowerCase() === 'pending'; %>
+                  <% if (isPending) { %>
+                    <div class="inline-flex items-center gap-2">
+                      <!-- Approve Button -->
+                      <button
+                        type="button"
+                        data-id="<%= referral._id %>"
+                        data-referrer="<%= referral.referrer ? referral.referrer.name : 'Referrer' %>"
+                        data-referred="<%= referral.referredUser ? referral.referredUser.name : 'Referred User' %>"
+                        onclick="confirmApproveReferral(this)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm shadow-emerald-600/20"
+                        title="Approve Referral"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-3.5 h-3.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                        Approve
+                      </button>
+
+                      <!-- Reject Button -->
+                      <button
+                        type="button"
+                        data-id="<%= referral._id %>"
+                        data-referrer="<%= referral.referrer ? referral.referrer.name : 'Referrer' %>"
+                        data-referred="<%= referral.referredUser ? referral.referredUser.name : 'Referred User' %>"
+                        onclick="confirmRejectReferral(this)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition-all"
+                        title="Reject Referral"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        Reject
+                      </button>
+                    </div>
+                  <% } else { %>
+                    <span class="text-xs text-slate-400 italic">No actions</span>
+                  <% } %>
+                </td>
               </tr>
             <% }); %>
           <% } else { %>
             <tr>
-              <td colspan="8" class="py-16 px-6 text-center text-slate-500">
+              <td colspan="9" class="py-16 px-6 text-center text-slate-500">
                 <div class="max-w-xs mx-auto space-y-3">
                   <div class="w-16 h-16 mx-auto rounded-full bg-[#F6F3FF] flex items-center justify-center text-[#7C6AD8]">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
@@ -303,6 +347,30 @@
   </div>
 </div>
 
+<!-- Confirmation Modal -->
+<div id="referral-action-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
+  <div id="modal-card" class="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-xl border border-slate-100 space-y-4 transform scale-95 transition-transform duration-200">
+    <div id="modal-icon-container" class="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mx-auto">
+      <svg id="modal-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+      </svg>
+    </div>
+    <div class="text-center space-y-1">
+      <h3 class="text-lg font-bold text-slate-900" id="modal-title">Approve Referral?</h3>
+      <p class="text-sm text-slate-500" id="modal-msg">This will credit ₹100 to the referrer's wallet and ₹50 to the referred user's wallet.</p>
+    </div>
+    <form id="referral-action-form" method="POST" action="">
+      <div class="flex items-center gap-3 pt-2">
+        <button type="button" onclick="closeReferralActionModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-colors">
+          Cancel
+        </button>
+        <button type="submit" id="modal-confirm-btn" class="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-md shadow-emerald-600/20">
+          Confirm Approval
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
   /* ── Sort dropdown ───────────────────────────────────────────────── */
@@ -339,5 +407,101 @@
     }
   });
 
+  /* ── Referral Action Modal ────────────────────────────────────────── */
+  function confirmApproveReferral(btnOrId, referrerName, referredUserName) {
+    let id = btnOrId;
+    if (typeof btnOrId === 'object' && btnOrId !== null) {
+      id = btnOrId.dataset.id;
+      referrerName = btnOrId.dataset.referrer;
+      referredUserName = btnOrId.dataset.referred;
+    }
+    const modal = document.getElementById('referral-action-modal');
+    const card = document.getElementById('modal-card');
+    const title = document.getElementById('modal-title');
+    const msg = document.getElementById('modal-msg');
+    const form = document.getElementById('referral-action-form');
+    const iconContainer = document.getElementById('modal-icon-container');
+    const icon = document.getElementById('modal-icon');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
 
+    title.textContent = 'Approve Referral?';
+    msg.innerHTML = `Are you sure you want to approve this referral?<br><span class="text-xs text-slate-600 mt-2 block font-medium">Referrer: <b>${escapeHtml(referrerName)}</b> (credits ₹100)<br>Referred: <b>${escapeHtml(referredUserName)}</b> (credits ₹50)</span>`;
+    form.action = `/admin/referrals/approve/${id}`;
+
+    iconContainer.className = 'w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mx-auto';
+    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />';
+    confirmBtn.className = 'flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-md shadow-emerald-600/20';
+    confirmBtn.textContent = 'Confirm Approval';
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+    if (card) card.classList.remove('scale-95');
+  }
+
+  function confirmRejectReferral(btnOrId, referrerName, referredUserName) {
+    let id = btnOrId;
+    if (typeof btnOrId === 'object' && btnOrId !== null) {
+      id = btnOrId.dataset.id;
+      referrerName = btnOrId.dataset.referrer;
+      referredUserName = btnOrId.dataset.referred;
+    }
+    const modal = document.getElementById('referral-action-modal');
+    const card = document.getElementById('modal-card');
+    const title = document.getElementById('modal-title');
+    const msg = document.getElementById('modal-msg');
+    const form = document.getElementById('referral-action-form');
+    const iconContainer = document.getElementById('modal-icon-container');
+    const icon = document.getElementById('modal-icon');
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+
+    title.textContent = 'Reject Referral?';
+    msg.innerHTML = `Are you sure you want to reject referral for <b>${escapeHtml(referrerName)}</b>?<br><span class="text-xs text-rose-500 mt-2 block font-medium">No reward will be credited to either wallet, and this referral cannot be approved later.</span>`;
+    form.action = `/admin/referrals/reject/${id}`;
+
+    iconContainer.className = 'w-12 h-12 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 mx-auto';
+    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />';
+    confirmBtn.className = 'flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-md shadow-rose-600/20';
+    confirmBtn.textContent = 'Confirm Reject';
+
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+    if (card) card.classList.remove('scale-95');
+  }
+
+  function closeReferralActionModal() {
+    const modal = document.getElementById('referral-action-modal');
+    const card = document.getElementById('modal-card');
+    if (modal) modal.classList.add('opacity-0', 'pointer-events-none');
+    if (card) card.classList.add('scale-95');
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  document.addEventListener('click', function(e) {
+    const modal = document.getElementById('referral-action-modal');
+    if (modal && !modal.classList.contains('pointer-events-none') && e.target === modal) {
+      closeReferralActionModal();
+    }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeReferralActionModal();
+    }
+  });
+
+  document.getElementById('referral-action-form')?.addEventListener('submit', function() {
+    const confirmBtn = document.getElementById('modal-confirm-btn');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.classList.add('opacity-60', 'cursor-not-allowed');
+      confirmBtn.textContent = 'Processing...';
+    }
+  });
 </script>

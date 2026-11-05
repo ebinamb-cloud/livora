@@ -13,6 +13,7 @@ import {
   adminVerifyOtpValidation,
   adminResetPasswordValidation,
   adminUserActionValidation,
+  adminReferralActionValidation,
 } from '../../validations/admin/adminValidation.js';
 
 import { isAdminAuth, isAdminGuest, passAdminToViews } from '../../middleware/auth/adminAuth.js';
@@ -73,17 +74,32 @@ router.use('/inventory', inventoryRoutes);
 
 // Referral Routes (Admin)
 router.get('/referrals', referralController.getAdminReferralsPage);
-router.post('/referrals/approve/:id', referralController.approveReferral);
-router.post('/referrals/reject/:id', referralController.rejectReferral);
-router.post('/referrals/delete/:id', referralController.softDeleteReferral);
-router.post('/referrals/restore/:id', referralController.restoreReferral);
+router.post(
+  '/referrals/approve/:id',
+  adminReferralActionValidation,
+  referralController.approveReferral
+);
+router.post(
+  '/referrals/reject/:id',
+  adminReferralActionValidation,
+  referralController.rejectReferral
+);
+router.post(
+  '/referrals/delete/:id',
+  adminReferralActionValidation,
+  referralController.softDeleteReferral
+);
+router.post(
+  '/referrals/restore/:id',
+  adminReferralActionValidation,
+  referralController.restoreReferral
+);
 
 // Offer Routes
 router.get('/offers', offerController.getOffersPage);
 router.get('/offers/add', offerController.getAddOfferPage);
 router.post('/offers/add', offerController.postAddOffer);
 router.get('/offers/edit/:id', offerController.getEditOfferPage);
-
 
 router.put('/offers/edit/:id', offerController.postEditOffer);
 router.post('/offers/delete/:id', offerController.softDeleteOffer);

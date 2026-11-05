@@ -38,6 +38,7 @@
         data-has-colors="<%= hasColors ? 'true' : 'false' %>"
         data-has-sizes="<%= hasSizes ? 'true' : 'false' %>"
         data-has-fabrics="<%= hasFabrics ? 'true' : 'false' %>"
+        data-wishlisted-variants="<%= JSON.stringify(typeof wishlistedVariants !== 'undefined' ? wishlistedVariants : []) %>"
       >
         <!-- Main Preview Box with Zoom & Touch Swipe -->
         <div 
@@ -472,7 +473,10 @@
   let selectedSize = null;
   let selectedFabric = null;
 
-  let wishlistedVariants = <%- JSON.stringify(typeof wishlistedVariants !== 'undefined' ? wishlistedVariants : []) %>;
+  let wishlistedVariants = [];
+  try {
+    wishlistedVariants = galleryContainer ? JSON.parse(galleryContainer.dataset.wishlistedVariants || '[]') : [];
+  } catch (e) { wishlistedVariants = []; }
 
   function isCurrentVariantWishlisted() {
     if (!wishlistedVariants || wishlistedVariants.length === 0) return false;

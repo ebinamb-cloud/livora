@@ -149,7 +149,7 @@
                 class="w-full h-8 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold bg-white text-slate-800 outline-none focus:border-[#7C6AD8] transition cursor-pointer"
               >
                 <%
-                  const supportedStatuses = typeof statuses !== 'undefined' ? statuses : ['Pending', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
+                  const supportedStatuses = (typeof statuses !== 'undefined' ? statuses : ['Pending', 'Shipped', 'Out for Delivery', 'Delivered']).filter(st => st !== 'Cancelled');
                   supportedStatuses.forEach(st => {
                     const isCurrent = order.orderStatus === st;
                     const isAllowedForEligible = eligibleItems.every(item => item.status === st || ((typeof ORDER_TRANSITIONS !== 'undefined' && ORDER_TRANSITIONS[item.status]) || []).includes(st));

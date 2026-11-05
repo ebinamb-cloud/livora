@@ -65,3 +65,7 @@ export const adminResetPasswordValidation = [
 ];
 
 export const adminUserActionValidation = [param('id').isMongoId().withMessage('Invalid User ID.')];
+
+export const adminReferralActionValidation = [
+  param('id').isMongoId().withMessage('Invalid referral ID.'),
+];

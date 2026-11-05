@@ -16,7 +16,7 @@
           <h1 class="font-playfair text-2xl sm:text-3xl font-bold text-slate-900">Order #<%= order.orderId %></h1>          <% 
             let displayOrderStatus = order.orderStatus;
             let statusBg = 'bg-blue-100 text-blue-700';
-            const isFailedPaymentOrder = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
+            const isFailedPaymentOrder = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentStatus !== 'Refunded' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
             if (isFailedPaymentOrder) {
               displayOrderStatus = 'Payment Failed';
               statusBg = 'bg-rose-100 text-rose-700';
@@ -35,7 +35,7 @@
 
       <% if (!isFailedPaymentOrder) { %>
         <div class="flex items-center gap-3">
-          <a href="/orders/<%= order.orderId %>/invoice" target="_blank"
+          <a href="/orders/<%= order.orderId || order._id %>/invoice"
             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs hover:border-[#7C6AD8] hover:text-[#7C6AD8] shadow-sm transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -114,7 +114,7 @@
             <span class="text-slate-500">Payment Status:</span>
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-700 font-bold text-[11px]"><%= order.paymentStatus %></span>
-              <% if (order.isRetryAvailable && (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled') { %>
+              <% if (order.isRetryAvailable && (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentStatus !== 'Refunded' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled') { %>
                 <a href="/checkout?retryOrderId=<%= order.orderId %>"
                   class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] shadow-sm transition">
                   Retry Payment
@@ -124,7 +124,7 @@
           </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Overall Order Status:</span>
-            <span class="font-bold text-slate-900"><%= ((order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled') ? 'Payment Failed' : order.orderStatus %></span>
+            <span class="font-bold text-slate-900"><%= ((order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentStatus !== 'Refunded' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled') ? 'Payment Failed' : order.orderStatus %></span>
           </div>
           <div class="flex justify-between pt-2 border-t border-slate-100">
             <span class="text-slate-500">Estimated Delivery:</span>
@@ -167,7 +167,7 @@
 
         <div class="space-y-3">
           <% 
-            const isFailedPayment = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
+            const isFailedPayment = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentStatus !== 'Refunded' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
             const activeNonCancelled = order.items.filter(i => i.status !== 'Cancelled');
             const canCancelEntireOrder = !isFailedPayment && activeNonCancelled.length > 0 && activeNonCancelled.every(i => i.status === 'Pending' && (!i.cancelRequest || !i.cancelRequest.requested));
 
@@ -222,7 +222,7 @@
             const hasAnyOffer = (order.discount > 0) || lineOfferDisc > 0;
             const hasAnyCoupon = (order.couponDiscount > 0) || couponDisc > 0;
 
-            const isFailedPayment = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
+            const isFailedPayment = (order.paymentStatus === 'Failed' || (order.paymentStatus !== 'Paid' && order.paymentStatus !== 'Refunded' && order.paymentMethod === 'Online Payment')) && order.orderStatus !== 'Cancelled';
             const activeReturnStatus = item.returnStatus && item.returnStatus !== 'None'
               ? item.returnStatus
               : (item.returnRequest && item.returnRequest.status === 'Approved' ? 'Return Approved' : null);

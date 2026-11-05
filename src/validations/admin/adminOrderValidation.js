@@ -7,7 +7,13 @@ export const updateStatusValidation = [
     .notEmpty()
     .withMessage('Order status is required')
     .isIn(Object.values(ORDER_STATUS))
-    .withMessage('Invalid order status value'),
+    .withMessage('Invalid order status value')
+    .custom((val) => {
+      if (val === ORDER_STATUS.CANCELLED) {
+        throw new Error('Admins are not permitted to cancel customer orders.');
+      }
+      return true;
+    }),
 ];
 
 export const requestDecisionValidation = [

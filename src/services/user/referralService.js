@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Referral from '../../models/Referral.js';
 import User from '../../models/User.js';
 import * as walletService from './walletService.js';
@@ -46,13 +47,13 @@ export const processReferral = async (referralCode, newUserId) => {
 
   const rewardAmount = 100;
 
-  // 5. Automatically create Referral document record with status PENDING and rewardCredited FALSE
+  // 5. Automatically create Referral document record with status Pending and rewardCredited FALSE
   const referral = new Referral({
     referrer: referrer._id,
     referredUser: newUserId,
     referralCode: code,
     rewardAmount,
-    status: 'pending',
+    status: 'Pending',
     rewardCredited: false,
     rewardedAt: null,
   });
@@ -62,86 +63,195 @@ export const processReferral = async (referralCode, newUserId) => {
 };
 
 /**
+ * Check if the current MongoDB connection supports multi-document transactions
+ */
+const deploymentSupportsTransactions = () => {
+  const conn = mongoose.connection;
+  if (!conn || conn.readyState !== 1) return false;
+  const topoType = conn.client?.topology?.description?.type;
+  // 'Single' indicates standalone MongoDB, which does not support transactions
+  if (topoType === 'Single') return false;
+  return true;
+};
+
+/**
  * Admin Approval Handler
- * - Atomically ensures referral is currently PENDING and uncredited (status === 'pending' AND rewardCredited === false)
- * - Credits ₹100 to Referrer's wallet (Type: Referral Reward, Amount: ₹100, Description: Referral reward)
- * - Credits ₹50 to Referred User's wallet (Type: Referral Bonus, Amount: ₹50, Description: Referral signup bonus)
- * - Updates status to COMPLETED, rewardCredited to TRUE, rewardedAt to Date.now
+ * - Validates referral ID
+ * - Atomically ensures referral is currently PENDING (status in ['Pending', 'pending'])
+ * - Changes referral status from 'Pending' to 'Approved'
+ * - Credits ₹100 to Referrer's wallet (Type: credit, Description: Referral reward - Friend registered with your referral code, Reason: Referral Reward)
+ * - Credits ₹50 to Referred User's wallet (Type: credit, Description: Referral signup bonus - Joined using referral code, Reason: Referral Bonus)
+ * - Updates rewardCredited to TRUE, rewardedAt to Date.now
+ * - Uses MongoDB transactions where supported to maintain data consistency
  * - Idempotent: Prevents duplicate approval / double crediting
  */
 export const approveReferral = async (referralId) => {
-  if (!referralId) {
-    throw new AppError('Referral ID is required.', 400);
+  if (!referralId || !mongoose.Types.ObjectId.isValid(referralId)) {
+    throw new AppError('Invalid referral ID.', 400);
   }
 
-  // 1. Atomic status update (prevents concurrent double approval / double credit)
-  const referral = await Referral.findOneAndUpdate(
-    {
-      _id: referralId,
-      status: 'pending',
-      rewardCredited: false,
-      isDeleted: { $ne: true },
-    },
-    {
-      $set: {
-        status: 'completed',
-        rewardCredited: true,
-        rewardedAt: new Date(),
+  const executeApproval = async (session) => {
+    const options = { returnDocument: 'after' };
+    if (session) options.session = session;
+
+    // 1. Atomic status update (prevents concurrent double approval / double credit)
+    const referral = await Referral.findOneAndUpdate(
+      {
+        _id: referralId,
+        status: { $in: ['Pending', 'pending'] },
+        isDeleted: { $ne: true },
       },
-    },
-    { returnDocument: 'after' }
-  )
-    .populate('referrer', 'name email walletBalance')
-    .populate('referredUser', 'name email');
-
-  if (!referral) {
-    throw new AppError('Referral is not pending or has already been approved/processed.', 400);
-  }
-
-  // 2. Credit Referrer wallet (₹100)
-  const referrerRewardAmount = 100;
-  await walletService.creditWallet(
-    referral.referrer._id,
-    referrerRewardAmount,
-    'Referral reward',
-    'Referral Reward'
-  );
-
-  // 3. Credit Referred User wallet (₹50)
-  const referredUserRewardAmount = 50;
-  if (referral.referredUser && referral.referredUser._id) {
-    await walletService.creditWallet(
-      referral.referredUser._id,
-      referredUserRewardAmount,
-      'Referral signup bonus',
-      'Referral Bonus'
+      {
+        $set: {
+          status: 'Approved',
+          rewardCredited: true,
+          rewardedAt: new Date(),
+        },
+      },
+      options
     );
+
+    if (!referral) {
+      throw new AppError('Referral is not pending or has already been approved/processed.', 400);
+    }
+
+    const referrerId = referral.referrer?._id || referral.referrer;
+    const referredUserId = referral.referredUser?._id || referral.referredUser;
+
+    const [referrerUser, referredUser] = await Promise.all([
+      User.findById(referrerId).session(session || null),
+      User.findById(referredUserId).session(session || null),
+    ]);
+
+    if (!referrerUser) {
+      throw new AppError('Referrer user not found.', 404);
+    }
+    if (!referredUser) {
+      throw new AppError('Referred user not found.', 404);
+    }
+
+    const referrerRewardAmount = 100;
+    const referredUserRewardAmount = 50;
+
+    try {
+      // 2. Credit Referrer wallet (₹100)
+      await walletService.creditWallet(
+        referrerId,
+        referrerRewardAmount,
+        'Referral reward - Friend registered with your referral code',
+        'Referral Reward',
+        null,
+        session
+      );
+
+      // 3. Credit Referred User wallet (₹50)
+      await walletService.creditWallet(
+        referredUserId,
+        referredUserRewardAmount,
+        'Referral signup bonus - Joined using referral code',
+        'Referral Bonus',
+        null,
+        session
+      );
+    } catch (creditErr) {
+      // If running without transaction session (standalone MongoDB), execute compensating rollback
+      if (!session) {
+        await Referral.findByIdAndUpdate(referral._id, {
+          status: 'Pending',
+          rewardCredited: false,
+          rewardedAt: null,
+        });
+        try {
+          await walletService.debitWallet(
+            referrerId,
+            referrerRewardAmount,
+            'Rollback: Referral approval failed',
+            'Referral Reversal'
+          );
+        } catch (_) {
+          // Ignore rollback error
+        }
+      }
+      throw creditErr;
+    }
+
+    referral.referrer = referrerUser;
+    referral.referredUser = referredUser;
+
+    return referral;
+  };
+
+  // If the deployment does not support transactions (e.g. standalone MongoDB), execute directly
+  if (!deploymentSupportsTransactions()) {
+    return await executeApproval(null);
   }
 
-  return referral;
+  // Use MongoDB transaction where supported
+  let session = null;
+  try {
+    session = await mongoose.startSession();
+    session.startTransaction();
+    const result = await executeApproval(session);
+    await session.commitTransaction();
+    return result;
+  } catch (error) {
+    if (session) {
+      try {
+        await session.abortTransaction();
+      } catch (_) {
+        // Ignore abort error
+      }
+      try {
+        await session.endSession();
+      } catch (_) {
+        // Ignore endSession error
+      }
+      session = null;
+    }
+
+    const msg = error && error.message ? error.message : '';
+    if (
+      msg.includes('Transaction numbers are only allowed on a replica set member or mongos') ||
+      msg.includes('Transactions are not supported') ||
+      msg.includes('replica set')
+    ) {
+      return await executeApproval(null);
+    }
+    throw error;
+  } finally {
+    if (session) {
+      try {
+        await session.endSession();
+      } catch (_) {
+        // Ignore endSession error
+      }
+    }
+  }
 };
 
 /**
  * Admin Rejection Handler
- * - Updates status to CANCELLED and rewardCredited to FALSE
+ * - Validates referral ID
+ * - Atomically ensures referral is currently PENDING (status in ['Pending', 'pending'])
+ * - Changes referral status from 'Pending' to 'Rejected'
+ * - Updates rewardCredited to false
  * - No wallet credit is given
  * - Cannot be approved later
  */
 export const rejectReferral = async (referralId) => {
-  if (!referralId) {
-    throw new AppError('Referral ID is required.', 400);
+  if (!referralId || !mongoose.Types.ObjectId.isValid(referralId)) {
+    throw new AppError('Invalid referral ID.', 400);
   }
 
   const referral = await Referral.findOneAndUpdate(
     {
       _id: referralId,
-      status: 'pending',
-      rewardCredited: false,
+      status: { $in: ['Pending', 'pending'] },
       isDeleted: { $ne: true },
     },
     {
       $set: {
-        status: 'cancelled',
+        status: 'Rejected',
         rewardCredited: false,
       },
     },
@@ -199,21 +309,38 @@ export const getUserReferralData = async (user, req, page = 1, limit = 5) => {
       .limit(limitNum),
   ]);
 
-  const successfulCount = allReferrals.filter((r) => r.status === 'completed').length;
-  const pendingCount = allReferrals.filter((r) => r.status === 'pending').length;
+  const successfulCount = allReferrals.filter(
+    (r) => r.status === 'completed' || r.status === 'Approved' || r.status === 'approved'
+  ).length;
+  const pendingCount = allReferrals.filter(
+    (r) => r.status === 'pending' || r.status === 'Pending'
+  ).length;
 
-  // Earnings ONLY include COMPLETED referrals!
+  // Earnings ONLY include COMPLETED / APPROVED referrals!
   const totalEarnings = allReferrals
-    .filter((r) => r.status === 'completed' && r.rewardCredited)
+    .filter(
+      (r) =>
+        (r.status === 'completed' || r.status === 'Approved' || r.status === 'approved') &&
+        r.rewardCredited
+    )
     .reduce((sum, r) => sum + (r.rewardAmount || 0), 0);
 
-  const history = paginatedReferrals.map((r) => ({
-    _id: r._id,
-    referredUser: r.referredUser ? r.referredUser.name : 'Referred User',
-    rewardAmount: r.rewardAmount || 100,
-    status: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Pending',
-    createdAt: r.createdAt,
-  }));
+  const history = paginatedReferrals.map((r) => {
+    const rawStatus = (r.status || '').toLowerCase();
+    let displayStatus = 'Pending';
+    if (rawStatus === 'approved' || rawStatus === 'completed') {
+      displayStatus = 'Approved';
+    } else if (rawStatus === 'rejected' || rawStatus === 'cancelled') {
+      displayStatus = 'Rejected';
+    }
+    return {
+      _id: r._id,
+      referredUser: r.referredUser ? r.referredUser.name : 'Referred User',
+      rewardAmount: r.rewardAmount || 100,
+      status: displayStatus,
+      createdAt: r.createdAt,
+    };
+  });
 
   const totalPages = Math.ceil(totalCount / limitNum) || 1;
 
@@ -282,7 +409,7 @@ export const getAdminReferrals = async ({
                 $expr: {
                   $and: [
                     { $eq: ['$referrer', '$$refId'] },
-                    { $eq: ['$status', 'completed'] },
+                    { $in: ['$status', ['completed', 'approved', 'Approved']] },
                     { $ne: ['$isDeleted', true] },
                   ],
                 },
@@ -359,6 +486,9 @@ export const getAdminReferrals = async ({
  * Get Referral by ID
  */
 export const getReferralById = async (id) => {
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid referral ID.', 400);
+  }
   const referral = await Referral.findById(id)
     .populate('referrer', 'name email')
     .populate('referredUser', 'name email');
@@ -370,6 +500,9 @@ export const getReferralById = async (id) => {
  * Soft Delete Referral
  */
 export const softDeleteReferral = async (id) => {
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid referral ID.', 400);
+  }
   const referral = await Referral.findByIdAndUpdate(
     id,
     { isDeleted: true },
@@ -383,6 +516,9 @@ export const softDeleteReferral = async (id) => {
  * Restore Soft-deleted Referral
  */
 export const restoreReferral = async (id) => {
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError('Invalid referral ID.', 400);
+  }
   const referral = await Referral.findByIdAndUpdate(
     id,
     { isDeleted: false },

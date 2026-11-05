@@ -44,7 +44,7 @@ export const getOrders = catchAsync(async (req, res, next) => {
     search,
     sort,
     status,
-    statuses: Object.values(ORDER_STATUS),
+    statuses: Object.values(ORDER_STATUS).filter((s) => s !== ORDER_STATUS.CANCELLED),
     success_msg,
     error_msg,
     layout: 'layouts/admin-layout',
@@ -75,6 +75,32 @@ export const getOrderDetails = catchAsync(async (req, res, next) => {
   });
 });
 
+export const blockAdminOrderCancellation = (req, res) => {
+  const isAjax =
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+  const message = 'Admins are not permitted to cancel customer orders.';
+  if (isAjax) {
+    return res.status(403).json({ success: false, message });
+  }
+  req.session.error_msg = message;
+  res.redirect(`/admin/orders/${req.params.id}`);
+};
+
+export const blockAdminItemCancellation = (req, res) => {
+  const isAjax =
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+  const message = 'Admins are not permitted to cancel customer order items.';
+  if (isAjax) {
+    return res.status(403).json({ success: false, message });
+  }
+  req.session.error_msg = message;
+  res.redirect(`/admin/orders/${req.params.id}`);
+};
+
 export const updateOrderStatus = catchAsync(async (req, res, next) => {
   const orderId = req.params.id;
   const { orderStatus } = req.body;
@@ -82,6 +108,17 @@ export const updateOrderStatus = catchAsync(async (req, res, next) => {
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  if (orderStatus === ORDER_STATUS.CANCELLED) {
+    if (isAjax) {
+      return res.status(403).json({
+        success: false,
+        message: 'Admins are not permitted to cancel customer orders.',
+      });
+    }
+    req.session.error_msg = 'Admins are not permitted to cancel customer orders.';
+    return res.redirect(`/admin/orders/${orderId}`);
+  }
 
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -125,6 +162,17 @@ export const updateItemStatus = catchAsync(async (req, res, next) => {
     req.xhr ||
     req.headers['x-requested-with'] === 'XMLHttpRequest' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
+
+  if (orderStatus === ORDER_STATUS.CANCELLED) {
+    if (isAjax) {
+      return res.status(403).json({
+        success: false,
+        message: 'Admins are not permitted to cancel customer order items.',
+      });
+    }
+    req.session.error_msg = 'Admins are not permitted to cancel customer order items.';
+    return res.redirect(`/admin/orders/${orderId}`);
+  }
 
   const errors = validationResult(req);
   if (!errors.isEmpty()) {

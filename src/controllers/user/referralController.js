@@ -1,7 +1,16 @@
+import mongoose from 'mongoose';
+import { validationResult } from 'express-validator';
 import * as referralService from '../../services/user/referralService.js';
 import User from '../../models/User.js';
 import catchAsync from '../../utils/catchAsync.js';
 import AppError from '../../utils/AppError.js';
+
+const isAjaxRequest = (req) =>
+  Boolean(
+    req.xhr ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'))
+  );
 
 /**
  * User Referral Page Controller
@@ -47,8 +56,8 @@ export const getAdminReferralsPage = catchAsync(async (req, res, next) => {
     sort,
   });
 
-  const successMsg = req.session.success_msg || null;
-  const errorMsg = req.session.error_msg || null;
+  const successMsg = req.session.success_msg || res.locals?.success_msg || null;
+  const errorMsg = req.session.error_msg || res.locals?.error_msg || null;
   delete req.session.success_msg;
   delete req.session.error_msg;
 
@@ -165,32 +174,109 @@ export const postEditReferral = catchAsync(async (req, res, next) => {
 });
 
 /**
- * Admin Approve Referral (Credits ₹100 to Referrer's wallet & marks referral completed)
+ * Admin Approve Referral
+ * - Validates referral ID
+ * - Credits ₹100 to Referrer's wallet & ₹50 to Referred User's wallet
+ * - Marks referral Approved
  */
 export const approveReferral = catchAsync(async (req, res, next) => {
   const { id } = req.params;
+
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    const errorMsg = errors.array()[0].msg;
+    if (isAjaxRequest(req)) {
+      return res.status(400).json({ success: false, message: errorMsg });
+    }
+    req.session.error_msg = errorMsg;
+    return req.session.save(() => res.redirect('/admin/referrals'));
+  }
+
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    if (isAjaxRequest(req)) {
+      return res.status(400).json({ success: false, message: 'Invalid referral ID.' });
+    }
+    req.session.error_msg = 'Invalid referral ID.';
+    return req.session.save(() => res.redirect('/admin/referrals'));
+  }
+
   try {
     const referral = await referralService.approveReferral(id);
     const referrerName = referral.referrer ? referral.referrer.name : 'Referrer';
-    req.session.success_msg = `Referral approved successfully! ₹${referral.rewardAmount || 100} has been credited to ${referrerName}'s wallet.`;
+    const referredUserName = referral.referredUser ? referral.referredUser.name : 'Referred User';
+    const msg = `Referral approved successfully! ₹100 credited to ${referrerName}'s wallet and ₹50 credited to ${referredUserName}'s wallet.`;
+
+    if (isAjaxRequest(req)) {
+      return res.status(200).json({
+        success: true,
+        message: msg,
+        referral,
+      });
+    }
+
+    req.session.success_msg = msg;
+    return req.session.save(() => res.redirect('/admin/referrals'));
   } catch (error) {
+    if (isAjaxRequest(req)) {
+      return res.status(error.statusCode || 400).json({
+        success: false,
+        message: error.message || 'Unable to approve referral.',
+      });
+    }
     req.session.error_msg = error.message || 'Unable to approve referral.';
+    return req.session.save(() => res.redirect('/admin/referrals'));
   }
-  res.redirect('/admin/referrals');
 });
 
 /**
- * Admin Reject / Cancel Referral (Marks referral cancelled, no reward credited)
+ * Admin Reject Referral
+ * - Validates referral ID
+ * - Marks referral Rejected, no reward credited
  */
 export const rejectReferral = catchAsync(async (req, res, next) => {
   const { id } = req.params;
+
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    const errorMsg = errors.array()[0].msg;
+    if (isAjaxRequest(req)) {
+      return res.status(400).json({ success: false, message: errorMsg });
+    }
+    req.session.error_msg = errorMsg;
+    return req.session.save(() => res.redirect('/admin/referrals'));
+  }
+
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    if (isAjaxRequest(req)) {
+      return res.status(400).json({ success: false, message: 'Invalid referral ID.' });
+    }
+    req.session.error_msg = 'Invalid referral ID.';
+    return req.session.save(() => res.redirect('/admin/referrals'));
+  }
+
   try {
     await referralService.rejectReferral(id);
-    req.session.success_msg = 'Referral has been rejected/cancelled.';
+    const msg = 'Referral has been rejected.';
+
+    if (isAjaxRequest(req)) {
+      return res.status(200).json({
+        success: true,
+        message: msg,
+      });
+    }
+
+    req.session.success_msg = msg;
+    return req.session.save(() => res.redirect('/admin/referrals'));
   } catch (error) {
+    if (isAjaxRequest(req)) {
+      return res.status(error.statusCode || 400).json({
+        success: false,
+        message: error.message || 'Unable to reject referral.',
+      });
+    }
     req.session.error_msg = error.message || 'Unable to reject referral.';
+    return req.session.save(() => res.redirect('/admin/referrals'));
   }
-  res.redirect('/admin/referrals');
 });
 
 /**
@@ -198,6 +284,10 @@ export const rejectReferral = catchAsync(async (req, res, next) => {
  */
 export const softDeleteReferral = catchAsync(async (req, res, next) => {
   const { id } = req.params;
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    req.session.error_msg = 'Invalid referral ID.';
+    return res.redirect('/admin/referrals');
+  }
   await referralService.softDeleteReferral(id);
   req.session.success_msg = 'Referral record soft-deleted successfully.';
   res.redirect('/admin/referrals');
@@ -208,6 +298,10 @@ export const softDeleteReferral = catchAsync(async (req, res, next) => {
  */
 export const restoreReferral = catchAsync(async (req, res, next) => {
   const { id } = req.params;
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    req.session.error_msg = 'Invalid referral ID.';
+    return res.redirect('/admin/referrals');
+  }
   await referralService.restoreReferral(id);
   req.session.success_msg = 'Referral record restored successfully.';
   res.redirect('/admin/referrals');

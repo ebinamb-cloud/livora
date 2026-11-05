@@ -315,17 +315,45 @@ export const postReturnItem = catchAsync(async (req, res, next) => {
 
 export const downloadInvoice = catchAsync(async (req, res, next) => {
   const orderId = req.params.id;
-  const order = await orderService.getOrderById(orderId, req.user._id);
+  let order;
+  try {
+    order = await orderService.getOrderById(orderId, req.user._id);
+  } catch (err) {
+    req.session.error_msg = err.message || 'Order not found or access denied.';
+    return req.session.save(() => res.redirect('/orders'));
+  }
 
   const isFailedPayment =
     order.paymentStatus === 'Failed' ||
-    (order.paymentStatus !== 'Paid' && order.paymentMethod === 'Online Payment');
+    (order.paymentStatus !== 'Paid' &&
+      order.paymentStatus !== 'Refunded' &&
+      order.paymentMethod === 'Online Payment');
   if (isFailedPayment) {
-    throw new AppError('Invoice is not available for orders with failed payments.', 400);
+    req.session.error_msg = 'Invoice is not available for orders with failed payments.';
+    return req.session.save(() => res.redirect(`/orders/${order.orderId || orderId}`));
   }
 
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="Invoice-${order.orderId}.pdf"`);
+  try {
+    const orderData = order && typeof order.toObject === 'function' ? order.toObject() : order;
+    const pdfBuffer = await orderService.generateInvoicePdf(orderData);
 
-  orderService.generateInvoicePdf(order, res);
+    if (!pdfBuffer || !Buffer.isBuffer(pdfBuffer) || pdfBuffer.length === 0) {
+      throw new Error('Generated invoice PDF buffer is empty or invalid.');
+    }
+
+    const filename = `Livora-Invoice-${order.orderId || order._id}.pdf`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+    res.setHeader('Pragma', 'public');
+    res.removeHeader('Surrogate-Control');
+
+    return res.send(pdfBuffer);
+  } catch (pdfError) {
+    console.error('Invoice PDF Generation Error:', pdfError);
+    req.session.error_msg = 'Failed to generate invoice PDF. Please try again.';
+    return req.session.save(() => res.redirect(`/orders/${order.orderId || orderId}`));
+  }
 });
